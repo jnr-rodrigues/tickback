@@ -3,6 +3,7 @@ import { runSmoke } from '@tickback/sim';
 import { Application } from 'pixi.js';
 import { fingerprint } from './build.js';
 import { desyncReport } from './debug/desync-report.js';
+import { arenaFor, DEFAULT_MAP, maps } from './game/content.js';
 import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
@@ -10,7 +11,7 @@ import { ReplayViewer } from './modes/replay.js';
 import { downloadJson, stamp } from './ui/files.js';
 import { listenToInput } from './ui/input.js';
 import { type Peer, peerFrame } from './ui/peer.js';
-import { ARENA_H, ARENA_W, ArenaView, COLORS, HEADER } from './ui/view.js';
+import { ArenaView, COLORS, HEADER } from './ui/view.js';
 
 const TICK_MS = 1000 / 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -40,7 +41,12 @@ const ui = {
   replayStatus: $<HTMLElement>('replay-status'),
   replayPause: $<HTMLButtonElement>('replay-pause'),
   replaySpeed: $<HTMLSelectElement>('replay-speed'),
+  map: $<HTMLSelectElement>('map'),
 };
+
+for (const [i, m] of maps.entries())
+  ui.map.add(new Option(m.name, String(i), i === DEFAULT_MAP, i === DEFAULT_MAP));
+const mapIndex = () => Number(ui.map.value);
 
 const params = new URLSearchParams(location.search);
 const brokerParam = params.get('broker');
@@ -94,12 +100,12 @@ async function main(): Promise<void> {
     const n = views.length;
     const cw = side ? sw / n : sw;
     const ch = side || n === 1 ? sh : sh / n;
-    const scale = Math.min((cw - 24) / ARENA_W, (ch - 16) / (ARENA_H + HEADER));
     views.forEach((v, i) => {
+      const scale = Math.min((cw - 24) / v.width, (ch - 16) / (v.height + HEADER));
       v.root.scale.set(scale);
       v.root.position.set(
-        (side ? i * cw : 0) + (cw - ARENA_W * scale) / 2,
-        (side || n === 1 ? 0 : i * ch) + (ch - (ARENA_H + HEADER) * scale) / 2,
+        (side ? i * cw : 0) + (cw - v.width * scale) / 2,
+        (side || n === 1 ? 0 : i * ch) + (ch - (v.height + HEADER) * scale) / 2,
       );
     });
   };
@@ -107,10 +113,10 @@ async function main(): Promise<void> {
 
   const startLocal = () => {
     local?.close();
-    local = new LocalMatch(readConditions(), Number(ui.delay.value));
+    local = new LocalMatch(readConditions(), Number(ui.delay.value), mapIndex());
     setViews([
-      new ArenaView('Your screen · player 1', COLORS[0] as number),
-      new ArenaView("Opponent's screen · player 2", COLORS[1] as number),
+      new ArenaView('Your screen · player 1', COLORS[0] as number, local.config),
+      new ArenaView("Opponent's screen · player 2", COLORS[1] as number, local.config),
     ]);
   };
 
@@ -122,7 +128,11 @@ async function main(): Promise<void> {
       viewer = next;
       ui.controls.hidden = true;
       ui.replay.hidden = false;
-      const view = new ArenaView(`Replay · ${file.name}`, 0xf1edf5);
+      const view = new ArenaView(
+        `Replay · ${next.config.mapName} · ${file.name}`,
+        0xf1edf5,
+        next.config,
+      );
       view.banner = '';
       setViews([view]);
       ui.replayStatus.dataset.kind = viewer.sameBuild ? 'info' : 'error';
@@ -142,7 +152,7 @@ async function main(): Promise<void> {
     local = null;
     ui.controls.hidden = true;
     ui.online.hidden = false;
-    const view = new ArenaView('Online match', 0xf1edf5);
+    let view = new ArenaView('Online match', 0xf1edf5, arenaFor(joinId ? DEFAULT_MAP : mapIndex()));
     setViews([view]);
     const { peerJsSignaling, parseBroker } = await import('./net/peerjs-signaling.js');
     const signaling = peerJsSignaling(parseBroker(brokerParam));
@@ -153,7 +163,12 @@ async function main(): Promise<void> {
         view.banner = phase === 'playing' ? '' : message;
         if (phase === 'playing' && online?.peer) {
           const me = online.peer.session.localPlayer;
-          view.title = `You · player ${me + 1}`;
+          if (online.config && online.config !== view.config) {
+            // The guest learns the map from the host's welcome.
+            view = new ArenaView('', 0xf1edf5, online.config);
+            setViews([view]);
+          }
+          view.title = `You · player ${me + 1} · ${view.config.mapName}`;
           ui.inviteBox.hidden = true;
         }
       },
@@ -168,7 +183,11 @@ async function main(): Promise<void> {
     };
     online = joinId
       ? OnlineMatch.join(signaling, events, joinId, { fingerprint })
-      : OnlineMatch.host(signaling, events, { fingerprint, inputDelay: Number(ui.delay.value) });
+      : OnlineMatch.host(signaling, events, {
+          fingerprint,
+          inputDelay: Number(ui.delay.value),
+          mapIndex: mapIndex(),
+        });
   };
 
   const outputs = () => {
@@ -180,6 +199,7 @@ async function main(): Promise<void> {
   };
   for (const el of [ui.latency, ui.jitter, ui.loss]) el.addEventListener('input', outputs);
   ui.delay.addEventListener('change', startLocal);
+  ui.map.addEventListener('change', startLocal);
   ui.restart.addEventListener('click', startLocal);
   ui.playOnline.addEventListener('click', () => void startOnline(null));
   ui.copy.addEventListener('click', async () => {

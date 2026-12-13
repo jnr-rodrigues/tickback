@@ -22,6 +22,8 @@ export const WeaponSchema = v.object({
   bulletSpeed: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(40)), 9),
   /** How many ticks a bullet flies before it disappears. */
   rangeTicks: v.optional(v.pipe(positive, v.maxValue(600)), 80),
+  /** Position in the weapon list (key 1, 2, ...). Ties are broken by id. */
+  slot: v.optional(v.pipe(int, v.minValue(1), v.maxValue(9)), 9),
   /** Ticks to draw this weapon after switching to it. */
   equipTicks: v.optional(v.pipe(ticks, v.maxValue(300)), 20),
 });

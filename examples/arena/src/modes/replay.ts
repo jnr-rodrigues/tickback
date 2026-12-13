@@ -1,7 +1,8 @@
 import { ReplayPlayer } from '@tickback/netcode';
 import { type Replay, replayMatchesBuild } from '@tickback/protocol';
 import { fingerprint } from '../build.js';
-import { trainingYard as config } from '../game/content.js';
+import type { ArenaConfig } from '../game/config.js';
+import { arenaFor } from '../game/content.js';
 import { type ArenaState, arenaGame, createArenaState } from '../game/rules.js';
 import type { ViewFrame } from '../ui/view.js';
 
@@ -10,12 +11,15 @@ export class ReplayViewer {
   readonly player: ReplayPlayer<ArenaState>;
   /** False when the replay was recorded by a different build (it may not reproduce). */
   readonly sameBuild: boolean;
+  readonly config: ArenaConfig;
   paused = false;
   speed = 1;
 
   constructor(replay: Replay) {
     this.sameBuild = replayMatchesBuild(replay, fingerprint);
     const { players, seed } = replay.settings;
+    const config = arenaFor(replay.settings.options?.[0]);
+    this.config = config;
     this.player = new ReplayPlayer(
       arenaGame(config, players),
       createArenaState(config, players, seed),

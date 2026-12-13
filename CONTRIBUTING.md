@@ -44,3 +44,7 @@ pnpm build && pnpm content:validate
 ```
 
 Use the _Map proposal_ or _Weapon / ability proposal_ issue templates to discuss balance before opening a PR.
+
+## Adding content
+
+Maps and weapons are JSON files, no code needed: follow [adding a map](docs/guides/adding-a-map.md) or [adding a weapon](docs/guides/adding-a-weapon.md) and run `pnpm content:validate` before opening the pull request. Content must be original.

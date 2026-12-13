@@ -1,0 +1,13 @@
+{
+  "id": "long-rifle",
+  "name": "Long rifle",
+  "slot": 4,
+  "damage": 55,
+  "fireIntervalTicks": 70,
+  "magazine": 5,
+  "reloadTicks": 150,
+  "spread": 0,
+  "bulletSpeed": 18,
+  "rangeTicks": 90,
+  "equipTicks": 35
+}

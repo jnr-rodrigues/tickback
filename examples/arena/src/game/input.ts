@@ -14,6 +14,9 @@ export const BUTTON = {
   reload: 1 << 5,
 } as const;
 
+/** Bits 6..9: requested weapon slot + 1 (0 = keep the current weapon). */
+const WEAPON_SHIFT = 6;
+
 export interface InputFrame {
   up?: boolean;
   down?: boolean;
@@ -23,6 +26,8 @@ export interface InputFrame {
   reload?: boolean;
   /** Binary angle, 0..65535. */
   aim: Angle;
+  /** Switch to this weapon slot (0-based, up to 14). */
+  weapon?: number;
 }
 
 export function encodeInput(i: InputFrame): number {
@@ -33,10 +38,15 @@ export function encodeInput(i: InputFrame): number {
   if (i.right) bits |= BUTTON.right;
   if (i.fire) bits |= BUTTON.fire;
   if (i.reload) bits |= BUTTON.reload;
+  if (i.weapon !== undefined && i.weapon >= 0 && i.weapon < 15)
+    bits |= (i.weapon + 1) << WEAPON_SHIFT;
   return (bits | ((i.aim & 0xffff) << 16)) >>> 0;
 }
 
 export const aimOf = (bits: number): Angle => bits >>> 16;
+
+/** Requested weapon slot, or -1 for none. */
+export const weaponOf = (bits: number): number => ((bits >>> WEAPON_SHIFT) & 0xf) - 1;
 export const pressed = (bits: number, button: number): boolean => (bits & button) !== 0;
 
 /** Converts a float angle in radians (e.g. from mouse position) to a binary angle. */
