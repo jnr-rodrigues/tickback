@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /repo
 RUN npm install -g pnpm@10.18.0
 COPY . .
@@ -7,7 +7,7 @@ RUN pnpm install --frozen-lockfile \
  && pnpm exec tsc -b apps/matchmaker \
  && pnpm deploy --filter @tickback/matchmaker --prod --legacy /out
 
-FROM node:24-slim
+FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 ARG APP_VERSION=dev
