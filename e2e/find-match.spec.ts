@@ -20,7 +20,8 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'WebRTC e2e runs in C
 test.describe.configure({ mode: 'serial' });
 
 test('two players find each other through the matchmaker and play in sync', async ({ browser }) => {
-  const pages = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  const contexts = await Promise.all([0, 1].map(() => browser.newContext()));
+  const pages = await Promise.all(contexts.map((c) => c.newPage()));
   for (const page of pages) {
     await page.goto(`/?mm=localhost:${matchmakerPort}`);
     await page.getByRole('button', { name: /find match/i }).click();
