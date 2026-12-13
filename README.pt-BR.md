@@ -8,7 +8,9 @@
 
 </div>
 
-> **Status: em desenvolvimento.** A fundação (v0.0) está pronta; a simulação e o núcleo de rollback chegam na v0.1.
+> **Status: em desenvolvimento.** A simulação determinística, o núcleo de rollback e uma demo local jogável estão prontos (v0.1). Jogo P2P de verdade por WebRTC vem a seguir (v0.2).
+
+**Teste:** a [demo](https://jnr-rodrigues.github.io/tickback/dev/) roda dois peers lado a lado na mesma página, ligados por uma rede simulada. Mexa nos controles de latência, jitter e perda e veja os rollbacks acontecendo (com os checksums continuando a bater).
 
 ## O que é?
 
