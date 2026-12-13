@@ -7,6 +7,13 @@ export interface ArenaConfig {
   readonly height: Fixed;
   readonly walls: readonly Aabb[];
   readonly spawns: readonly (readonly [Fixed, Fixed])[];
+  /** Terrain areas, in whole map units (polygons are tested with integers). */
+  readonly zones: readonly {
+    readonly kind: string;
+    /** Movement speed multiplier inside the zone (Q16.16). */
+    readonly speed: Fixed;
+    readonly polygon: readonly (readonly [number, number])[];
+  }[];
   readonly weapon: {
     readonly damage: number;
     readonly fireIntervalTicks: number;
@@ -30,6 +37,11 @@ export function createArenaConfig(map: GameMap, weapon: Weapon): ArenaConfig {
     height: fx(map.size.h),
     walls: map.walls.map((w) => ({ x: fx(w.x), y: fx(w.y), w: fx(w.w), h: fx(w.h) })),
     spawns: map.spawns.map(([x, y]) => [fx(x), fx(y)] as const),
+    zones: map.zones.map((z) => ({
+      kind: z.kind,
+      speed: fxFromFloat(z.effect.speed ?? 1),
+      polygon: z.polygon.map(([x, y]) => [Math.trunc(x), Math.trunc(y)] as const),
+    })),
     weapon: {
       damage: weapon.damage,
       fireIntervalTicks: weapon.fireIntervalTicks,

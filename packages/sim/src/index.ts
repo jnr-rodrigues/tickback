@@ -3,7 +3,11 @@ export {
   circlesOverlap,
   clampCircleToBounds,
   pointInAabb,
+  pointInPolygon,
   resolveCircleAabb,
+  segmentAabb,
+  segmentCircle,
+  sweepCircleAabb,
 } from './collision.js';
 export {
   type Fixed,
@@ -27,8 +31,20 @@ export {
   fxToFloat,
   isqrt,
 } from './fixed.js';
-export { fnv1a } from './hash.js';
-export { nextRandom, randomInt } from './random.js';
+export { fnv1a, fnv1aString, fnv1aWords } from './hash.js';
+export {
+  nextRandom,
+  type RngHolder,
+  randomInt,
+  rngChance,
+  rngFork,
+  rngInt,
+  rngNext,
+  rngPick,
+  rngRange,
+  rngSpread,
+} from './random.js';
+export { Pipeline, Registry, type System } from './registry.js';
 export {
   createSmokeWorld,
   hashSmokeWorld,
@@ -46,3 +62,11 @@ export {
   fxDirection,
   fxSin,
 } from './trig.js';
+export {
+  type Component,
+  defineComponent,
+  type Entity,
+  indexOf,
+  World,
+  type WorldOptions,
+} from './world.js';

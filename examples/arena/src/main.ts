@@ -1,5 +1,5 @@
 import { PeerLink, RollbackSession, SimulatedNetwork } from '@tickback/netcode';
-import { fxToFloat, runSmoke } from '@tickback/sim';
+import { fxToFloat, pointInPolygon, runSmoke } from '@tickback/sim';
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { botInput } from './game/bot.js';
 import { trainingYard as config } from './game/content.js';
@@ -175,6 +175,26 @@ function createView(index: number): View {
   for (let y = 0; y <= H; y += 50) floor.moveTo(0, y).lineTo(W, y);
   floor.stroke({ width: 1, color: 0xffffff, alpha: 0.05 });
   floor.rect(0, 0, W, H).stroke({ width: 3, color: 0xffffff, alpha: 0.2 });
+  // Terrain zones (gameplay lives in the rules; this is only how they look).
+  for (const zone of config.zones) {
+    const points = zone.polygon.flatMap(([x, y]) => [x, y]);
+    floor.poly(points).fill({ color: 0xc8a165, alpha: 0.32 });
+    floor.poly(points).stroke({ width: 2, color: 0xe2bf83, alpha: 0.35 });
+    const xs = zone.polygon.map(([x]) => x);
+    const ys = zone.polygon.map(([, y]) => y);
+    let seed = 7;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    for (let i = 0; i < 160; i++) {
+      const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs));
+      const y = Math.min(...ys) + rand() * (Math.max(...ys) - Math.min(...ys));
+      if (pointInPolygon(Math.trunc(x), Math.trunc(y), zone.polygon)) {
+        floor.circle(x, y, 1 + rand() * 1.5).fill({ color: 0xe9cf9c, alpha: 0.35 });
+      }
+    }
+  }
   for (const wall of config.walls) {
     const [x, y, w, h] = [wall.x, wall.y, wall.w, wall.h].map(fxToFloat) as [
       number,
