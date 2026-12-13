@@ -95,3 +95,15 @@ export function decodePeerMessage(bytes: Uint8Array): PeerMessage | null {
     return null;
   }
 }
+
+export {
+  decodeRuns,
+  encodeRuns,
+  type InputRun,
+  parseReplay,
+  REPLAY_FORMAT,
+  REPLAY_VERSION,
+  type Replay,
+  ReplayError,
+  replayMatchesBuild,
+} from './replay.js';

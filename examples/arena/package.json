@@ -15,6 +15,7 @@
   "dependencies": {
     "@tickback/content": "workspace:*",
     "@tickback/netcode": "workspace:*",
+    "@tickback/protocol": "workspace:*",
     "@tickback/sim": "workspace:*",
     "peerjs": "1.5.5",
     "pixi.js": "8.23.0"

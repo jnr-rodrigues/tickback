@@ -1,11 +1,15 @@
-import { fnv1aString, runSmoke } from '@tickback/sim';
+import { parseReplay, ReplayError } from '@tickback/protocol';
+import { runSmoke } from '@tickback/sim';
 import { Application } from 'pixi.js';
-import mapJson from '../content/maps/training-yard.json';
-import weaponJson from '../content/weapons/sidearm-basic.json';
+import { fingerprint } from './build.js';
+import { desyncReport } from './debug/desync-report.js';
 import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
+import { ReplayViewer } from './modes/replay.js';
+import { downloadJson, stamp } from './ui/files.js';
 import { listenToInput } from './ui/input.js';
+import { type Peer, peerFrame } from './ui/peer.js';
 import { ARENA_H, ARENA_W, ArenaView, COLORS, HEADER } from './ui/view.js';
 
 const TICK_MS = 1000 / 60;
@@ -25,20 +29,29 @@ const ui = {
   invite: $<HTMLInputElement>('invite'),
   copy: $<HTMLButtonElement>('copy-invite'),
   inviteBox: $<HTMLElement>('invite-box'),
+  downloadReplay: [
+    $<HTMLButtonElement>('download-replay'),
+    $<HTMLButtonElement>('online-download-replay'),
+  ],
+  watchReplay: $<HTMLButtonElement>('watch-replay'),
+  replayFile: $<HTMLInputElement>('replay-file'),
+  desyncReport: $<HTMLButtonElement>('desync-report'),
+  replay: $<HTMLElement>('replay'),
+  replayStatus: $<HTMLElement>('replay-status'),
+  replayPause: $<HTMLButtonElement>('replay-pause'),
+  replaySpeed: $<HTMLSelectElement>('replay-speed'),
 };
 
 const params = new URLSearchParams(location.search);
 const brokerParam = params.get('broker');
 
-/**
- * Peers must run identical rules and content. The fingerprint covers the
- * content files and the rules themselves (a short scripted match), so any
- * change to either refuses the handshake instead of desyncing.
- */
-const fingerprint = fnv1aString(JSON.stringify([mapJson, weaponJson]), runScenario(600));
-
 let local: LocalMatch | null = null;
 let online: OnlineMatch | null = null;
+let viewer: ReplayViewer | null = null;
+
+/** The peer whose match is on screen as "you" (local demo: player 1). */
+const currentPeer = (): Peer | null => local?.peers[0] ?? online?.peer ?? null;
+const currentRecorder = () => local?.recorder ?? online?.recorder ?? null;
 
 // Exposed for the e2e checks (e2e/*.spec.ts).
 (window as unknown as { tickback: object }).tickback = {
@@ -51,6 +64,7 @@ let online: OnlineMatch | null = null;
       desync: online.peer?.session.desync ?? null,
       checksums: [...online.checksums],
     },
+  replayStatus: () => viewer?.status ?? null,
 };
 
 const readConditions = () => ({
@@ -98,6 +112,29 @@ async function main(): Promise<void> {
       new ArenaView('Your screen · player 1', COLORS[0] as number),
       new ArenaView("Opponent's screen · player 2", COLORS[1] as number),
     ]);
+  };
+
+  const startReplay = async (file: File) => {
+    try {
+      const next = new ReplayViewer(parseReplay(JSON.parse(await file.text())));
+      local?.close();
+      local = null;
+      viewer = next;
+      ui.controls.hidden = true;
+      ui.replay.hidden = false;
+      const view = new ArenaView(`Replay · ${file.name}`, 0xf1edf5);
+      view.banner = '';
+      setViews([view]);
+      ui.replayStatus.dataset.kind = viewer.sameBuild ? 'info' : 'error';
+    } catch (error) {
+      const message = error instanceof ReplayError ? error.message : 'This file is not a replay.';
+      alertInStatus(message);
+    }
+  };
+  const alertInStatus = (message: string) => {
+    ui.replay.hidden = false;
+    ui.replayStatus.textContent = message;
+    ui.replayStatus.dataset.kind = 'error';
   };
 
   const startOnline = async (joinId: string | null) => {
@@ -154,6 +191,37 @@ async function main(): Promise<void> {
   });
   addEventListener('beforeunload', () => online?.close());
 
+  for (const button of ui.downloadReplay) {
+    button.addEventListener('click', () => {
+      const replay = currentRecorder()?.toReplay();
+      if (replay) downloadJson(`tickback-replay-${stamp()}.json`, replay);
+    });
+  }
+  ui.watchReplay.addEventListener('click', () => ui.replayFile.click());
+  ui.replayFile.addEventListener('change', () => {
+    const file = ui.replayFile.files?.[0];
+    if (file) void startReplay(file);
+    ui.replayFile.value = '';
+  });
+  ui.replayPause.addEventListener('click', () => {
+    if (!viewer) return;
+    viewer.paused = !viewer.paused;
+    ui.replayPause.textContent = viewer.paused ? 'Play' : 'Pause';
+  });
+  ui.replaySpeed.addEventListener('change', () => {
+    if (viewer) viewer.speed = Number(ui.replaySpeed.value);
+  });
+  ui.desyncReport.addEventListener('click', () => {
+    const peer = currentPeer();
+    const replay = currentRecorder()?.toReplay();
+    if (peer && replay) {
+      downloadJson(
+        `tickback-desync-${stamp()}.json`,
+        desyncReport(peer, replay, fingerprint, navigator.userAgent),
+      );
+    }
+  });
+
   const joinId = params.get('join');
   if (joinId) void startOnline(joinId);
   else startLocal();
@@ -169,14 +237,23 @@ async function main(): Promise<void> {
       acc -= TICK_MS;
       local?.tick(ui.opponent.value === 'human' ? 'human' : 'bot', views);
       if (views[0]) online?.tick(views[0], now);
+      viewer?.tick();
     }
     if (local) {
       views.forEach((v, i) => {
-        v.draw(local?.peers[i] ?? null, ui.debug.checked);
+        const peer = local?.peers[i];
+        v.draw(peer ? peerFrame(peer) : null, ui.debug.checked);
       });
+    } else if (viewer) {
+      views[0]?.draw(viewer.frame(), ui.debug.checked);
+      const status = viewer.sameBuild
+        ? viewer.status
+        : `Recorded by a different version. ${viewer.status}`;
+      if (ui.replayStatus.textContent !== status) ui.replayStatus.textContent = status;
     } else {
-      views[0]?.draw(online?.peer ?? null, ui.debug.checked);
+      views[0]?.draw(online?.peer ? peerFrame(online.peer) : null, ui.debug.checked);
     }
+    ui.desyncReport.hidden = !currentPeer()?.session.desync;
   });
 }
 

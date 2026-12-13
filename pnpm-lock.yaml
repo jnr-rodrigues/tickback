@@ -74,6 +74,9 @@ importers:
       '@tickback/netcode':
         specifier: workspace:*
         version: link:../../packages/netcode
+      '@tickback/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@tickback/sim':
         specifier: workspace:*
         version: link:../../packages/sim

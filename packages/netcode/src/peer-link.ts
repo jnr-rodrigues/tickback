@@ -27,6 +27,7 @@ export class PeerLink<S> {
   readonly #redundancy: number;
   readonly #now: () => number;
   readonly #unsubscribe: () => void;
+  readonly #unsubscribeChecksums: () => void;
   readonly #frameMs: number;
   #lastPing = Number.NEGATIVE_INFINITY;
   readonly #localAdvantages: number[] = [];
@@ -52,7 +53,9 @@ export class PeerLink<S> {
     this.#now = options.now ?? (() => performance.now());
     this.#frameMs = options.frameMs ?? 1000 / 60;
     this.#unsubscribe = transport.onMessage((from, payload) => this.#receive(from, payload));
-    session.onChecksum = (frame, hash) => this.#broadcast({ t: 'checksum', frame, hash });
+    this.#unsubscribeChecksums = session.subscribeChecksums((frame, hash) =>
+      this.#broadcast({ t: 'checksum', frame, hash }),
+    );
   }
 
   /** Records the local input for this tick and sends recent inputs to every peer. */
@@ -117,6 +120,7 @@ export class PeerLink<S> {
 
   close(): void {
     this.#unsubscribe();
+    this.#unsubscribeChecksums();
   }
 
   #sample(window: number[], value: number): void {

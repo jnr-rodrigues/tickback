@@ -1,8 +1,20 @@
 import { fxToFloat, pointInPolygon } from '@tickback/sim';
 import { Container, Graphics, Text } from 'pixi.js';
 import { trainingYard as config } from '../game/content.js';
+import type { ArenaState } from '../game/rules.js';
 import { setPointer } from './input.js';
-import type { Peer } from './peer.js';
+
+/** What a view needs to draw one frame, from a live peer or a replay. */
+export interface ViewFrame {
+  readonly state: Readonly<ArenaState>;
+  /** Player whose HUD is shown. */
+  readonly me: number;
+  /** Overlay lines; shown when the debug overlay is on. */
+  readonly debug: readonly string[];
+  readonly desync: boolean;
+  readonly depths: readonly number[];
+  readonly ghost: { readonly x: number; readonly y: number; readonly ttl: number } | null;
+}
 
 export const ARENA_W = fxToFloat(config.width);
 export const ARENA_H = fxToFloat(config.height);
@@ -84,16 +96,16 @@ export class ArenaView {
     this.#banner.text = text;
   }
 
-  draw(peer: Peer | null, debug: boolean): void {
+  draw(frame: ViewFrame | null, debug: boolean): void {
     const g = this.#dynamic.clear();
-    this.#debug.visible = debug && peer !== null;
-    this.#spark.visible = debug && peer !== null;
-    if (!peer) {
+    this.#debug.visible = debug && frame !== null;
+    this.#spark.visible = debug && frame !== null;
+    if (!frame) {
       this.#hud.text = '';
       return;
     }
-    const s = peer.session.state;
-    const me = peer.session.localPlayer;
+    const s = frame.state;
+    const me = frame.me;
 
     for (const b of s.bullets) {
       const x = fxToFloat(b.x);
@@ -115,11 +127,11 @@ export class ArenaView {
       g.rect(x - 16, y - R - 10, 32, 4).fill({ color: 0x000000, alpha: 0.5 });
       g.rect(x - 16, y - R - 10, (32 * p.hp) / config.maxHp, 4).fill(color);
     });
-    if (debug && peer.ghost) {
-      g.circle(peer.ghost.x, peer.ghost.y, R).stroke({
+    if (debug && frame.ghost) {
+      g.circle(frame.ghost.x, frame.ghost.y, R).stroke({
         width: 2,
         color: 0xffd166,
-        alpha: peer.ghost.ttl / 24,
+        alpha: frame.ghost.ttl / 24,
       });
     }
 
@@ -133,19 +145,11 @@ export class ArenaView {
     this.#hud.text = `${self?.score ?? 0} : ${foe?.score ?? 0}   ·   ammo ${ammo}`;
     if (!debug) return;
 
-    const st = peer.session.stats;
-    const rtt = Number.isNaN(peer.link.rttMs) ? '…' : `${Math.round(peer.link.rttMs)} ms`;
-    const desync = peer.session.desync;
-    this.#debug.text = [
-      `frame ${peer.session.frame} · rtt ${rtt} · input delay ${peer.session.inputDelay}f · sync waits ${peer.waits}`,
-      `rollbacks ${st.rollbacks} (last ${st.lastRollbackDepth}f, max ${st.maxRollbackDepth}f) · stalls ${st.stalls}`,
-      desync ? `DESYNC at frame ${desync.frame}` : 'in sync: checksums agree',
-    ].join('\n');
-    this.#debug.style.fill = desync ? '#ff6b6b' : '#e8e3ee';
-
+    this.#debug.text = frame.debug.join('\n');
+    this.#debug.style.fill = frame.desync ? '#ff6b6b' : '#e8e3ee';
     const sp = this.#spark.clear();
     sp.rect(0, 0, 240, 40).fill({ color: 0x000000, alpha: 0.45 });
-    peer.depths.forEach((d, k) => {
+    frame.depths.forEach((d, k) => {
       if (d > 0)
         sp.rect(k * 2, 40 - Math.min(d, 12) * 3.3, 2, Math.min(d, 12) * 3.3).fill(0xffd166);
     });

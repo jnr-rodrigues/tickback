@@ -22,6 +22,11 @@
       button { cursor: pointer; }
       #stage { min-height: 0; }
       button.primary { background: var(--p1); color: #0d1a1c; border-color: var(--p1); font-weight: 600; }
+      #replay { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-block: 1px solid #2c2636; }
+      #replay[hidden], #desync-report[hidden] { display: none; }
+      #replay a { color: var(--p1); }
+      #replay-status[data-kind=error] { color: #ff8a80; }
+      #desync-report { position: fixed; right: 16px; bottom: 16px; background: #ff6b6b; color: #1b0d0d; border-color: #ff6b6b; font-weight: 600; z-index: 2; }
       #online { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-block: 1px solid #2c2636; }
       #online[hidden], #controls[hidden], #invite-box[hidden] { display: none; }
       #online a { color: var(--p1); }
@@ -56,6 +61,9 @@
       </label>
       <label><input id="debug" type="checkbox" checked /> Debug overlay</label>
       <button id="restart" type="button">Restart match</button>
+      <button id="download-replay" type="button">Download replay</button>
+      <button id="watch-replay" type="button">Watch replay…</button>
+      <input id="replay-file" type="file" accept=".json,application/json" hidden />
       <button id="play-online" type="button" class="primary">Play online ▸</button>
     </section>
     <section id="online" aria-label="Online match" hidden>
@@ -64,8 +72,20 @@
         <input id="invite" readonly aria-label="Invite link" />
         <button id="copy-invite" type="button" class="primary">Copy link</button>
       </span>
+      <button id="online-download-replay" type="button">Download replay</button>
       <a href="./">Back to the local demo</a>
     </section>
+    <section id="replay" aria-label="Replay" hidden>
+      <span id="replay-status" aria-live="polite"></span>
+      <button id="replay-pause" type="button">Pause</button>
+      <label>Speed
+        <select id="replay-speed">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+        </select>
+      </label>
+      <a href="./">Back to the local demo</a>
+    </section>
+    <button id="desync-report" type="button" hidden>Download desync report</button>
     <main id="stage"></main>
     <script type="module" src="/src/main.ts"></script>
   </body>
