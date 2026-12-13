@@ -36,5 +36,11 @@
   },
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@tickback/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@tickback/sim": "workspace:*"
   }
 }
