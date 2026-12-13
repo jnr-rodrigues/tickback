@@ -25,6 +25,7 @@ Isso só funciona se a simulação for **perfeitamente determinística**: os mes
 - um **sistema de conteúdo por dados** que separa jogabilidade (simulada) de aparência (só renderizada);
 - um **matchmaker** com rating Glicko-2, grupos, signaling WebRTC e verificação de replay no servidor;
 - um **jogo de exemplo**: arena top-down, de 1x1 a 3x3, P2P no navegador.
+- um **segundo exemplo**, [Deflect](examples/deflect): duelo de raquetes em Canvas 2D puro, que usa só a API documentada (um teste garante isso).
 
 ## Começando
 

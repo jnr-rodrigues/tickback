@@ -1,0 +1,1574 @@
+{
+  "metadata": {
+    "toolPackage": "@microsoft/api-extractor",
+    "toolVersion": "7.61.0",
+    "schemaVersion": 1011,
+    "oldestForwardsCompatibleVersion": 1001,
+    "tsdocConfig": {
+      "$schema": "https://developer.microsoft.com/json-schemas/tsdoc/v0/tsdoc.schema.json",
+      "noStandardTags": true,
+      "tagDefinitions": [
+        {
+          "tagName": "@alpha",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@beta",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@defaultValue",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@decorator",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@deprecated",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@eventProperty",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@example",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@experimental",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@inheritDoc",
+          "syntaxKind": "inline"
+        },
+        {
+          "tagName": "@internal",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@label",
+          "syntaxKind": "inline"
+        },
+        {
+          "tagName": "@link",
+          "syntaxKind": "inline",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@override",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@packageDocumentation",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@param",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@privateRemarks",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@public",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@readonly",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@remarks",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@returns",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@sealed",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@see",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@throws",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@typeParam",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@virtual",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@jsx",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxRuntime",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxFrag",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxImportSource",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@betaDocumentation",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@internalRemarks",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@preapproved",
+          "syntaxKind": "modifier"
+        }
+      ],
+      "supportForTags": {
+        "@alpha": true,
+        "@beta": true,
+        "@defaultValue": true,
+        "@decorator": true,
+        "@deprecated": true,
+        "@eventProperty": true,
+        "@example": true,
+        "@experimental": true,
+        "@inheritDoc": true,
+        "@internal": true,
+        "@label": true,
+        "@link": true,
+        "@override": true,
+        "@packageDocumentation": true,
+        "@param": true,
+        "@privateRemarks": true,
+        "@public": true,
+        "@readonly": true,
+        "@remarks": true,
+        "@returns": true,
+        "@sealed": true,
+        "@see": true,
+        "@throws": true,
+        "@typeParam": true,
+        "@virtual": true,
+        "@betaDocumentation": true,
+        "@internalRemarks": true,
+        "@preapproved": true
+      },
+      "reportUnsupportedHtmlElements": false
+    }
+  },
+  "kind": "Package",
+  "canonicalReference": "@tickback/matchmaking!",
+  "docComment": "",
+  "name": "@tickback/matchmaking",
+  "preserveMemberOrder": false,
+  "members": [
+    {
+      "kind": "EntryPoint",
+      "canonicalReference": "@tickback/matchmaking!",
+      "name": "",
+      "preserveMemberOrder": false,
+      "members": [
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/matchmaking!conservative:function(1)",
+          "docComment": "/**\n * Conservative skill estimate for leaderboards: rating minus two deviations.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "conservative: (r: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Content",
+              "text": "number"
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "r",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "conservative"
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!GameResult:interface",
+          "docComment": "/**\n * One game in a rating period: who the player faced and how it went.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface GameResult "
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "releaseTag": "Public",
+          "name": "GameResult",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!GameResult#opponent:member",
+              "docComment": "/**\n * The opponent's rating before the game.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly opponent: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Rating",
+                  "canonicalReference": "@tickback/matchmaking!Rating:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "opponent",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!GameResult#score:member",
+              "docComment": "/**\n * 1 = win, 0.5 = draw, 0 = loss.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly score: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "score",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!Glicko2Options:interface",
+          "docComment": "/**\n * Tuning for {@link rate}; the defaults follow the Glicko-2 paper.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface Glicko2Options "
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "releaseTag": "Public",
+          "name": "Glicko2Options",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Glicko2Options#maxRd:member",
+              "docComment": "/**\n * Deviation never goes above this.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly maxRd?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "maxRd",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Glicko2Options#tau:member",
+              "docComment": "/**\n * Constrains volatility changes; 0.3–1.2 in the paper.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly tau?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "tau",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/matchmaking!idle:function(1)",
+          "docComment": "/**\n * Deviation growth for `periods` periods without games (call when a player comes back).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function idle(player: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ", periods: "
+            },
+            {
+              "kind": "Content",
+              "text": "number"
+            },
+            {
+              "kind": "Content",
+              "text": ", options?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Glicko2Options",
+              "canonicalReference": "@tickback/matchmaking!Glicko2Options:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 7,
+            "endIndex": 8
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "player",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "periods",
+              "parameterTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 4
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "options",
+              "parameterTypeTokenRange": {
+                "startIndex": 5,
+                "endIndex": 6
+              },
+              "isOptional": true
+            }
+          ],
+          "name": "idle"
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!Match:interface",
+          "docComment": "/**\n * A match formed by {@link MatchQueue.tick}.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface Match "
+            }
+          ],
+          "fileUrlPath": "src/queue.ts",
+          "releaseTag": "Public",
+          "name": "Match",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Match#teams:member",
+              "docComment": "/**\n * Two teams; each is a list of tickets whose members add up to `teamSize`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly teams: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "readonly [readonly "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Ticket",
+                  "canonicalReference": "@tickback/matchmaking!Ticket:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": "[], readonly "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Ticket",
+                  "canonicalReference": "@tickback/matchmaking!Ticket:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": "[]]"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "teams",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 6
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Class",
+          "canonicalReference": "@tickback/matchmaking!MatchQueue:class",
+          "docComment": "/**\n * Pairs tickets into fair matches. The accepted rating gap widens with\n * waiting time, so strong matches come first and nobody waits forever.\n * Parties only meet teams with the same shape (a duo of two vs a duo of\n * two, never two solos), which keeps premade teams from farming solos.\n * Pure: it never reads the clock itself, so tests drive time.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare class MatchQueue "
+            }
+          ],
+          "fileUrlPath": "src/queue.ts",
+          "releaseTag": "Public",
+          "isAbstract": false,
+          "name": "MatchQueue",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "Constructor",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue:constructor(1)",
+              "docComment": "/**\n * Constructs a new instance of the `MatchQueue` class\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "constructor(options?: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "QueueOptions",
+                  "canonicalReference": "@tickback/matchmaking!QueueOptions:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": ");"
+                }
+              ],
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "options",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": true
+                }
+              ]
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#dequeue:member(1)",
+              "docComment": "/**\n * Removes a ticket; returns whether it was queued.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "dequeue(id: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "boolean"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 4
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "id",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "dequeue"
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#enqueue:member(1)",
+              "docComment": "/**\n * Adds a ticket. Throws if it cannot ever fit a team or is already queued.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "enqueue(ticket: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Ticket",
+                  "canonicalReference": "@tickback/matchmaking!Ticket:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "void"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 4
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "ticket",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "enqueue"
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#has:member(1)",
+              "docComment": "/**\n * Whether a ticket with this id is waiting.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "has(id: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "boolean"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 4
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "id",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "has"
+            },
+            {
+              "kind": "Property",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#size:member",
+              "docComment": "/**\n * Tickets waiting.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "get size(): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "size",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isStatic": false,
+              "isProtected": false,
+              "isAbstract": false
+            },
+            {
+              "kind": "Property",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#teamSize:member",
+              "docComment": "/**\n * Players per team.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly teamSize: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "teamSize",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isStatic": false,
+              "isProtected": false,
+              "isAbstract": false
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#tick:member(1)",
+              "docComment": "/**\n * Forms every match it can at `now`, oldest tickets first, and removes them from the queue.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "tick(now: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Match",
+                  "canonicalReference": "@tickback/matchmaking!Match:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": "[]"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 5
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "now",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "tick"
+            },
+            {
+              "kind": "Method",
+              "canonicalReference": "@tickback/matchmaking!MatchQueue#window:member(1)",
+              "docComment": "/**\n * Rating gap a ticket accepts at `now`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "window(t: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Ticket",
+                  "canonicalReference": "@tickback/matchmaking!Ticket:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": ", now: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": "): "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isStatic": false,
+              "returnTypeTokenRange": {
+                "startIndex": 5,
+                "endIndex": 6
+              },
+              "releaseTag": "Public",
+              "isProtected": false,
+              "overloadIndex": 1,
+              "parameters": [
+                {
+                  "parameterName": "t",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 1,
+                    "endIndex": 2
+                  },
+                  "isOptional": false
+                },
+                {
+                  "parameterName": "now",
+                  "parameterTypeTokenRange": {
+                    "startIndex": 3,
+                    "endIndex": 4
+                  },
+                  "isOptional": false
+                }
+              ],
+              "isOptional": false,
+              "isAbstract": false,
+              "name": "window"
+            }
+          ],
+          "implementsTokenRanges": []
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!Member:interface",
+          "docComment": "/**\n * A player inside a {@link Ticket}.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface Member "
+            }
+          ],
+          "fileUrlPath": "src/queue.ts",
+          "releaseTag": "Public",
+          "name": "Member",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Member#id:member",
+              "docComment": "/**\n * Stable player id (the server's, not a name).\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly id: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "id",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Member#rating:member",
+              "docComment": "/**\n * Rating used for matching; it is not changed by the queue.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly rating: "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Rating",
+                  "canonicalReference": "@tickback/matchmaking!Rating:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "rating",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/matchmaking!NEW_PLAYER:var",
+          "docComment": "/**\n * The rating of a player never seen before: 1500 ± 350, volatility 0.06.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "NEW_PLAYER: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "NEW_PLAYER",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 2
+          }
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!QueueOptions:interface",
+          "docComment": "/**\n * How a {@link MatchQueue} forms teams and how fast it relaxes the rating gap.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface QueueOptions "
+            }
+          ],
+          "fileUrlPath": "src/queue.ts",
+          "releaseTag": "Public",
+          "name": "QueueOptions",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!QueueOptions#anyoneAfterMs:member",
+              "docComment": "/**\n * After this long, a ticket accepts any opponent.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly anyoneAfterMs?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "anyoneAfterMs",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!QueueOptions#baseWindow:member",
+              "docComment": "/**\n * Rating gap accepted right away.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly baseWindow?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "baseWindow",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!QueueOptions#teamSize:member",
+              "docComment": "/**\n * Players per team (1 for 1v1).\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly teamSize?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "teamSize",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!QueueOptions#widenPerSecond:member",
+              "docComment": "/**\n * Extra gap accepted per second of waiting.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly widenPerSecond?: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": true,
+              "releaseTag": "Public",
+              "name": "widenPerSecond",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/matchmaking!rate:function(1)",
+          "docComment": "/**\n * The player's rating after one period with these games (none = only the deviation grows).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function rate(player: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ", games: "
+            },
+            {
+              "kind": "Content",
+              "text": "readonly "
+            },
+            {
+              "kind": "Reference",
+              "text": "GameResult",
+              "canonicalReference": "@tickback/matchmaking!GameResult:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[]"
+            },
+            {
+              "kind": "Content",
+              "text": ", options?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Glicko2Options",
+              "canonicalReference": "@tickback/matchmaking!Glicko2Options:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 9,
+            "endIndex": 10
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "player",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "games",
+              "parameterTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 6
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "options",
+              "parameterTypeTokenRange": {
+                "startIndex": 7,
+                "endIndex": 8
+              },
+              "isOptional": true
+            }
+          ],
+          "name": "rate"
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/matchmaking!rateTeams:function(1)",
+          "docComment": "/**\n * Team match: each player is rated against the other team as one composite\n * opponent (mean rating, root-mean-square deviation). `scores[t]` is team t's\n * score against the other (two teams).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function rateTeams(teams: "
+            },
+            {
+              "kind": "Content",
+              "text": "readonly [readonly "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[], readonly "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[]]"
+            },
+            {
+              "kind": "Content",
+              "text": ", scores: "
+            },
+            {
+              "kind": "Content",
+              "text": "readonly [number, number]"
+            },
+            {
+              "kind": "Content",
+              "text": ", options?: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Glicko2Options",
+              "canonicalReference": "@tickback/matchmaking!Glicko2Options:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Content",
+              "text": "["
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[], "
+            },
+            {
+              "kind": "Reference",
+              "text": "Rating",
+              "canonicalReference": "@tickback/matchmaking!Rating:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[]]"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 11,
+            "endIndex": 16
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "teams",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 6
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "scores",
+              "parameterTypeTokenRange": {
+                "startIndex": 7,
+                "endIndex": 8
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "options",
+              "parameterTypeTokenRange": {
+                "startIndex": 9,
+                "endIndex": 10
+              },
+              "isOptional": true
+            }
+          ],
+          "name": "rateTeams"
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!Rating:interface",
+          "docComment": "/**\n * Glicko-2 (Mark Glickman, \"Example of the Glicko-2 system\", 2012).\n * Each match is one rating period; idle time widens the deviation.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface Rating "
+            }
+          ],
+          "fileUrlPath": "src/glicko2.ts",
+          "releaseTag": "Public",
+          "name": "Rating",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Rating#rating:member",
+              "docComment": "/**\n * Display rating, 1500 for a new player.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly rating: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "rating",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Rating#rd:member",
+              "docComment": "/**\n * Rating deviation: how unsure we are (350 = unknown).\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly rd: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "rd",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Rating#vol:member",
+              "docComment": "/**\n * Volatility: how erratic the player's results are.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly vol: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "vol",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/matchmaking!Ticket:interface",
+          "docComment": "/**\n * A solo player or a party, queued together and always kept on the same team.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface Ticket "
+            }
+          ],
+          "fileUrlPath": "src/queue.ts",
+          "releaseTag": "Public",
+          "name": "Ticket",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Ticket#id:member",
+              "docComment": "/**\n * Unique while queued; dequeue with it.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly id: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "id",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Ticket#members:member",
+              "docComment": "/**\n * Everyone in the ticket; they always end up on the same team.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly members: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "readonly "
+                },
+                {
+                  "kind": "Reference",
+                  "text": "Member",
+                  "canonicalReference": "@tickback/matchmaking!Member:interface"
+                },
+                {
+                  "kind": "Content",
+                  "text": "[]"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "members",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 4
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/matchmaking!Ticket#since:member",
+              "docComment": "/**\n * When it joined the queue (ms, from the queue's clock).\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly since: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "number"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "since",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/matchmaking!ticketRating:function(1)",
+          "docComment": "/**\n * Mean rating of a ticket's members.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "ticketRating: (t: "
+            },
+            {
+              "kind": "Reference",
+              "text": "Ticket",
+              "canonicalReference": "@tickback/matchmaking!Ticket:interface"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Content",
+              "text": "number"
+            }
+          ],
+          "fileUrlPath": "src/queue.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "t",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "ticketRating"
+        }
+      ]
+    }
+  ]
+}
