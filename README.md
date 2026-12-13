@@ -14,7 +14,9 @@
 
 </div>
 
-> **Status: in development.** The foundation (v0.0) is in place; the simulation and rollback core land in v0.1. Follow the [roadmap](https://github.com/jnr-rodrigues/tickback/issues?q=label%3Aepic).
+> **Status: in development.** The deterministic simulation, the rollback core and a playable local demo are in (v0.1). Real peer-to-peer play over WebRTC comes next (v0.2). Follow the [roadmap](https://github.com/jnr-rodrigues/tickback/issues?q=label%3Aepic).
+
+**Try it:** the [demo](https://jnr-rodrigues.github.io/tickback/dev/) runs two peers side by side in one page, connected by a simulated network. Move the latency, jitter and loss sliders and watch rollbacks happen (and the checksums keep agreeing).
 
 ## What is this?
 
@@ -27,6 +29,39 @@ That only works if the simulation is **perfectly deterministic**: the same input
 - a **data-driven content system** that separates gameplay (simulated) from looks (rendered only);
 - a **matchmaker** with Glicko-2 ratings, parties, WebRTC signaling and server-side replay verification;
 - an **example game**: a top-down 1v1 arena, played peer-to-peer in the browser.
+
+## Using it
+
+A game only has to describe how one frame advances. Everything else (prediction, snapshots, rollback, desync detection) comes from the session.
+
+```ts
+import { PeerLink, RollbackSession, type RollbackGame } from '@tickback/netcode';
+
+const game: RollbackGame<MyState> = {
+  players: 2,
+  step(state, inputs) {
+    /* deterministic: integers / @tickback/sim fixed-point only */
+  },
+  clone: (state) => structuredClone(state),
+  hash: (state) => myHash(state),
+};
+
+const session = new RollbackSession(game, initialState, { localPlayer: 0, inputDelay: 2 });
+const link = new PeerLink(session, transport, [0, 1]);
+
+// every 1/60 s
+if (session.canAdvance()) link.sendInput(readLocalInput());
+session.advance();
+render(session.state);
+```
+
+`runSyncTest(game, initialState, inputsFor, frames)` forces a rollback after every frame and tells you exactly where your `step` or `clone` is not deterministic.
+
+For bigger games, `@tickback/sim` gives you the pieces to build that `step`:
+
+- `World`: entities and int32 components stored in one typed array, so a snapshot is one copy and a checksum is one pass (≈12 µs for a 256-entity arena);
+- `Registry` and `Pipeline`: register weapons, abilities, terrain and systems from your game, and let games built on yours insert their own systems around them;
+- fixed-point math and trigonometry, an RNG that lives in the state (`rngInt`, `rngSpread`, `rngPick`...), and swept collision that fast bullets cannot tunnel through.
 
 ## Packages
 

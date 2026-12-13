@@ -5,10 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>tickback · arena example</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #16141c; overflow: hidden; }
+      :root { color-scheme: dark; --bg: #16141c; --panel: #1f1b27; --ink: #f1edf5; --mut: #a99fb4; --p1: #2fc9d6; --p2: #ff5a4e; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+      body { display: grid; grid-template-rows: auto auto 1fr; overflow: hidden; }
+      header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 10px 16px 4px; }
+      header strong { font-size: 18px; }
+      header a { color: var(--p1); }
+      .help { color: var(--mut); }
+      kbd { background: #2c2636; border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; }
+      #controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 6px 16px 10px; background: var(--panel); border-block: 1px solid #2c2636; }
+      #controls label { display: flex; gap: 6px; align-items: center; color: var(--mut); }
+      #controls output { color: var(--ink); min-width: 4.5em; font-variant-numeric: tabular-nums; }
+      #controls input[type=range] { width: 110px; accent-color: var(--p1); }
+      select, button { background: #2c2636; color: var(--ink); border: 1px solid #3d3449; border-radius: 6px; padding: 4px 8px; font: inherit; }
+      button { cursor: pointer; }
+      #stage { min-height: 0; }
     </style>
   </head>
   <body>
+    <header>
+      <strong>tickback</strong>
+      <span>arena example: two peers, one page, a simulated network in between</span>
+      <span class="help"><kbd>WASD</kbd> move · <kbd>mouse</kbd> aim · <kbd>click</kbd>/<kbd>Space</kbd> fire · <kbd>R</kbd> reload · sand slows you down</span>
+      <a href="https://github.com/jnr-rodrigues/tickback">GitHub</a>
+    </header>
+    <section id="controls" aria-label="Network and session settings">
+      <label>Opponent
+        <select id="opponent">
+          <option value="bot">Bot</option>
+          <option value="human">2nd player (arrows, Enter, Right Shift)</option>
+        </select>
+      </label>
+      <label>Latency <input id="latency" type="range" min="0" max="200" step="5" value="50" /><output id="latency-out"></output></label>
+      <label>Jitter <input id="jitter" type="range" min="0" max="60" step="2" value="8" /><output id="jitter-out"></output></label>
+      <label>Loss <input id="loss" type="range" min="0" max="30" step="1" value="2" /><output id="loss-out"></output></label>
+      <label>Input delay
+        <select id="delay">
+          <option value="0">0 frames</option><option value="1">1 frame</option>
+          <option value="2" selected>2 frames</option><option value="3">3 frames</option><option value="4">4 frames</option>
+        </select>
+      </label>
+      <label><input id="debug" type="checkbox" checked /> Debug overlay</label>
+      <button id="restart" type="button">Restart match</button>
+    </section>
+    <main id="stage"></main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
