@@ -9,7 +9,10 @@ import {
 
 describe('isPeerMessage', () => {
   it.each<PeerMessage>([
-    { t: 'hello', version: PROTOCOL_VERSION, player: 0 },
+    { t: 'hello', version: PROTOCOL_VERSION, fingerprint: 0xdeadbeef },
+    { t: 'welcome', player: 1, players: 2, seed: -5, inputDelay: 2 },
+    { t: 'refuse', reason: 'content-mismatch' },
+    { t: 'inputs', player: 0, start: 0, bits: [1], advantage: -3 },
     { t: 'inputs', player: 1, start: 10, bits: [5, 0, 0xffffffff] },
     { t: 'checksum', frame: 10, hash: 123 },
     { t: 'ping', time: 12.5 },
@@ -23,7 +26,13 @@ describe('isPeerMessage', () => {
     42,
     {},
     { t: 'nope' },
-    { t: 'hello', version: -1, player: 0 },
+    { t: 'hello', version: -1, fingerprint: 0 },
+    { t: 'hello', version: 3, fingerprint: 2 ** 32 },
+    { t: 'welcome', player: 2, players: 2, seed: 0, inputDelay: 2 },
+    { t: 'welcome', player: 0, players: 2, seed: 0.5, inputDelay: 2 },
+    { t: 'welcome', player: 0, players: 2, seed: 0, inputDelay: 99 },
+    { t: 'refuse', reason: 'because' },
+    { t: 'inputs', player: 0, start: 1, bits: [1], advantage: 5000 },
     { t: 'inputs', player: 0, start: 1, bits: [] },
     { t: 'inputs', player: 0, start: 1, bits: [1.5] },
     { t: 'inputs', player: 0, start: 1, bits: [2 ** 32] },

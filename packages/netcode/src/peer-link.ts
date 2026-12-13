@@ -7,7 +7,13 @@ export interface PeerLinkOptions {
   readonly redundancy?: number;
   /** Clock for round-trip measurement (not used by the simulation). */
   readonly now?: () => number;
+  /** Duration of one frame in ms, for converting RTT into frames. Default 1000/60. */
+  readonly frameMs?: number;
 }
+
+const SYNC_WINDOW = 40;
+/** Minimum ticks between two time-sync waits, so slowing down stays invisible. */
+const WAIT_SPACING = 10;
 
 /**
  * Connects a RollbackSession to remote peers over any Transport: sends local
@@ -21,7 +27,13 @@ export class PeerLink<S> {
   readonly #redundancy: number;
   readonly #now: () => number;
   readonly #unsubscribe: () => void;
+  readonly #frameMs: number;
   #lastPing = Number.NEGATIVE_INFINITY;
+  readonly #localAdvantages: number[] = [];
+  readonly #remoteAdvantages: number[] = [];
+  #ticksSinceWait = 0;
+  /** Latest frame advantage each remote peer reported. */
+  readonly remoteAdvantage = new Map<number, number>();
   /** Smoothed round-trip time in ms (NaN until measured). */
   rttMs = Number.NaN;
   /** Latest frame for which each remote peer's input was received. */
@@ -38,6 +50,7 @@ export class PeerLink<S> {
     this.#peers = peers.filter((p) => p !== transport.localPeer);
     this.#redundancy = options.redundancy ?? 8;
     this.#now = options.now ?? (() => performance.now());
+    this.#frameMs = options.frameMs ?? 1000 / 60;
     this.#unsubscribe = transport.onMessage((from, payload) => this.#receive(from, payload));
     session.onChecksum = (frame, hash) => this.#broadcast({ t: 'checksum', frame, hash });
   }
@@ -47,8 +60,19 @@ export class PeerLink<S> {
     const frame = this.#session.addLocalInput(bits);
     const start = Math.max(0, frame - this.#redundancy + 1);
     const recent = this.#session.localInputs(start, frame);
+    const advantage = this.localAdvantage();
+    this.#sample(this.#localAdvantages, advantage);
+    let remote = 0;
+    for (const a of this.remoteAdvantage.values()) if (a > remote) remote = a;
+    this.#sample(this.#remoteAdvantages, remote);
     if (recent.length > 0) {
-      this.#broadcast({ t: 'inputs', player: this.#session.localPlayer, start, bits: recent });
+      this.#broadcast({
+        t: 'inputs',
+        player: this.#session.localPlayer,
+        start,
+        bits: recent,
+        advantage,
+      });
     }
     const now = this.#now();
     if (now - this.#lastPing >= 500) {
@@ -57,8 +81,47 @@ export class PeerLink<S> {
     }
   }
 
+  /**
+   * How many frames this peer is ahead of the slowest remote peer, after
+   * accounting for the time their latest input spent in flight.
+   */
+  localAdvantage(): number {
+    let slowest = Number.POSITIVE_INFINITY;
+    for (const p of this.#peers) {
+      const last = this.remoteFrame.get(p);
+      if (last === undefined) return 0;
+      if (last < slowest) slowest = last;
+    }
+    if (!Number.isFinite(slowest)) return 0;
+    const inFlight = Number.isNaN(this.rttMs) ? 0 : Math.round(this.rttMs / 2 / this.#frameMs);
+    const remoteNow = slowest - this.#session.inputDelay + inFlight;
+    return Math.max(-1023, Math.min(1023, this.#session.frame - remoteNow));
+  }
+
+  /**
+   * Time synchronization: call once per tick, before `sendInput`. Returns
+   * true when this peer runs ahead of the others and should skip this tick
+   * (no input, no advance). Spacing the skips keeps them invisible while
+   * both clocks converge, instead of stalling hard at the rollback limit.
+   */
+  shouldWait(): boolean {
+    this.#ticksSinceWait++;
+    if (this.#ticksSinceWait < WAIT_SPACING || this.#localAdvantages.length < SYNC_WINDOW / 2) {
+      return false;
+    }
+    const diff = average(this.#localAdvantages) - average(this.#remoteAdvantages);
+    if (diff < 2) return false;
+    this.#ticksSinceWait = 0;
+    return true;
+  }
+
   close(): void {
     this.#unsubscribe();
+  }
+
+  #sample(window: number[], value: number): void {
+    window.push(value);
+    if (window.length > SYNC_WINDOW) window.shift();
   }
 
   #broadcast(message: PeerMessage): void {
@@ -71,6 +134,7 @@ export class PeerLink<S> {
     if (!m) return;
     switch (m.t) {
       case 'inputs': {
+        if (m.advantage !== undefined) this.remoteAdvantage.set(m.player, m.advantage);
         m.bits.forEach((bits, i) => {
           this.#session.addRemoteInput(m.player, m.start + i, bits);
         });
@@ -94,3 +158,6 @@ export class PeerLink<S> {
     }
   }
 }
+
+const average = (values: readonly number[]): number =>
+  values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length;
