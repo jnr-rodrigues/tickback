@@ -44,8 +44,10 @@ jobs:
     environment:
       name: ${{ needs.target.outputs.environment }}
       url: ${{ needs.target.outputs.url }}
+    # One group per environment: a production deploy waiting for approval must
+    # not hold back dev/hml. Each environment writes its own gh-pages folder.
     concurrency:
-      group: gh-pages
+      group: gh-pages-${{ needs.target.outputs.environment }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -60,7 +62,19 @@ jobs:
       - run: pnpm build
         env:
           VITE_BASE: ${{ needs.target.outputs.base }}
-      - uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+      - id: publish
+        continue-on-error: true # a push racing another environment's deploy is retried below
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: examples/arena/dist
+          destination_dir: ${{ needs.target.outputs.dir }}
+          keep_files: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          full_commit_message: "deploy(${{ github.ref_name }}): ${{ github.sha }}"
+      - if: steps.publish.outcome == 'failure'
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: examples/arena/dist
