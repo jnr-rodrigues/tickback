@@ -92,10 +92,6 @@ export interface Match {
 
 const DEFAULT_MODES = { '1v1': { teamSize: 1 } } as const;
 
-/** A uniform number in [0, 1) from the OS's cryptographic generator. */
-const secureRandom = (): number =>
-  (crypto.getRandomValues(new Uint32Array(1))[0] as number) / 2 ** 32;
-
 /**
  * The matchmaker without any network: sessions, parties, queues, matches and
  * signaling relay. The WebSocket layer feeds it validated messages; tests and
