@@ -35,6 +35,8 @@ That only works if the simulation is **perfectly deterministic**: the same input
 
 ## Using it
 
+**Documentation: [jnr-rodrigues.github.io/tickback/docs](https://jnr-rodrigues.github.io/tickback/docs/)**. It has a getting-started guide and the full API reference.
+
 A game only has to describe how one frame advances. Everything else (prediction, snapshots, rollback, desync detection) comes from the session.
 
 ```ts

@@ -8,7 +8,7 @@ The published packages are:
 - `@tickback/content`
 - `@tickback/matchmaking`
 
-Each one has an API report in [`etc/`](../etc): every exported name, with its signature. The CI job `quality` runs `pnpm api:check`, which fails when the code's public API no longer matches the committed report. A change to the API is therefore always deliberate and visible in review.
+Each one has an API report in [`etc/`](https://github.com/jnr-rodrigues/tickback/tree/develop/etc): every exported name, with its signature. The CI job `quality` runs `pnpm api:check`, which fails when the code's public API no longer matches the committed report. A change to the API is therefore always deliberate and visible in review.
 
 ## What the tags mean
 
