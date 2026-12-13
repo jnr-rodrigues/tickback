@@ -67,6 +67,8 @@ export interface ArenaConfig {
   readonly playerSpeed: Fixed;
   readonly bulletRadius: Fixed;
   readonly respawnTicks: number;
+  /** Kills that win the match (0 = endless, as in the local demo). */
+  readonly scoreToWin: number;
   /** Frames at the start of a match during which players may still change character. */
   readonly warmupTicks: number;
 }
@@ -152,5 +154,6 @@ export function createArenaConfig(map: GameMap, roster: Roster): ArenaConfig {
     bulletRadius: fx(3),
     respawnTicks: 90,
     warmupTicks: 60,
+    scoreToWin: 0,
   };
 }

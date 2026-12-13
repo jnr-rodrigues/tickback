@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { createMatchmakerServer } from './server.js';
 import { FileStore, MemoryStore } from './store.js';
+import { loadVerifier } from './verify.js';
 
 const port = Number(process.env.PORT ?? 8080);
 const version = process.env.APP_VERSION ?? 'dev';
@@ -12,7 +14,17 @@ if (!secret) {
 const store = process.env.DATA_FILE ? new FileStore(process.env.DATA_FILE) : new MemoryStore();
 const origins = (process.env.ALLOWED_ORIGINS ?? '').split(',').filter(Boolean);
 
-const server = createMatchmakerServer({ version, hub: { secret, store }, ws: { origins } });
+// Without a verifier, matches still work but ratings never change (they only move on verified results).
+const verifierPath = process.env.VERIFIER_MODULE;
+const verifier = verifierPath ? await loadVerifier(pathToFileURL(verifierPath).href) : undefined;
+if (!verifier)
+  console.warn('VERIFIER_MODULE is not set: results are not verified and ratings stay put.');
+
+const server = createMatchmakerServer({
+  version,
+  hub: { secret, store, ...(verifier ? { verifier } : {}) },
+  ws: { origins },
+});
 server.listen(port, () => {
   console.log(`tickback matchmaker ${version} listening on :${port} (WebSocket on /ws)`);
 });

@@ -78,8 +78,26 @@ export const DEFAULT_MAP = Math.max(
 );
 
 /** The arena for a map index (falls back to the default map). */
-export const arenaFor = (index: number | undefined): ArenaConfig =>
-  arenas[index ?? DEFAULT_MAP] ?? (arenas[DEFAULT_MAP] as ArenaConfig);
+const ranked = new Map<string, ArenaConfig>();
+
+/**
+ * The arena for a map index (falls back to the default map), optionally
+ * with a kill target that ends the match (match option 1).
+ */
+export function arenaFor(index: number | undefined, scoreToWin = 0): ArenaConfig {
+  const base = arenas[index ?? DEFAULT_MAP] ?? (arenas[DEFAULT_MAP] as ArenaConfig);
+  if (!scoreToWin) return base;
+  const key = `${base.mapId}:${scoreToWin}`;
+  let config = ranked.get(key);
+  if (!config) {
+    config = { ...base, scoreToWin };
+    ranked.set(key, config);
+  }
+  return config;
+}
+
+/** Kills to win a matchmaker match. */
+export const RANKED_SCORE = 5;
 
 /** Kept for the scenario and tests: the original training yard. */
 export const trainingYard: ArenaConfig = arenaFor(DEFAULT_MAP);

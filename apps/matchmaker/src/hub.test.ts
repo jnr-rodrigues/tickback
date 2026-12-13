@@ -1,12 +1,19 @@
 import { SERVER_PROTOCOL_VERSION, type ServerMessage } from '@tickback/protocol';
 import { describe, expect, it } from 'vitest';
 import { type Connection, Matchmaker } from './hub.js';
+import type { Verifier } from './verify.js';
+import { fakeReplay } from './verify.test.js';
 
 const SECRET = 'test-secret-0123456789';
 
-function setup(modes?: ConstructorParameters<typeof Matchmaker>[0]['modes']) {
+function setup(modes?: ConstructorParameters<typeof Matchmaker>[0]['modes'], verifier?: Verifier) {
   let now = 0;
-  const hub = new Matchmaker({ secret: SECRET, now: () => now, ...(modes ? { modes } : {}) });
+  const hub = new Matchmaker({
+    secret: SECRET,
+    now: () => now,
+    ...(modes ? { modes } : {}),
+    ...(verifier ? { verifier } : {}),
+  });
   const join = (name: string, extra: { token?: string; build?: number } = {}) => {
     const inbox: ServerMessage[] = [];
     const closes: (number | undefined)[] = [];
@@ -186,5 +193,132 @@ describe('Matchmaker', () => {
     advance(31 * 60_000);
     hub.tick();
     expect(a.last('match-ended')?.reason).toBe('timeout');
+  });
+
+  describe('results', () => {
+    /** Verifier stand-in: player 1's last input is the winner + 1 (0 = nobody yet; 100 = broken). */
+    const verifier: Verifier = (replay) => {
+      const runs = replay.inputs[0] ?? [];
+      const last = (runs[runs.length - 1]?.[0] ?? 0) - 1;
+      return last === 99
+        ? { ok: false, reason: 'diverged at frame 3' }
+        : { ok: true, winner: last, frames: replay.frames };
+    };
+
+    function matched() {
+      const t = setup(undefined, verifier);
+      const a = t.join('Ana');
+      t.advance(1);
+      const b = t.join('Bia');
+      a.conn.receive({ t: 'queue', mode: '1v1' });
+      t.advance(1);
+      b.conn.receive({ t: 'queue', mode: '1v1' });
+      t.hub.tick();
+      const m = a.last('match');
+      if (!m) throw new Error('no match');
+      // The server picks the build from the hello (7) and its own seed.
+      const replay = (winner: number, frames = 4) =>
+        fakeReplay([[...Array(frames - 1).fill(0), winner + 1], Array(frames).fill(5)], {
+          fingerprint: 7,
+          settings: { players: 2, seed: m.seed, inputDelay: 2, options: [1, 5] },
+        });
+      return { ...t, a, b, id: m.match, replay };
+    }
+
+    it('updates ratings only when both replays agree and the game confirms a winner', () => {
+      const { a, b, id, replay, hub } = matched();
+      a.conn.receive({ t: 'result', match: id, replay: replay(0) });
+      expect(a.last('match-ended')).toBeUndefined(); // waits for the other side
+      b.conn.receive({ t: 'result', match: id, replay: replay(0) });
+      const ended = a.last('match-ended');
+      expect(ended).toMatchObject({ reason: 'verified' });
+      expect(ended?.rating?.rating).toBeGreaterThan(1500);
+      expect(b.last('match-ended')?.rating?.rating).toBeLessThan(1500);
+      expect(hub.stats().matches).toBe(0);
+    });
+
+    it('voids the match when the replays disagree, and ratings stay put', () => {
+      const { a, b, id, replay } = matched();
+      a.conn.receive({ t: 'result', match: id, replay: replay(0) });
+      b.conn.receive({ t: 'result', match: id, replay: replay(1) });
+      expect(a.last('match-ended')).toMatchObject({
+        reason: 'void',
+        detail: 'inputs of player 1 differ at frame 3',
+      });
+      expect(a.last('match-ended')?.rating).toBeUndefined();
+      a.conn.receive({ t: 'queue', mode: '1v1' }); // free to play again
+      expect(a.last('queued')).toBeDefined();
+    });
+
+    it('voids when the game cannot re-simulate the replay', () => {
+      const { a, b, id, replay } = matched();
+      a.conn.receive({ t: 'result', match: id, replay: replay(99) });
+      b.conn.receive({ t: 'result', match: id, replay: replay(99) });
+      expect(b.last('match-ended')).toMatchObject({
+        reason: 'void',
+        detail: 'diverged at frame 3',
+      });
+    });
+
+    it('a player who leaves before the end forfeits, once the other proves the match', () => {
+      const { a, b, id, replay } = matched();
+      b.conn.closed();
+      expect(a.last('match-ended')).toBeUndefined();
+      a.conn.receive({ t: 'result', match: id, replay: replay(-1) });
+      expect(a.last('match-ended')).toMatchObject({ reason: 'forfeit' });
+      expect(a.last('match-ended')?.rating?.rating).toBeGreaterThan(1500);
+    });
+
+    it('leaving after sending a result is not a forfeit', () => {
+      const { a, b, id, replay } = matched();
+      b.conn.receive({ t: 'result', match: id, replay: replay(1) });
+      b.conn.receive({ t: 'leave-match', match: id });
+      a.conn.receive({ t: 'result', match: id, replay: replay(1) });
+      expect(a.last('match-ended')).toMatchObject({ reason: 'verified' });
+      expect(a.last('match-ended')?.rating?.rating).toBeLessThan(1500);
+    });
+
+    it('settles with what arrived when the others never answer', () => {
+      const { a, id, replay, advance, hub } = matched();
+      a.conn.receive({ t: 'result', match: id, replay: replay(0) });
+      advance(30_000);
+      hub.tick();
+      expect(a.last('match-ended')).toMatchObject({ reason: 'verified' });
+    });
+
+    it('a match nobody finished is void', () => {
+      const { a, b, id, replay } = matched();
+      a.conn.receive({ t: 'result', match: id, replay: replay(-1) });
+      b.conn.receive({ t: 'result', match: id, replay: replay(-1) });
+      expect(a.last('match-ended')).toMatchObject({
+        reason: 'void',
+        detail: 'the match did not finish',
+      });
+    });
+
+    it('rejects a replay from another build', () => {
+      const { a, b, id, replay } = matched();
+      const other = { ...replay(0), fingerprint: 8 };
+      a.conn.receive({ t: 'result', match: id, replay: other });
+      b.conn.receive({ t: 'result', match: id, replay: other });
+      expect(a.last('match-ended')).toMatchObject({
+        reason: 'void',
+        detail: 'replay from another build',
+      });
+    });
+  });
+
+  it('without a verifier, results change nothing', () => {
+    const { hub, join } = setup();
+    const a = join('Ana');
+    const b = join('Bia');
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    b.conn.receive({ t: 'queue', mode: '1v1' });
+    hub.tick();
+    const id = a.last('match')?.match ?? '';
+    a.conn.receive({ t: 'result', match: id, replay: {} });
+    a.conn.receive({ t: 'leave-match', match: id });
+    expect(b.last('match-ended')).toMatchObject({ reason: 'left' });
+    expect(b.last('match-ended')?.rating).toBeUndefined();
   });
 });

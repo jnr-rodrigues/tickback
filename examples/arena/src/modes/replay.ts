@@ -18,7 +18,7 @@ export class ReplayViewer {
   constructor(replay: Replay) {
     this.sameBuild = replayMatchesBuild(replay, fingerprint);
     const { players, seed } = replay.settings;
-    const config = arenaFor(replay.settings.options?.[0]);
+    const config = arenaFor(replay.settings.options?.[0], replay.settings.options?.[1]);
     this.config = config;
     this.player = new ReplayPlayer(
       arenaGame(config, players),

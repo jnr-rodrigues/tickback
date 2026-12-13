@@ -83,6 +83,8 @@ export interface ArenaState {
   players: PlayerState[];
   bullets: BulletState[];
   fields: FieldState[];
+  /** Index of the player who won (-1 while the match goes on). The match freezes once set. */
+  winner: number;
 }
 
 /** 1/√2 in Q16.16, for diagonal movement. */
@@ -95,6 +97,7 @@ export function createArenaState(config: ArenaConfig, players: number, seed = 1)
     players: Array.from({ length: players }, (_, i) => spawnPlayer(config, i, 0, 0)),
     bullets: [],
     fields: [],
+    winner: -1,
   };
 }
 
@@ -130,6 +133,10 @@ function spawnPlayer(
 }
 
 export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly number[]): void {
+  if (s.winner >= 0) {
+    s.frame++;
+    return;
+  }
   for (let i = 0; i < s.players.length; i++) {
     const p = s.players[i] as PlayerState;
     const bits = inputs[i] ?? 0;
@@ -292,7 +299,10 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
       if (victim.hp <= 0) {
         victim.hp = 0;
         victim.respawn = config.respawnTicks;
-        (s.players[b.owner] as PlayerState).score++;
+        const shooter = s.players[b.owner] as PlayerState;
+        shooter.score++;
+        if (config.scoreToWin > 0 && shooter.score >= config.scoreToWin && s.winner < 0)
+          s.winner = b.owner;
       }
       continue;
     }
@@ -350,12 +360,13 @@ export function cloneArena(s: ArenaState): ArenaState {
     })),
     bullets: s.bullets.map((b) => ({ ...b })),
     fields: s.fields.map((f) => ({ ...f })),
+    winner: s.winner,
   };
 }
 
 /** Every list is written with its length first, so different shapes never hash alike. */
 export function hashArena(s: ArenaState): number {
-  const w: number[] = [s.frame, s.rng, s.players.length];
+  const w: number[] = [s.frame, s.rng, s.winner, s.players.length];
   const list = (xs: readonly number[]) => w.push(xs.length, ...xs);
   for (const p of s.players) {
     w.push(p.x, p.y, p.aim, p.hp, p.weapon, p.equip, p.reload, p.cooldown, p.respawn, p.score);
