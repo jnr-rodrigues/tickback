@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc -b && pnpm --filter @tickback/example-arena build",
-    "typecheck": "tsc -b && tsc -p tsconfig.tooling.json && pnpm --filter @tickback/example-arena typecheck",
+    "build": "tsc -b && pnpm --filter @tickback/example-arena build && pnpm --filter @tickback/example-deflect build",
+    "typecheck": "tsc -b && tsc -p tsconfig.tooling.json && pnpm --filter @tickback/example-arena typecheck && pnpm --filter @tickback/example-deflect typecheck",
     "lint": "biome ci .",
     "format": "biome check --write .",
     "test": "vitest run",

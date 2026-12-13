@@ -31,6 +31,7 @@ That only works if the simulation is **perfectly deterministic**: the same input
 - a **data-driven content system** that separates gameplay (simulated) from looks (rendered only);
 - a **matchmaker** with Glicko-2 ratings, parties, WebRTC signaling and server-side replay verification;
 - an **example game**: a top-down arena, from 1v1 to 3v3, played peer-to-peer in the browser.
+- a **second example**, [Deflect](examples/deflect): a paddle duel drawn with plain Canvas 2D. It uses only the documented API, and a test enforces that.
 
 ## Using it
 

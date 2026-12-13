@@ -1,0 +1,20 @@
+{
+  "name": "@tickback/example-deflect",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A second example game: a paddle duel drawn with plain Canvas 2D, built only on the documented tickback API.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tickback/netcode": "workspace:*",
+    "@tickback/sim": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}
