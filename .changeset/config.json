@@ -6,5 +6,6 @@
   "access": "public",
   "baseBranch": "develop",
   "updateInternalDependencies": "patch",
-  "ignore": ["@tickback/example-arena", "@tickback/matchmaker"]
+  "ignore": ["@tickback/example-arena", "@tickback/matchmaker"],
+  "format": false
 }
