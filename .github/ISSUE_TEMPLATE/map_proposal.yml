@@ -1,0 +1,34 @@
+name: Map proposal
+description: Propose a new map (or changes to one) for the example game.
+labels: ["type: content", "area: content", "status: triage"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Map name
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Layout
+      description: Sketch, image or description. Spawns, cover, lanes.
+    validations:
+      required: true
+  - type: textarea
+    id: zones
+    attributes:
+      label: Gameplay zones
+      description: "Terrain that changes gameplay, e.g. sand (speed 0.7), shallow water, bushes."
+  - type: textarea
+    id: visual
+    attributes:
+      label: Visual theme
+      description: "Tileset, weather, lighting. These never affect gameplay."
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Originality
+      options:
+        - label: This map is original and not copied from an existing game
+          required: true

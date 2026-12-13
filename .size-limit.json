@@ -1,0 +1,26 @@
+[
+  {
+    "name": "@tickback/sim",
+    "path": "packages/sim/dist/index.js",
+    "limit": "2 kB",
+    "import": "*"
+  },
+  {
+    "name": "@tickback/netcode",
+    "path": "packages/netcode/dist/index.js",
+    "limit": "2 kB",
+    "import": "*"
+  },
+  {
+    "name": "@tickback/protocol",
+    "path": "packages/protocol/dist/index.js",
+    "limit": "1 kB",
+    "import": "*"
+  },
+  {
+    "name": "@tickback/content",
+    "path": "packages/content/dist/index.js",
+    "limit": "8 kB",
+    "import": "*"
+  }
+]
