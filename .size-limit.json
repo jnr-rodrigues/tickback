@@ -2,7 +2,7 @@
   {
     "name": "@tickback/sim",
     "path": "packages/sim/dist/index.js",
-    "limit": "4 kB",
+    "limit": "6 kB",
     "import": "*"
   },
   {

@@ -5,4 +5,4 @@
  * a determinism bug.
  */
 export const SCENARIO_FRAMES = 3600;
-export const SCENARIO_GOLDEN_HASH = 3911677712;
+export const SCENARIO_GOLDEN_HASH = 214519172;

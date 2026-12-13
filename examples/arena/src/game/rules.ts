@@ -1,14 +1,16 @@
 import type { RollbackGame } from '@tickback/netcode';
 import {
   type Angle,
-  circlesOverlap,
   clampCircleToBounds,
-  fnv1a,
+  FX_SHIFT,
+  fnv1aWords,
   fxDirection,
   fxMul,
-  pointInAabb,
-  randomInt,
+  pointInPolygon,
   resolveCircleAabb,
+  rngSpread,
+  segmentAabb,
+  segmentCircle,
 } from '@tickback/sim';
 import type { ArenaConfig } from './config.js';
 import { aimOf, BUTTON, pressed } from './input.js';
@@ -89,7 +91,8 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
     const dx = (pressed(bits, BUTTON.right) ? 1 : 0) - (pressed(bits, BUTTON.left) ? 1 : 0);
     const dy = (pressed(bits, BUTTON.down) ? 1 : 0) - (pressed(bits, BUTTON.up) ? 1 : 0);
     if (dx !== 0 || dy !== 0) {
-      const speed = dx !== 0 && dy !== 0 ? fxMul(config.playerSpeed, DIAGONAL) : config.playerSpeed;
+      let speed = dx !== 0 && dy !== 0 ? fxMul(config.playerSpeed, DIAGONAL) : config.playerSpeed;
+      speed = fxMul(speed, terrainSpeed(config, p.x, p.y));
       let x = (p.x + dx * speed) | 0;
       let y = (p.y + dy * speed) | 0;
       for (const wall of config.walls) {
@@ -115,9 +118,7 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
     }
     if (pressed(bits, BUTTON.fire) && p.cooldown === 0 && p.reload === 0) {
       if (p.ammo > 0) {
-        const r = randomInt(s.rng, w.spread * 2 + 1);
-        s.rng = r.state;
-        const [cx, cy] = fxDirection(p.aim + r.value - w.spread);
+        const [cx, cy] = fxDirection(p.aim + rngSpread(s, w.spread));
         const muzzle = (config.playerRadius + config.bulletRadius + 65536) | 0;
         s.bullets.push({
           x: (p.x + fxMul(cx, muzzle)) | 0,
@@ -136,32 +137,57 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
     }
   }
 
-  // Bullets: move, then hit walls, bounds or players. Array order keeps this deterministic.
+  // Bullets: sweep the whole step against walls and players, so fast
+  // bullets never tunnel through thin targets. Array order keeps this deterministic.
   const alive: BulletState[] = [];
+  const hitRadius = config.playerRadius + config.bulletRadius;
   for (const b of s.bullets) {
+    let wallT = -1;
+    for (const wall of config.walls) {
+      const t = segmentAabb(b.x, b.y, b.vx, b.vy, wall);
+      if (t >= 0 && (wallT < 0 || t < wallT)) wallT = t;
+    }
+    let target = -1;
+    let targetT = -1;
+    for (let j = 0; j < s.players.length; j++) {
+      const p = s.players[j] as PlayerState;
+      if (j === b.owner || p.respawn > 0) continue;
+      const t = segmentCircle(b.x, b.y, b.vx, b.vy, p.x, p.y, hitRadius);
+      if (t >= 0 && (targetT < 0 || t < targetT)) {
+        target = j;
+        targetT = t;
+      }
+    }
+    if (target >= 0 && (wallT < 0 || targetT <= wallT)) {
+      const victim = s.players[target] as PlayerState;
+      victim.hp -= w.damage;
+      if (victim.hp <= 0) {
+        victim.hp = 0;
+        victim.respawn = config.respawnTicks;
+        (s.players[b.owner] as PlayerState).score++;
+      }
+      continue;
+    }
+    if (wallT >= 0) continue;
     b.x = (b.x + b.vx) | 0;
     b.y = (b.y + b.vy) | 0;
     b.ttl--;
     if (b.ttl <= 0 || b.x < 0 || b.y < 0 || b.x >= config.width || b.y >= config.height) continue;
-    if (config.walls.some((wall) => pointInAabb(b.x, b.y, wall))) continue;
-    let hit = false;
-    for (let j = 0; j < s.players.length && !hit; j++) {
-      const target = s.players[j] as PlayerState;
-      if (j === b.owner || target.respawn > 0) continue;
-      if (circlesOverlap(b.x, b.y, config.bulletRadius, target.x, target.y, config.playerRadius)) {
-        hit = true;
-        target.hp -= w.damage;
-        if (target.hp <= 0) {
-          target.hp = 0;
-          target.respawn = config.respawnTicks;
-          (s.players[b.owner] as PlayerState).score++;
-        }
-      }
-    }
-    if (!hit) alive.push(b);
+    alive.push(b);
   }
   s.bullets = alive;
   s.frame++;
+}
+
+/** Speed multiplier of the terrain under (x, y): zones multiply, so overlaps stack. */
+export function terrainSpeed(config: ArenaConfig, x: number, y: number): number {
+  const ux = x >> FX_SHIFT;
+  const uy = y >> FX_SHIFT;
+  let speed = 1 << FX_SHIFT;
+  for (const zone of config.zones) {
+    if (pointInPolygon(ux, uy, zone.polygon)) speed = fxMul(speed, zone.speed);
+  }
+  return speed;
 }
 
 export function cloneArena(s: ArenaState): ArenaState {
@@ -203,7 +229,7 @@ export function hashArena(s: ArenaState): number {
     words[k++] = b.owner;
     words[k++] = b.ttl;
   }
-  return fnv1a(new Uint8Array(words.buffer));
+  return fnv1aWords(words);
 }
 
 /** The arena as a rollback game. */

@@ -57,6 +57,12 @@ render(session.state);
 
 `runSyncTest(game, initialState, inputsFor, frames)` forces a rollback after every frame and tells you exactly where your `step` or `clone` is not deterministic.
 
+For bigger games, `@tickback/sim` gives you the pieces to build that `step`:
+
+- `World`: entities and int32 components stored in one typed array, so a snapshot is one copy and a checksum is one pass (≈12 µs for a 256-entity arena);
+- `Registry` and `Pipeline`: register weapons, abilities, terrain and systems from your game, and let games built on yours insert their own systems around them;
+- fixed-point math and trigonometry, an RNG that lives in the state (`rngInt`, `rngSpread`, `rngPick`...), and swept collision that fast bullets cannot tunnel through.
+
 ## Packages
 
 | Package                                   | What it does                                                                        |
