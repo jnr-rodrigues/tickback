@@ -18,7 +18,17 @@ or with Docker: `docker run -p 8080:8080 -e MATCHMAKER_SECRET=... ghcr.io/jnr-ro
 | `DATA_FILE`         | none    | JSON file that keeps ratings between restarts.                                               |
 | `ALLOWED_ORIGINS`   | any     | Comma-separated `Origin` values allowed to connect.                                          |
 
-`GET /health` reports the version, protocol versions and live counts (online, queued, parties, matches).
+## Operating it
+
+| Route            | What it is                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /health`    | Liveness: version, protocol versions and live counts.                                                                                                                                |
+| `GET /ready`     | Readiness: `503` while shutting down, so a load balancer stops sending players.                                                                                                      |
+| `GET /metrics`   | Prometheus metrics: players online, queue sizes, queue wait and rating gap histograms, matches started and ended by reason, tick and verification time, messages and errors by type. |
+| `GET /stats`     | The same live numbers as JSON, plus the last 50 match outcomes.                                                                                                                      |
+| `GET /dashboard` | A live page with players online, queues and recent matches. It makes no outside requests.                                                                                            |
+
+Logs are JSON lines, one event per line (`listening`, `match-started`, `match-ended` with its reason, `config` warnings…). They never contain tokens, IP addresses or message bodies.
 
 ## Protocol
 

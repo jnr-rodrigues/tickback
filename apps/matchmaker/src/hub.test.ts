@@ -321,4 +321,41 @@ describe('Matchmaker', () => {
     expect(b.last('match-ended')).toMatchObject({ reason: 'left' });
     expect(b.last('match-ended')?.rating).toBeUndefined();
   });
+
+  it('reports metrics and logs for queues, matches and errors', () => {
+    const logs: string[] = [];
+    let now = 0;
+    const hub = new Matchmaker({
+      secret: SECRET,
+      now: () => now,
+      log: (_level, event) => logs.push(event),
+    });
+    const clients = ['Ana', 'Bia'].map((name) => {
+      const inbox: ServerMessage[] = [];
+      const conn = hub.connect({ send: (m) => inbox.push(m), close: () => undefined });
+      conn.receive({ t: 'hello', v: SERVER_PROTOCOL_VERSION, game: 'arena', build: 1, name });
+      return { conn, inbox };
+    });
+    clients[0]?.conn.receive({ t: 'queue', mode: '1v1' });
+    expect(hub.live().queues).toEqual([{ mode: '1v1', size: 1 }]);
+    now = 4000;
+    clients[1]?.conn.receive({ t: 'queue', mode: '1v1' });
+    clients[1]?.conn.receive({ t: 'queue', mode: 'nope' });
+    hub.tick();
+    clients[0]?.conn.closed();
+
+    const t = hub.telemetry;
+    expect(t.connections.get()).toBe(2);
+    expect(t.messages.get({ type: 'queue' })).toBe(3);
+    expect(t.errors.get({ code: 'unknown-mode' })).toBe(1);
+    expect(t.matchesStarted.get({ mode: '1v1' })).toBe(1);
+    expect(t.matchesEnded.get({ mode: '1v1', reason: 'left' })).toBe(1);
+    expect(t.queueWait.count()).toBe(2);
+    expect(t.tickSeconds.count()).toBe(1);
+    expect(t.recent[0]).toMatchObject({ mode: '1v1', reason: 'left' });
+    expect(logs).toEqual(['match-started', 'match-ended']);
+    const text = t.registry.render();
+    expect(text).toContain('tickback_players_online 1');
+    expect(text).toContain('tickback_queue_wait_seconds_bucket{le="5"} 2');
+  });
 });
