@@ -1,0 +1,71 @@
+import { fxToFloat } from '@tickback/sim';
+import { encodeInput, radiansToAngle } from '../game/input.js';
+import type { ArenaState } from '../game/rules.js';
+
+/** Keyboard and pointer state. Reading it produces input bits; the simulation never sees floats. */
+const keys = new Set<string>();
+let firing = false;
+let pointer: { owner: object; x: number; y: number } | null = null;
+let arrowsAim = radiansToAngle(Math.PI);
+
+const PREVENT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+export function listenToInput(): void {
+  addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (PREVENT.includes(e.code)) e.preventDefault();
+    keys.add(e.code);
+  });
+  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('blur', () => {
+    keys.clear();
+    firing = false;
+  });
+  addEventListener('pointerup', () => {
+    firing = false;
+  });
+}
+
+/** Called by a view when the pointer moves or presses over its arena. */
+export function setPointer(owner: object, x: number, y: number, pressed?: boolean): void {
+  pointer = { owner, x, y };
+  if (pressed) firing = true;
+}
+
+/** WASD + mouse aim + click/Space to fire + R to reload, aiming from `me` in `view`. */
+export function wasdInput(state: Readonly<ArenaState>, me: number, view: object): number {
+  const self = state.players[me];
+  let aim = self?.aim ?? 0;
+  if (pointer && pointer.owner === view && self) {
+    aim = radiansToAngle(Math.atan2(pointer.y - fxToFloat(self.y), pointer.x - fxToFloat(self.x)));
+  }
+  return encodeInput({
+    up: keys.has('KeyW'),
+    down: keys.has('KeyS'),
+    left: keys.has('KeyA'),
+    right: keys.has('KeyD'),
+    fire: firing || keys.has('Space'),
+    reload: keys.has('KeyR'),
+    aim,
+  });
+}
+
+/** Second local player: arrows move and aim, Enter fires, right Shift reloads. */
+export function arrowsInput(): number {
+  const up = keys.has('ArrowUp');
+  const down = keys.has('ArrowDown');
+  const left = keys.has('ArrowLeft');
+  const right = keys.has('ArrowRight');
+  const dx = (right ? 1 : 0) - (left ? 1 : 0);
+  const dy = (down ? 1 : 0) - (up ? 1 : 0);
+  if (dx || dy) arrowsAim = radiansToAngle(Math.atan2(dy, dx));
+  return encodeInput({
+    up,
+    down,
+    left,
+    right,
+    fire: keys.has('Enter'),
+    reload: keys.has('ShiftRight'),
+    aim: arrowsAim,
+  });
+}

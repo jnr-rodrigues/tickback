@@ -8,9 +8,11 @@
 
 </div>
 
-> **Status: em desenvolvimento.** A simulação determinística, o núcleo de rollback e uma demo local jogável estão prontos (v0.1). Jogo P2P de verdade por WebRTC vem a seguir (v0.2).
+> **Status: em desenvolvimento.** A v0.1 (simulação determinística, núcleo de rollback, demo local) foi lançada; a v0.2 traz jogo online entre dois navegadores.
 
-**Teste:** a [demo](https://jnr-rodrigues.github.io/tickback/dev/) roda dois peers lado a lado na mesma página, ligados por uma rede simulada. Mexa nos controles de latência, jitter e perda e veja os rollbacks acontecendo (com os checksums continuando a bater).
+**Teste:** a [demo](https://jnr-rodrigues.github.io/tickback/dev/) abre com dois peers lado a lado na mesma página, ligados por uma rede simulada. Mexa em latência, jitter e perda e veja os rollbacks acontecendo com os checksums batendo. Clique em **Play online** para gerar um link de convite e jogar com alguém em outra máquina.
+
+> O jogo online liga os dois navegadores direto (WebRTC). A sinalização passa pelo broker público do PeerJS e ainda não há relay TURN, então algumas redes (NAT simétrico, firewall corporativo rígido) não conectam. O relay chega com a hospedagem na v0.6.
 
 ## O que é?
 
