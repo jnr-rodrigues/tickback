@@ -1,5 +1,13 @@
 # @tickback/content
 
+## 0.6.0
+
+### Minor Changes
+
+- 165d949: New content kinds: `abilities` (kind, cooldown, charges, duration and per-kind parameters), `characters` (stats, abilities, accent look) and `looks` (weapon tracer and muzzle flash, renderer only). `checkContent` verifies that characters reference existing abilities and looks reference existing weapons.
+- d3f7070: Weapons gain `pellets`, `bulletSpeed`, `rangeTicks` and `equipTicks` (all optional, with defaults). New `checkContent` validates a whole content set: schemas plus ids unique and equal to file names, spawns inside the map and outside walls, walls and zones inside the map, each issue with file, place and reason.
+- 52e9b78: Weapons gain an optional `slot` (key order in the weapon list).
+
 ## 0.1.0
 
 ### Minor Changes

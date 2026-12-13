@@ -9,3 +9,4 @@ bench*.json
 .env
 .env.*
 !.env.example
+dist-verify/

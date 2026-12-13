@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.verify.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "size": "size-limit"
@@ -15,7 +15,9 @@
   "dependencies": {
     "@tickback/content": "workspace:*",
     "@tickback/netcode": "workspace:*",
+    "@tickback/protocol": "workspace:*",
     "@tickback/sim": "workspace:*",
+    "peerjs": "1.5.5",
     "pixi.js": "8.23.0"
   },
   "devDependencies": {

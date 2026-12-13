@@ -5,6 +5,7 @@
     { "path": "packages/netcode" },
     { "path": "packages/protocol" },
     { "path": "packages/content" },
+    { "path": "packages/matchmaking" },
     { "path": "apps/matchmaker" }
   ]
 }

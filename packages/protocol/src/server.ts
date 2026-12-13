@@ -1,0 +1,170 @@
+/**
+ * Messages between game clients and the matchmaker (JSON over WebSocket).
+ * Versioned separately from the peer protocol: the server and the game can
+ * evolve on their own schedules.
+ */
+export const SERVER_PROTOCOL_VERSION = 1 as const;
+
+/** Biggest message either side accepts, in bytes of JSON. */
+export const MAX_SERVER_MESSAGE = 256 * 1024;
+
+export interface PlayerInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly rating: number;
+  readonly rd: number;
+}
+
+/** A STUN or TURN server for WebRTC, as `RTCIceServer` expects it. */
+export interface IceServer {
+  readonly urls: string | readonly string[];
+  readonly username?: string;
+  readonly credential?: string;
+}
+
+export type ClientMessage =
+  | {
+      readonly t: 'hello';
+      readonly v: number;
+      /** Game id and build fingerprint: only identical builds are matched. */
+      readonly game: string;
+      readonly build: number;
+      /** A token from an earlier `welcome` keeps the same player and rating. */
+      readonly token?: string;
+      readonly name?: string;
+    }
+  | { readonly t: 'queue'; readonly mode: string }
+  | { readonly t: 'unqueue' }
+  | { readonly t: 'party-create' }
+  | { readonly t: 'party-join'; readonly code: string }
+  | { readonly t: 'party-leave' }
+  /** Relayed to player `to` of the match (WebRTC offer, answer, candidates...). */
+  | { readonly t: 'signal'; readonly match: string; readonly to: number; readonly data: unknown }
+  /** The final replay of a match, for verification. */
+  | { readonly t: 'result'; readonly match: string; readonly replay: unknown }
+  | { readonly t: 'leave-match'; readonly match: string }
+  | { readonly t: 'ping' };
+
+export type ServerErrorCode =
+  | 'bad-message'
+  | 'version-mismatch'
+  | 'not-ready'
+  | 'rate-limited'
+  | 'unknown-mode'
+  | 'party-too-big'
+  | 'party-not-found'
+  | 'party-full'
+  | 'not-leader'
+  | 'busy'
+  | 'unknown-match'
+  | 'replaced';
+
+export type MatchEndReason = 'verified' | 'void' | 'forfeit' | 'left' | 'timeout';
+
+export type ServerMessage =
+  | { readonly t: 'welcome'; readonly v: number; readonly token: string; readonly you: PlayerInfo }
+  | { readonly t: 'error'; readonly code: ServerErrorCode; readonly message: string }
+  | { readonly t: 'queued'; readonly mode: string; readonly since: number }
+  | { readonly t: 'unqueued' }
+  | {
+      readonly t: 'party';
+      readonly code: string;
+      readonly leader: string;
+      readonly members: readonly PlayerInfo[];
+    }
+  | { readonly t: 'party-left' }
+  | {
+      readonly t: 'match';
+      readonly match: string;
+      readonly mode: string;
+      readonly seed: number;
+      readonly players: readonly PlayerInfo[];
+      /** Your index in `players`; player 0 starts the WebRTC connection. */
+      readonly you: number;
+      /** STUN/TURN servers for this match (TURN credentials expire with it). */
+      readonly iceServers?: readonly IceServer[];
+    }
+  | { readonly t: 'signal'; readonly match: string; readonly from: number; readonly data: unknown }
+  | {
+      readonly t: 'match-ended';
+      readonly match: string;
+      readonly reason: MatchEndReason;
+      /** Your rating after the match (only when ratings changed). */
+      readonly rating?: PlayerInfo;
+      readonly detail?: string;
+    }
+  | { readonly t: 'pong'; readonly time: number };
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStr = (v: unknown, max: number): v is string =>
+  typeof v === 'string' && v.length > 0 && v.length <= max;
+const isInt = (v: unknown): v is number => Number.isInteger(v);
+
+/** Validates a parsed JSON value from a client. */
+export function isClientMessage(m: unknown): m is ClientMessage {
+  if (!isObj(m)) return false;
+  switch (m.t) {
+    case 'hello':
+      return (
+        isInt(m.v) &&
+        isStr(m.game, 64) &&
+        isInt(m.build) &&
+        (m.token === undefined || isStr(m.token, 256)) &&
+        (m.name === undefined || isStr(m.name, 24))
+      );
+    case 'queue':
+      return isStr(m.mode, 16);
+    case 'party-join':
+      return isStr(m.code, 16);
+    case 'signal':
+      return isStr(m.match, 64) && isInt(m.to) && (m.to as number) >= 0 && 'data' in m;
+    case 'result':
+      return isStr(m.match, 64) && 'replay' in m;
+    case 'leave-match':
+      return isStr(m.match, 64);
+    case 'unqueue':
+    case 'party-create':
+    case 'party-leave':
+    case 'ping':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** Parses one client frame; null when it is not JSON or not a valid message. */
+export function parseClientMessage(text: string): ClientMessage | null {
+  if (text.length > MAX_SERVER_MESSAGE) return null;
+  try {
+    const m: unknown = JSON.parse(text);
+    return isClientMessage(m) ? m : null;
+  } catch {
+    return null;
+  }
+}
+
+const SERVER_TYPES = new Set([
+  'welcome',
+  'error',
+  'queued',
+  'unqueued',
+  'party',
+  'party-left',
+  'match',
+  'signal',
+  'match-ended',
+  'pong',
+]);
+
+/** Light check for messages from the server (trusted, but versions may differ). */
+export function parseServerMessage(text: string): ServerMessage | null {
+  try {
+    const m: unknown = JSON.parse(text);
+    return isObj(m) && typeof m.t === 'string' && SERVER_TYPES.has(m.t)
+      ? (m as ServerMessage)
+      : null;
+  } catch {
+    return null;
+  }
+}

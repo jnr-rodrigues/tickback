@@ -1,4 +1,5 @@
 import { fxToFloat } from '@tickback/sim';
+import type { ArenaConfig } from './config.js';
 import { encodeInput, radiansToAngle } from './input.js';
 import type { ArenaState } from './rules.js';
 
@@ -6,7 +7,7 @@ import type { ArenaState } from './rules.js';
  * A simple opponent. It produces *inputs* from what its peer sees, exactly
  * like a human would, so it is free to use floats and Math.random.
  */
-export function botInput(state: Readonly<ArenaState>, me: number): number {
+export function botInput(state: Readonly<ArenaState>, me: number, config: ArenaConfig): number {
   const self = state.players[me];
   const foe = state.players[1 - me];
   if (!self || !foe) return 0;
@@ -22,7 +23,24 @@ export function botInput(state: Readonly<ArenaState>, me: number): number {
   const my = Math.sin(heading);
   const wobble = (Math.random() - 0.5) * 0.12;
 
+  // Pick a weapon for the range: close → many pellets, far → fast bullets.
+  const slot = (id: string) => config.weapons.findIndex((w) => w.id === id);
+  const preferred =
+    dist < 150 ? slot('scattergun') : dist > 380 ? slot('long-rifle') : slot('compact-smg');
+
+  // Second character if there is one, so the bot does not mirror the player; abilities now and then.
+  const character = config.characters.length > 1 ? 1 : 0;
+  const abilities = [
+    state.frame % 97 === me * 7 && dist < 300,
+    state.frame % 151 === me * 11 && dist < 260,
+  ];
+
   return encodeInput({
+    character,
+    abilities,
+    ...(preferred >= 0 && preferred !== self.weapon && state.frame % 30 === me
+      ? { weapon: preferred }
+      : {}),
     right: mx > 0.38,
     left: mx < -0.38,
     down: my > 0.38,

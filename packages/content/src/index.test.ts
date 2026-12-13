@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parseMap, parseWeapon, validateContent } from './index.js';
+import {
+  checkContent,
+  parseAbility,
+  parseCharacter,
+  parseLook,
+  parseMap,
+  parseWeapon,
+  validateContent,
+} from './index.js';
 
 const weapon = {
   id: 'sidearm-basic',
@@ -90,5 +98,131 @@ describe('parse helpers', () => {
 
   it('throws on invalid content', () => {
     expect(() => parseWeapon({ id: 'x' })).toThrow();
+  });
+});
+
+describe('checkContent', () => {
+  const map = {
+    id: 'yard',
+    name: 'Yard',
+    size: { w: 100, h: 100 },
+    visual: { tileset: 'concrete' },
+    spawns: [
+      [10, 10],
+      [90, 90],
+    ],
+    walls: [{ x: 40, y: 40, w: 20, h: 20 }],
+    zones: [
+      {
+        kind: 'sand',
+        effect: { speed: 0.5 },
+        polygon: [
+          [0, 0],
+          [30, 0],
+          [0, 30],
+        ],
+      },
+    ],
+  };
+  const file = (path: string, data: unknown) => ({ path, data });
+
+  it('accepts a consistent content set and fills weapon defaults', () => {
+    expect(
+      checkContent({
+        maps: [file('maps/yard.json', map)],
+        weapons: [file('w/sidearm-basic.json', weapon)],
+      }),
+    ).toEqual([]);
+    expect(parseWeapon(weapon)).toMatchObject({
+      pellets: 1,
+      bulletSpeed: 9,
+      rangeTicks: 80,
+      equipTicks: 20,
+    });
+  });
+
+  it('explains every broken rule with file, place and reason', () => {
+    const broken = {
+      ...map,
+      spawns: [
+        [10, 10],
+        [50, 50],
+        [120, 5],
+      ],
+      walls: [...map.walls, { x: 90, y: 0, w: 20, h: 10 }],
+      zones: [
+        {
+          ...map.zones[0],
+          polygon: [
+            [0, 0],
+            [130, 0],
+            [0, 30],
+          ],
+        },
+      ],
+    };
+    const issues = checkContent({
+      maps: [file('maps/other-name.json', broken), file('maps/yard.json', map)],
+      weapons: [file('w/bad.json', { ...weapon, id: 'bad', pellets: 0 })],
+    });
+    const text = issues.map((i) => `${i.path} ${i.at}: ${i.message}`);
+    expect(text).toEqual(
+      expect.arrayContaining([
+        'maps/other-name.json id: must match the file name ("other-name")',
+        'maps/other-name.json walls.1: wall (90, 0, 20×10) goes outside the 100×100 map',
+        'maps/other-name.json spawns.1: (50, 50) is inside walls.0',
+        'maps/other-name.json spawns.2: (120, 5) is outside the 100×100 map',
+        'maps/other-name.json zones.0.polygon.1: (130, 0) is outside the 100×100 map',
+        'maps/yard.json id: "yard" is already used by maps/other-name.json',
+      ]),
+    );
+    expect(text.some((t) => t.startsWith('w/bad.json pellets:'))).toBe(true);
+  });
+});
+
+describe('characters, abilities and looks', () => {
+  const dash = {
+    id: 'quick-step',
+    name: 'Quick step',
+    kind: 'dash',
+    cooldownTicks: 240,
+    durationTicks: 8,
+    speed: 9,
+  };
+  const hero = { id: 'kestrel', name: 'Kestrel', abilities: ['quick-step'] };
+  const look = {
+    id: 'sidearm-basic-default',
+    weapon: 'sidearm-basic',
+    tracer: { color: '#ffd166' },
+  };
+  const files = (extra: Record<string, unknown> = {}) => ({
+    abilities: [{ path: 'a/quick-step.json', data: dash }],
+    characters: [{ path: 'c/kestrel.json', data: { ...hero, ...extra } }],
+    weapons: [{ path: 'w/sidearm-basic.json', data: weapon }],
+    looks: [{ path: 'l/sidearm-basic-default.json', data: look }],
+  });
+
+  it('accepts a consistent set and fills defaults', () => {
+    expect(checkContent(files())).toEqual([]);
+    expect(parseCharacter(hero)).toMatchObject({ slot: 99, maxHp: 100, speed: 1, look: {} });
+    expect(parseAbility(dash)).toMatchObject({ charges: 1 });
+    expect(parseLook(look).muzzleFlash).toEqual({});
+  });
+
+  it('reports references to missing abilities and weapons', () => {
+    const issues = checkContent({
+      ...files({ abilities: ['quick-step', 'nope'] }),
+      looks: [{ path: 'l/x.json', data: { ...look, id: 'x', weapon: 'ghost-gun' } }],
+    });
+    expect(issues).toEqual([
+      { path: 'c/kestrel.json', at: 'abilities.1', message: 'unknown ability "nope"' },
+      { path: 'l/x.json', at: 'weapon', message: 'unknown weapon "ghost-gun"' },
+    ]);
+  });
+
+  it('validates colors and limits', () => {
+    expect(validateContent('characters', { ...hero, look: { accent: 'red' } }).ok).toBe(false);
+    expect(validateContent('characters', { ...hero, speed: 3 }).ok).toBe(false);
+    expect(validateContent('abilities', { ...dash, charges: 9 }).ok).toBe(false);
   });
 });

@@ -1,0 +1,169 @@
+import type { Rating } from './glicko2.js';
+
+export interface Member {
+  readonly id: string;
+  readonly rating: Rating;
+}
+
+/** A solo player or a party, queued together and always kept on the same team. */
+export interface Ticket {
+  readonly id: string;
+  readonly members: readonly Member[];
+  /** When it joined the queue (ms, from the queue's clock). */
+  readonly since: number;
+}
+
+export interface QueueOptions {
+  /** Players per team (1 for 1v1). */
+  readonly teamSize?: number;
+  /** Rating gap accepted right away. */
+  readonly baseWindow?: number;
+  /** Extra gap accepted per second of waiting. */
+  readonly widenPerSecond?: number;
+  /** After this long, a ticket accepts any opponent. */
+  readonly anyoneAfterMs?: number;
+}
+
+export interface Match {
+  /** Two teams; each is a list of tickets whose members add up to `teamSize`. */
+  readonly teams: readonly [readonly Ticket[], readonly Ticket[]];
+}
+
+/** Mean rating of a ticket's members. */
+export const ticketRating = (t: Ticket): number =>
+  t.members.reduce((s, m) => s + m.rating.rating, 0) / t.members.length;
+
+const size = (t: Ticket) => t.members.length;
+
+/**
+ * Pairs tickets into fair matches. The accepted rating gap widens with
+ * waiting time, so strong matches come first and nobody waits forever.
+ * Parties only meet teams with the same shape (a duo of two vs a duo of
+ * two, never two solos), which keeps premade teams from farming solos.
+ * Pure: it never reads the clock itself, so tests drive time.
+ */
+export class MatchQueue {
+  readonly teamSize: number;
+  readonly #base: number;
+  readonly #widen: number;
+  readonly #anyoneAfter: number;
+  readonly #tickets = new Map<string, Ticket>();
+
+  constructor(options: QueueOptions = {}) {
+    this.teamSize = options.teamSize ?? 1;
+    this.#base = options.baseWindow ?? 100;
+    this.#widen = options.widenPerSecond ?? 20;
+    this.#anyoneAfter = options.anyoneAfterMs ?? 60_000;
+  }
+
+  get size(): number {
+    return this.#tickets.size;
+  }
+
+  has(id: string): boolean {
+    return this.#tickets.has(id);
+  }
+
+  /** Adds a ticket. Throws if it cannot ever fit a team or is already queued. */
+  enqueue(ticket: Ticket): void {
+    if (ticket.members.length === 0 || ticket.members.length > this.teamSize) {
+      throw new RangeError(`a ticket needs 1..${this.teamSize} members`);
+    }
+    if (this.#tickets.has(ticket.id)) throw new Error(`ticket ${ticket.id} is already queued`);
+    this.#tickets.set(ticket.id, ticket);
+  }
+
+  /** Removes a ticket; returns whether it was queued. */
+  dequeue(id: string): boolean {
+    return this.#tickets.delete(id);
+  }
+
+  /** Rating gap a ticket accepts at `now`. */
+  window(t: Ticket, now: number): number {
+    const waited = Math.max(0, now - t.since);
+    if (waited >= this.#anyoneAfter) return Number.POSITIVE_INFINITY;
+    return this.#base + (waited / 1000) * this.#widen;
+  }
+
+  /** Forms every match it can at `now`, oldest tickets first, and removes them from the queue. */
+  tick(now: number): Match[] {
+    const byRating = [...this.#tickets.values()].sort((a, b) => ticketRating(a) - ticketRating(b));
+    const oldest = [...byRating].sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : 1));
+    const windows = new Map(byRating.map((t) => [t.id, this.window(t, now)]));
+    const reach = Math.max(0, ...windows.values());
+    const index = new Map(byRating.map((t, i) => [t.id, i]));
+    const used = new Set<string>();
+    const matches: Match[] = [];
+
+    for (const anchor of oldest) {
+      if (used.has(anchor.id)) continue;
+      const center = ticketRating(anchor);
+      // Candidates nearest in rating first, within the widest window anyone has.
+      const near = this.#around(byRating, index.get(anchor.id) as number, center, reach).filter(
+        (t) =>
+          !used.has(t.id) &&
+          t.id !== anchor.id &&
+          Math.abs(ticketRating(t) - center) <=
+            Math.max(windows.get(anchor.id) as number, windows.get(t.id) as number),
+      );
+      const match = this.#build(anchor, near);
+      if (!match) continue;
+      for (const team of match.teams) for (const t of team) used.add(t.id);
+      matches.push(match);
+    }
+    for (const id of used) this.#tickets.delete(id);
+    return matches;
+  }
+
+  /** Tickets ordered by rating distance from `center`, walking out from position `at`. */
+  #around(sorted: readonly Ticket[], at: number, center: number, reach: number): Ticket[] {
+    const out: Ticket[] = [];
+    let lo = at - 1;
+    let hi = at + 1;
+    while (lo >= 0 || hi < sorted.length) {
+      const l = sorted[lo];
+      const h = sorted[hi];
+      const dl = l ? center - ticketRating(l) : Number.POSITIVE_INFINITY;
+      const dh = h ? ticketRating(h) - center : Number.POSITIVE_INFINITY;
+      if (Math.min(dl, dh) > reach) break;
+      if (dl <= dh) {
+        out.push(l as Ticket);
+        lo--;
+      } else {
+        out.push(h as Ticket);
+        hi++;
+      }
+    }
+    return out;
+  }
+
+  /** Fills the anchor's team, then an opponent team of the same shape, from `near` (closest first). */
+  #build(anchor: Ticket, near: readonly Ticket[]): Match | null {
+    const taken = new Set<string>();
+    const fill = (team: Ticket[], shape: number[] | null): boolean => {
+      let free = this.teamSize - team.reduce((s, t) => s + size(t), 0);
+      const want = shape ? [...shape] : null;
+      for (const t of near) {
+        if (free === 0) break;
+        if (taken.has(t.id) || size(t) > free) continue;
+        if (want) {
+          const i = want.indexOf(size(t));
+          if (i < 0) continue;
+          want.splice(i, 1);
+        }
+        team.push(t);
+        taken.add(t.id);
+        free -= size(t);
+      }
+      return free === 0;
+    };
+
+    const mine: Ticket[] = [anchor];
+    taken.add(anchor.id);
+    if (!fill(mine, null)) return null;
+    const shape = mine.map(size).sort((a, b) => a - b);
+    const theirs: Ticket[] = [];
+    if (!fill(theirs, shape)) return null;
+    return { teams: [mine, theirs] };
+  }
+}

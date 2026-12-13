@@ -1,6 +1,27 @@
+export {
+  type DataChannelLike,
+  type DataChannelTransport,
+  dataChannelTransport,
+  ROLLBACK_CHANNEL_OPTIONS,
+} from './data-channel.js';
 export { FrameBuffer } from './frame-buffer.js';
 export type { RollbackGame } from './game.js';
+export {
+  HandshakeError,
+  type HandshakeFailure,
+  type HandshakeResult,
+  type HostOptions,
+  hostHandshake,
+  joinHandshake,
+  type MatchSettings,
+} from './handshake.js';
 export { PeerLink, type PeerLinkOptions } from './peer-link.js';
+export {
+  type RecorderOptions,
+  type ReplayMismatch,
+  ReplayPlayer,
+  ReplayRecorder,
+} from './replay.js';
 export {
   type Desync,
   RollbackSession,

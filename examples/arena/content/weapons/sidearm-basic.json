@@ -5,5 +5,6 @@
   "fireIntervalTicks": 12,
   "magazine": 12,
   "reloadTicks": 90,
-  "spread": 2
+  "spread": 2,
+  "slot": 1
 }

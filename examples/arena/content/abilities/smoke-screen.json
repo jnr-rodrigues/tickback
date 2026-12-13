@@ -1,0 +1,9 @@
+{
+  "id": "smoke-screen",
+  "name": "Smoke screen",
+  "kind": "smoke",
+  "cooldownTicks": 600,
+  "durationTicks": 360,
+  "radius": 70,
+  "amount": 170
+}

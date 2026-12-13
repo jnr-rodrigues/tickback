@@ -1,0 +1,9 @@
+{
+  "id": "quick-step",
+  "name": "Quick step",
+  "kind": "dash",
+  "cooldownTicks": 180,
+  "charges": 2,
+  "durationTicks": 8,
+  "speed": 9
+}

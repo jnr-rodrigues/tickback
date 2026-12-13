@@ -1,0 +1,8 @@
+{
+  "id": "bulwark",
+  "name": "Bulwark",
+  "kind": "shield",
+  "cooldownTicks": 480,
+  "durationTicks": 180,
+  "amount": 60
+}

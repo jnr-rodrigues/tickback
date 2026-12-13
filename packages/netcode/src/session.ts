@@ -79,6 +79,7 @@ export class RollbackSession<S> {
 
   /** Called once per frame whose state can no longer change, with its hash. */
   onChecksum: ((frame: number, hash: number) => void) | undefined;
+  readonly #checksumListeners = new Set<(frame: number, hash: number) => void>();
   /** Called the first time local and remote checksums disagree. */
   onDesync: ((desync: Desync) => void) | undefined;
 
@@ -141,6 +142,26 @@ export class RollbackSession<S> {
   /** First frame where local and remote checksums disagreed, if any. */
   get desync(): Desync | null {
     return this.#desync;
+  }
+
+  /**
+   * Adds a listener for final-state checksums (frame, hash), next to
+   * `onChecksum`. Returns an unsubscribe function.
+   */
+  subscribeChecksums(listener: (frame: number, hash: number) => void): () => void {
+    this.#checksumListeners.add(listener);
+    return () => this.#checksumListeners.delete(listener);
+  }
+
+  /** Every player's confirmed input for `frame`, or null if any is still unknown (or too old). */
+  confirmedInputs(frame: number): number[] | null {
+    const out: number[] = [];
+    for (const buffer of this.#confirmed) {
+      const bits = buffer.get(frame);
+      if (bits === undefined) return null;
+      out.push(bits);
+    }
+    return out;
   }
 
   /** Schedules this peer's input; returns the frame it applies to. */
@@ -250,6 +271,7 @@ export class RollbackSession<S> {
       const hash = this.#game.hash(state) >>> 0;
       this.#localChecksums.set(f, hash);
       this.onChecksum?.(f, hash);
+      for (const listener of this.#checksumListeners) listener(f, hash);
       this.#compareChecksums(f);
     }
     if (finalUpTo > this.#checksummedUpTo) this.#checksummedUpTo = finalUpTo;
