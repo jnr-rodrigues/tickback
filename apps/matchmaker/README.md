@@ -48,3 +48,7 @@ Two limits come with peer-to-peer play:
 - both players together could agree on a fake match.
 
 Limits: 256 KiB per message, 20 messages per second per connection (burst 40), and connections that keep sending bad messages are closed. Signing in again with the same token replaces the older connection.
+
+## Load test
+
+`pnpm load:matchmaker` drives thousands of simulated players through the queue, matches and results, plus thousands of real WebSocket clients. The latest numbers are in [docs/benchmarks/matchmaker.md](../../docs/benchmarks/matchmaker.md).

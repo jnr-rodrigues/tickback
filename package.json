@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "content:validate": "tsx scripts/validate-content.ts",
     "size": "size-limit && pnpm --filter @tickback/example-arena size",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "load:matchmaker": "pnpm --filter @tickback/matchmaker load"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
