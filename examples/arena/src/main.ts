@@ -79,8 +79,8 @@ const brokerParam = params.get('broker');
 
 let local: LocalMatch | null = null;
 let online: OnlineMatch | null = null;
-/** Matchmaker to queue on: `?mm=host:port`, or one set at build time. */
-const mmUrl = matchmakerUrl(params.get('mm') ?? import.meta.env.VITE_MATCHMAKER_URL);
+/** Matchmaker to queue on: a local one via `?mm=localhost:port`, or the one set at build time. */
+const mmUrl = matchmakerUrl(params.get('mm'), import.meta.env.VITE_MATCHMAKER_URL);
 let mm: MatchmakerClient | null = null;
 let viewer: ReplayViewer | null = null;
 

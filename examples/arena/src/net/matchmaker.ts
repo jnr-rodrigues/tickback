@@ -8,15 +8,19 @@ import {
 
 const TOKEN_KEY = 'tickback.mm.token';
 
-/** `localhost:8787` → `ws://localhost:8787/ws`; full ws:// or wss:// URLs are kept. */
-export function matchmakerUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
-  if (/^wss?:\/\//.test(value)) return value;
-  const m = value.match(/^([\w.-]+)(:\d{1,5})?(\/[\w/-]*)?$/);
-  if (!m) return null;
-  const host = m[1] as string;
-  const local = host === 'localhost' || host === '127.0.0.1';
-  return `${local ? 'ws' : 'wss'}://${host}${m[2] ?? ''}${m[3] ?? '/ws'}`;
+/**
+ * The matchmaker to use. A link (`?mm=`) may only point at a matchmaker on
+ * this computer (`localhost:8787`, for development): a shared link must not
+ * be able to send players' tokens and signaling to someone else's server.
+ * Deployed builds set their matchmaker at build time (`VITE_MATCHMAKER_URL`).
+ */
+export function matchmakerUrl(param: string | null, built: string | undefined): string | null {
+  const m = param?.match(/^(?:localhost|127\.0\.0\.1):(\d{1,5})$/);
+  if (m) {
+    const port = Number(m[1]);
+    return port > 0 && port < 65536 ? `ws://localhost:${port}/ws` : null;
+  }
+  return built && /^wss?:\/\//.test(built) ? built : null;
 }
 
 /**
