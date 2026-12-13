@@ -112,8 +112,10 @@ test('four players find a 2v2 match and play it in sync over a mesh', async ({ b
   test.setTimeout(90_000);
   const contexts = await Promise.all([0, 1, 2, 3].map(() => browser.newContext()));
   const pages = await Promise.all(contexts.map((c) => c.newPage()));
+  // render=0: four pages drawing with software WebGL starve a 2-core CI machine (reproduced
+  // locally with taskset); this test is about the network and the simulation, not pixels.
   for (const page of pages) {
-    await page.goto(`/?mm=localhost:${matchmakerPort}`);
+    await page.goto(`/?mm=localhost:${matchmakerPort}&render=0`);
     await page.locator('#mm-mode').selectOption('2v2');
     await page.getByRole('button', { name: /find match/i }).click();
   }

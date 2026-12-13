@@ -440,7 +440,7 @@ async function main(): Promise<void> {
 
   let acc = 0;
   let last = performance.now();
-  app.ticker.add(() => {
+  const simulate = () => {
     const now = performance.now();
     acc += Math.min(250, now - last);
     last = now;
@@ -450,6 +450,16 @@ async function main(): Promise<void> {
       if (views[0]) online?.tick(views[0], now);
       viewer?.tick();
     }
+  };
+  // `?render=0`: simulation and network only, nothing drawn. For automated tests on
+  // machines without a GPU, where drawing several pages at once would starve the game.
+  if (params.get('render') === '0') {
+    app.stop();
+    setInterval(simulate, TICK_MS / 2);
+    return;
+  }
+  app.ticker.add(() => {
+    simulate();
     if (local) {
       views.forEach((v, i) => {
         const peer = local?.shown[i];

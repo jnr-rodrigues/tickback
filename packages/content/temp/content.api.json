@@ -1,0 +1,5941 @@
+{
+  "metadata": {
+    "toolPackage": "@microsoft/api-extractor",
+    "toolVersion": "7.61.0",
+    "schemaVersion": 1011,
+    "oldestForwardsCompatibleVersion": 1001,
+    "tsdocConfig": {
+      "$schema": "https://developer.microsoft.com/json-schemas/tsdoc/v0/tsdoc.schema.json",
+      "noStandardTags": true,
+      "tagDefinitions": [
+        {
+          "tagName": "@alpha",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@beta",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@defaultValue",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@decorator",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@deprecated",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@eventProperty",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@example",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@experimental",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@inheritDoc",
+          "syntaxKind": "inline"
+        },
+        {
+          "tagName": "@internal",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@label",
+          "syntaxKind": "inline"
+        },
+        {
+          "tagName": "@link",
+          "syntaxKind": "inline",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@override",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@packageDocumentation",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@param",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@privateRemarks",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@public",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@readonly",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@remarks",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@returns",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@sealed",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@see",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@throws",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@typeParam",
+          "syntaxKind": "block",
+          "allowMultiple": true
+        },
+        {
+          "tagName": "@virtual",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@jsx",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxRuntime",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxFrag",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@jsxImportSource",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@betaDocumentation",
+          "syntaxKind": "modifier"
+        },
+        {
+          "tagName": "@internalRemarks",
+          "syntaxKind": "block"
+        },
+        {
+          "tagName": "@preapproved",
+          "syntaxKind": "modifier"
+        }
+      ],
+      "supportForTags": {
+        "@alpha": true,
+        "@beta": true,
+        "@defaultValue": true,
+        "@decorator": true,
+        "@deprecated": true,
+        "@eventProperty": true,
+        "@example": true,
+        "@experimental": true,
+        "@inheritDoc": true,
+        "@internal": true,
+        "@label": true,
+        "@link": true,
+        "@override": true,
+        "@packageDocumentation": true,
+        "@param": true,
+        "@privateRemarks": true,
+        "@public": true,
+        "@readonly": true,
+        "@remarks": true,
+        "@returns": true,
+        "@sealed": true,
+        "@see": true,
+        "@throws": true,
+        "@typeParam": true,
+        "@virtual": true,
+        "@betaDocumentation": true,
+        "@internalRemarks": true,
+        "@preapproved": true
+      },
+      "reportUnsupportedHtmlElements": false
+    }
+  },
+  "kind": "Package",
+  "canonicalReference": "@tickback/content!",
+  "docComment": "",
+  "name": "@tickback/content",
+  "preserveMemberOrder": false,
+  "members": [
+    {
+      "kind": "EntryPoint",
+      "canonicalReference": "@tickback/content!",
+      "name": "",
+      "preserveMemberOrder": false,
+      "members": [
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!Ability:type",
+          "docComment": "/**\n * An ability after validation, with defaults applied.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type Ability = "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.InferOutput",
+              "canonicalReference": "valibot!InferOutput:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<typeof "
+            },
+            {
+              "kind": "Reference",
+              "text": "AbilitySchema",
+              "canonicalReference": "@tickback/content!AbilitySchema:var"
+            },
+            {
+              "kind": "Content",
+              "text": ">"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "Ability",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 5
+          }
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/content!AbilitySchema:var",
+          "docComment": "/**\n * An ability. `kind` names a behaviour the game registers (the content\n * system knows none); the optional parameters mean what that kind says.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "AbilitySchema: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n    readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n    readonly kind: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly cooldownTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n    readonly charges: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 5, undefined>]>, 1>;\n    readonly durationTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1200, undefined>]>, 0>;\n    readonly radius: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 400, undefined>]>, undefined>;\n    readonly speed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 40, undefined>]>, undefined>;\n    readonly amount: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1000, undefined>]>, undefined>;\n}, undefined>"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "AbilitySchema",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 97
+          }
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!Character:type",
+          "docComment": "/**\n * A playable character after validation, with defaults applied.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type Character = "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.InferOutput",
+              "canonicalReference": "valibot!InferOutput:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<typeof "
+            },
+            {
+              "kind": "Reference",
+              "text": "CharacterSchema",
+              "canonicalReference": "@tickback/content!CharacterSchema:var"
+            },
+            {
+              "kind": "Content",
+              "text": ">"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "Character",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 5
+          }
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/content!CharacterSchema:var",
+          "docComment": "/**\n * A playable character: base stats and abilities (keys Q, E, ... in order).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "CharacterSchema: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n    readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n    readonly slot: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 99, undefined>]>, 99>;\n    readonly maxHp: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 500, undefined>]>, 100>;\n    readonly speed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0.5, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1.5, undefined>]>, 1>;\n    readonly abilities: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string[], 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxLengthAction",
+              "canonicalReference": "valibot!MaxLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string[], 4, undefined>]>;\n    readonly look: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly accent: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.HexColorAction",
+              "canonicalReference": "valibot!HexColorAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, undefined>]>, undefined>;\n    }, undefined>, {}>;\n}, undefined>"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "CharacterSchema",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 81
+          }
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!checkContent:function(1)",
+          "docComment": "/**\n * Validates a whole content set: each file against its schema, then the\n * rules a schema cannot express (ids unique and equal to the file name,\n * spawns inside the map and outside walls, walls and zones inside the map).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function checkContent(files: "
+            },
+            {
+              "kind": "Content",
+              "text": "{\n    readonly [K in "
+            },
+            {
+              "kind": "Reference",
+              "text": "ContentKind",
+              "canonicalReference": "@tickback/content!ContentKind:type"
+            },
+            {
+              "kind": "Content",
+              "text": "]?: readonly "
+            },
+            {
+              "kind": "Reference",
+              "text": "ContentFile",
+              "canonicalReference": "@tickback/content!ContentFile:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[];\n}"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Reference",
+              "text": "ContentIssue",
+              "canonicalReference": "@tickback/content!ContentIssue:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "[]"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 7,
+            "endIndex": 9
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "files",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 6
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "checkContent"
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/content!ContentFile:interface",
+          "docComment": "/**\n * A content file as found on disk.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface ContentFile "
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "ContentFile",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/content!ContentFile#data:member",
+              "docComment": "/**\n * The parsed JSON, not validated yet.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly data: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "unknown"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "data",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/content!ContentFile#path:member",
+              "docComment": "/**\n * Path used in messages, e.g. `content/maps/dunes.json`.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly path: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "path",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "Interface",
+          "canonicalReference": "@tickback/content!ContentIssue:interface",
+          "docComment": "/**\n * A problem found by {@link checkContent}, in a file and a place inside it.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export interface ContentIssue "
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "ContentIssue",
+          "preserveMemberOrder": false,
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/content!ContentIssue#at:member",
+              "docComment": "/**\n * Where in the file, e.g. `spawns[1]` (empty for the whole file).\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly at: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "at",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/content!ContentIssue#message:member",
+              "docComment": "/**\n * What is wrong, for a person to read.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly message: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "message",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            },
+            {
+              "kind": "PropertySignature",
+              "canonicalReference": "@tickback/content!ContentIssue#path:member",
+              "docComment": "/**\n * The file it was found in.\n */\n",
+              "excerptTokens": [
+                {
+                  "kind": "Content",
+                  "text": "readonly path: "
+                },
+                {
+                  "kind": "Content",
+                  "text": "string"
+                },
+                {
+                  "kind": "Content",
+                  "text": ";"
+                }
+              ],
+              "isReadonly": true,
+              "isOptional": false,
+              "releaseTag": "Public",
+              "name": "path",
+              "propertyTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              }
+            }
+          ],
+          "extendsTokenRanges": []
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!ContentKind:type",
+          "docComment": "/**\n * A content kind: `weapons`, `maps`, `abilities`, `characters` or `looks`.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type ContentKind = "
+            },
+            {
+              "kind": "Content",
+              "text": "keyof typeof "
+            },
+            {
+              "kind": "Reference",
+              "text": "schemas",
+              "canonicalReference": "@tickback/content!schemas:var"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "ContentKind",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 3
+          }
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!GameMap:type",
+          "docComment": "/**\n * A map after validation: a visual layer for the renderer and a gameplay layer for the simulation.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type GameMap = "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.InferOutput",
+              "canonicalReference": "valibot!InferOutput:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<typeof "
+            },
+            {
+              "kind": "Reference",
+              "text": "MapSchema",
+              "canonicalReference": "@tickback/content!MapSchema:var"
+            },
+            {
+              "kind": "Content",
+              "text": ">"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "GameMap",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 5
+          }
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!Look:type",
+          "docComment": "/**\n * How a weapon looks, after validation. Renderer only.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type Look = "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.InferOutput",
+              "canonicalReference": "valibot!InferOutput:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<typeof "
+            },
+            {
+              "kind": "Reference",
+              "text": "LookSchema",
+              "canonicalReference": "@tickback/content!LookSchema:var"
+            },
+            {
+              "kind": "Content",
+              "text": ">"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "Look",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 5
+          }
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/content!LookSchema:var",
+          "docComment": "/**\n * How a weapon looks. Renderer only: never part of the simulation or the fingerprint.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "LookSchema: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n    readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly weapon: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly tracer: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly color: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.HexColorAction",
+              "canonicalReference": "valibot!HexColorAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, undefined>]>, undefined>;\n        readonly width: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 10, undefined>]>, undefined>;\n        readonly length: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 5, undefined>]>, undefined>;\n    }, undefined>, {}>;\n    readonly muzzleFlash: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly color: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.HexColorAction",
+              "canonicalReference": "valibot!HexColorAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, undefined>]>, undefined>;\n        readonly size: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 40, undefined>]>, undefined>;\n    }, undefined>, {}>;\n}, undefined>"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "LookSchema",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 69
+          }
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/content!MapSchema:var",
+          "docComment": "/**\n * A map: a visual layer (renderer only) and gameplay zones (simulation).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "MapSchema: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n    readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n    readonly size: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly w: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        readonly h: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n    }, undefined>;\n    readonly visual: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly tileset: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly weather: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>, undefined>;\n        readonly lighting: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>, undefined>;\n    }, undefined>;\n    readonly spawns: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.TupleSchema",
+              "canonicalReference": "valibot!TupleSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>], undefined>, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<[number, number][], 2, undefined>]>;\n    readonly walls: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly x: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>;\n        readonly y: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>;\n        readonly w: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        readonly h: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n    }, undefined>, undefined>, readonly []>;\n    readonly zones: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly kind: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly effect: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly speed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 4, undefined>]>, undefined>;\n        }, undefined>;\n        readonly polygon: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.TupleSchema",
+              "canonicalReference": "valibot!TupleSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>], undefined>, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<[number, number][], 3, undefined>]>;\n    }, undefined>, undefined>, readonly []>;\n}, undefined>"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "MapSchema",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 163
+          }
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!parseAbility:function(1)",
+          "docComment": "/**\n * Validates and returns an ability, with defaults applied. Throws on invalid data.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "parseAbility: (data: "
+            },
+            {
+              "kind": "Content",
+              "text": "unknown"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Reference",
+              "text": "Ability",
+              "canonicalReference": "@tickback/content!Ability:type"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "data",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "parseAbility"
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!parseCharacter:function(1)",
+          "docComment": "/**\n * Validates and returns a character, with defaults applied. Throws on invalid data.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "parseCharacter: (data: "
+            },
+            {
+              "kind": "Content",
+              "text": "unknown"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Reference",
+              "text": "Character",
+              "canonicalReference": "@tickback/content!Character:type"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "data",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "parseCharacter"
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!parseLook:function(1)",
+          "docComment": "/**\n * Validates and returns a weapon look, with defaults applied. Throws on invalid data.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "parseLook: (data: "
+            },
+            {
+              "kind": "Content",
+              "text": "unknown"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Reference",
+              "text": "Look",
+              "canonicalReference": "@tickback/content!Look:type"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "data",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "parseLook"
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!parseMap:function(1)",
+          "docComment": "/**\n * Validates and returns a map, with defaults applied. Throws on invalid data.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "parseMap: (data: "
+            },
+            {
+              "kind": "Content",
+              "text": "unknown"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Reference",
+              "text": "GameMap",
+              "canonicalReference": "@tickback/content!GameMap:type"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "data",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "parseMap"
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!parseWeapon:function(1)",
+          "docComment": "/**\n * Validates and returns a weapon, with defaults applied. Throws on invalid data.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "parseWeapon: (data: "
+            },
+            {
+              "kind": "Content",
+              "text": "unknown"
+            },
+            {
+              "kind": "Content",
+              "text": ") => "
+            },
+            {
+              "kind": "Reference",
+              "text": "Weapon",
+              "canonicalReference": "@tickback/content!Weapon:type"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 3,
+            "endIndex": 4
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "data",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "parseWeapon"
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/content!schemas:var",
+          "docComment": "/**\n * Every content kind and its schema. Folder names follow these keys (`maps/`, `weapons/`...).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "schemas: "
+            },
+            {
+              "kind": "Content",
+              "text": "{\n    readonly weapons: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n        readonly damage: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        readonly fireIntervalTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        readonly magazine: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        readonly reloadTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>;\n        readonly spread: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>;\n        readonly pellets: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 16, undefined>]>, 1>;\n        readonly bulletSpeed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 40, undefined>]>, 9>;\n        readonly rangeTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 600, undefined>]>, 80>;\n        readonly slot: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 9, undefined>]>, 9>;\n        readonly equipTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 300, undefined>]>, 20>;\n    }, undefined>;\n    readonly maps: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n        readonly size: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly w: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n            readonly h: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        }, undefined>;\n        readonly visual: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly tileset: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n            readonly weather: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>, undefined>;\n            readonly lighting: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>, undefined>;\n        }, undefined>;\n        readonly spawns: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.TupleSchema",
+              "canonicalReference": "valibot!TupleSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>], undefined>, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<[number, number][], 2, undefined>]>;\n        readonly walls: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly x: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>;\n            readonly y: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>;\n            readonly w: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n            readonly h: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        }, undefined>, undefined>, readonly []>;\n        readonly zones: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly kind: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n            readonly effect: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n                readonly speed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 4, undefined>]>, undefined>;\n            }, undefined>;\n            readonly polygon: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.TupleSchema",
+              "canonicalReference": "valibot!TupleSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>], undefined>, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<[number, number][], 3, undefined>]>;\n        }, undefined>, undefined>, readonly []>;\n    }, undefined>;\n    readonly abilities: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n        readonly kind: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly cooldownTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n        readonly charges: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 5, undefined>]>, 1>;\n        readonly durationTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1200, undefined>]>, 0>;\n        readonly radius: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 400, undefined>]>, undefined>;\n        readonly speed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 40, undefined>]>, undefined>;\n        readonly amount: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1000, undefined>]>, undefined>;\n    }, undefined>;\n    readonly characters: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n        readonly slot: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 99, undefined>]>, 99>;\n        readonly maxHp: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 500, undefined>]>, 100>;\n        readonly speed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0.5, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1.5, undefined>]>, 1>;\n        readonly abilities: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ArraySchema",
+              "canonicalReference": "valibot!ArraySchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string[], 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxLengthAction",
+              "canonicalReference": "valibot!MaxLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string[], 4, undefined>]>;\n        readonly look: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly accent: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.HexColorAction",
+              "canonicalReference": "valibot!HexColorAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, undefined>]>, undefined>;\n        }, undefined>, {}>;\n    }, undefined>;\n    readonly looks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n        readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly weapon: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n        readonly tracer: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly color: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.HexColorAction",
+              "canonicalReference": "valibot!HexColorAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, undefined>]>, undefined>;\n            readonly width: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 10, undefined>]>, undefined>;\n            readonly length: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 5, undefined>]>, undefined>;\n        }, undefined>, {}>;\n        readonly muzzleFlash: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n            readonly color: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.HexColorAction",
+              "canonicalReference": "valibot!HexColorAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, undefined>]>, undefined>;\n            readonly size: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 40, undefined>]>, undefined>;\n        }, undefined>, {}>;\n    }, undefined>;\n}"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "schemas",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 542
+          }
+        },
+        {
+          "kind": "Function",
+          "canonicalReference": "@tickback/content!validateContent:function(1)",
+          "docComment": "/**\n * Checks one content item against its schema without throwing.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export declare function validateContent(kind: "
+            },
+            {
+              "kind": "Reference",
+              "text": "ContentKind",
+              "canonicalReference": "@tickback/content!ContentKind:type"
+            },
+            {
+              "kind": "Content",
+              "text": ", data: "
+            },
+            {
+              "kind": "Content",
+              "text": "unknown"
+            },
+            {
+              "kind": "Content",
+              "text": "): "
+            },
+            {
+              "kind": "Reference",
+              "text": "ValidationResult",
+              "canonicalReference": "@tickback/content!ValidationResult:type"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "returnTypeTokenRange": {
+            "startIndex": 5,
+            "endIndex": 6
+          },
+          "releaseTag": "Public",
+          "overloadIndex": 1,
+          "parameters": [
+            {
+              "parameterName": "kind",
+              "parameterTypeTokenRange": {
+                "startIndex": 1,
+                "endIndex": 2
+              },
+              "isOptional": false
+            },
+            {
+              "parameterName": "data",
+              "parameterTypeTokenRange": {
+                "startIndex": 3,
+                "endIndex": 4
+              },
+              "isOptional": false
+            }
+          ],
+          "name": "validateContent"
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!ValidationResult:type",
+          "docComment": "/**\n * Outcome of {@link validateContent}: ok, or readable issues (`path: message`).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type ValidationResult = "
+            },
+            {
+              "kind": "Content",
+              "text": "{\n    ok: true;\n} | {\n    ok: false;\n    issues: string[];\n}"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "ValidationResult",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 2
+          }
+        },
+        {
+          "kind": "TypeAlias",
+          "canonicalReference": "@tickback/content!Weapon:type",
+          "docComment": "/**\n * A weapon after validation, with defaults applied (see `WeaponSchema`).\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "export type Weapon = "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.InferOutput",
+              "canonicalReference": "valibot!InferOutput:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<typeof "
+            },
+            {
+              "kind": "Reference",
+              "text": "WeaponSchema",
+              "canonicalReference": "@tickback/content!WeaponSchema:var"
+            },
+            {
+              "kind": "Content",
+              "text": ">"
+            },
+            {
+              "kind": "Content",
+              "text": ";"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "releaseTag": "Public",
+          "name": "Weapon",
+          "typeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 5
+          }
+        },
+        {
+          "kind": "Variable",
+          "canonicalReference": "@tickback/content!WeaponSchema:var",
+          "docComment": "/**\n * Gameplay stats of a weapon. Looks (skins) live elsewhere and never reach the simulation.\n */\n",
+          "excerptTokens": [
+            {
+              "kind": "Content",
+              "text": "WeaponSchema: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.ObjectSchema",
+              "canonicalReference": "valibot!ObjectSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<{\n    readonly id: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.RegexAction",
+              "canonicalReference": "valibot!RegexAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, \"must be a kebab-case id\">]>;\n    readonly name: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.StringSchema",
+              "canonicalReference": "valibot!StringSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinLengthAction",
+              "canonicalReference": "valibot!MinLengthAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<string, 1, undefined>]>;\n    readonly damage: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n    readonly fireIntervalTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n    readonly magazine: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>;\n    readonly reloadTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>;\n    readonly spread: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>;\n    readonly pellets: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 16, undefined>]>, 1>;\n    readonly bulletSpeed: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.GtValueAction",
+              "canonicalReference": "valibot!GtValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 40, undefined>]>, 9>;\n    readonly rangeTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 600, undefined>]>, 80>;\n    readonly slot: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 1, undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 9, undefined>]>, 9>;\n    readonly equipTicks: "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.OptionalSchema",
+              "canonicalReference": "valibot!OptionalSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<"
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.SchemaWithPipe",
+              "canonicalReference": "valibot!SchemaWithPipe:type"
+            },
+            {
+              "kind": "Content",
+              "text": "<readonly ["
+            },
+            {
+              "kind": "Reference",
+              "text": "v.NumberSchema",
+              "canonicalReference": "valibot!NumberSchema:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<undefined>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.IntegerAction",
+              "canonicalReference": "valibot!IntegerAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MinValueAction",
+              "canonicalReference": "valibot!MinValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 0, undefined>]>, "
+            },
+            {
+              "kind": "Reference",
+              "text": "v.MaxValueAction",
+              "canonicalReference": "valibot!MaxValueAction:interface"
+            },
+            {
+              "kind": "Content",
+              "text": "<number, 300, undefined>]>, 20>;\n}, undefined>"
+            }
+          ],
+          "fileUrlPath": "src/index.ts",
+          "isReadonly": true,
+          "releaseTag": "Public",
+          "name": "WeaponSchema",
+          "variableTypeTokenRange": {
+            "startIndex": 1,
+            "endIndex": 135
+          }
+        }
+      ]
+    }
+  ]
+}
