@@ -5,6 +5,7 @@ interface OnlineSnapshot {
   frame: number;
   desync: unknown;
   checksums: [number, number][];
+  scoreToWin: number;
 }
 
 const online = (page: Page) =>
@@ -36,6 +37,9 @@ test('two players find each other through the matchmaker and play in sync', asyn
   const [a, b] = await Promise.all(pages.map(online));
   expect(a?.desync).toBeNull();
   expect(b?.desync).toBeNull();
+  // Matchmaker matches are ranked: they end at the kill target the server verifies.
+  expect(a?.scoreToWin).toBe(5);
+  expect(b?.scoreToWin).toBe(5);
   const theirs = new Map(b?.checksums);
   const shared = (a?.checksums ?? []).filter(([frame]) => theirs.has(frame));
   expect(shared.length).toBeGreaterThan(30);

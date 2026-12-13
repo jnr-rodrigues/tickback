@@ -129,7 +129,7 @@ export class OnlineMatch {
             players: 2,
             seed: options.seed,
             inputDelay: options.inputDelay,
-            options: [options.mapIndex],
+            options: [options.mapIndex, RANKED_SCORE],
           },
         });
       }

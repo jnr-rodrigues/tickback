@@ -99,6 +99,7 @@ const currentRecorder = () => local?.recorder ?? online?.recorder ?? null;
       frame: online.peer?.session.frame ?? 0,
       desync: online.peer?.session.desync ?? null,
       checksums: [...online.checksums],
+      scoreToWin: online.config?.scoreToWin ?? 0,
     },
   replayStatus: () => viewer?.status ?? null,
 };
