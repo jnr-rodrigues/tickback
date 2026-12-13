@@ -1,13 +1,15 @@
 # syntax=docker/dockerfile:1
-FROM node:24-slim AS build
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS build
 WORKDIR /repo
-RUN npm install -g pnpm@10.18.0
 COPY . .
+# corepack (bundled with Node) installs the pnpm version pinned, with its hash, in package.json.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable
 RUN pnpm install --frozen-lockfile \
  && pnpm exec tsc -b apps/matchmaker \
  && pnpm deploy --filter @tickback/matchmaker --prod --legacy /out
 
-FROM node:24-slim
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 ARG APP_VERSION=dev
