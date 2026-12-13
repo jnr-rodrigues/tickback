@@ -7,7 +7,7 @@ import { SimulatedNetwork } from './simulated-network.js';
 import { counterGame, createCounterState, scriptedInput } from './test-game.js';
 
 const DELAY = 2;
-const settings = { players: 2, seed: 1, inputDelay: DELAY };
+const settings = { players: 2, seed: 1, inputDelay: DELAY, options: [1, 4] };
 
 /** Plays an online match over a lossy network, recording on both peers. */
 function recordMatch(ticks: number) {
@@ -54,6 +54,7 @@ describe('replays', () => {
     expect(trim(a)).toEqual(trim(b));
     expect(parseReplay(JSON.parse(JSON.stringify(a)))).toEqual(a);
     expect(a.meta?.app).toBe('test');
+    expect(a.settings.options).toEqual([1, 4]);
   });
 
   it('plays back to the recorded checksums and the reference final state', () => {

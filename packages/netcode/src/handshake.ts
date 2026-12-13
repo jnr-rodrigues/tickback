@@ -11,6 +11,8 @@ export interface MatchSettings {
   readonly players: number;
   readonly seed: number;
   readonly inputDelay: number;
+  /** Game-defined options the host picked (map, mode...), as small integers. */
+  readonly options?: readonly number[];
 }
 
 export interface HandshakeResult {
@@ -158,7 +160,12 @@ export function joinHandshake(
     if (m.t === 'welcome') {
       done({
         localPlayer: m.player,
-        settings: { players: m.players, seed: m.seed, inputDelay: m.inputDelay },
+        settings: {
+          players: m.players,
+          seed: m.seed,
+          inputDelay: m.inputDelay,
+          ...(m.options ? { options: [...m.options] } : {}),
+        },
       });
     }
   });

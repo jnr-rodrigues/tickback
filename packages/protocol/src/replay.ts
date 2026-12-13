@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION } from './index.js';
+import { isOptions, PROTOCOL_VERSION } from './index.js';
 
 export const REPLAY_FORMAT = 'tickback-replay' as const;
 export const REPLAY_VERSION = 1 as const;
@@ -21,6 +21,8 @@ export interface Replay {
     readonly players: number;
     readonly seed: number;
     readonly inputDelay: number;
+    /** Game-defined match options (e.g. which map), as agreed in the handshake. */
+    readonly options?: readonly number[];
   };
   /** Number of recorded frames. */
   readonly frames: number;
@@ -78,7 +80,8 @@ export function parseReplay(value: unknown): Replay {
     (s.players as number) < 1 ||
     (s.players as number) > 16 ||
     !Number.isInteger(s.seed) ||
-    !isUint(s.inputDelay)
+    !isUint(s.inputDelay) ||
+    !isOptions(s.options)
   ) {
     return fail('bad settings');
   }

@@ -1,5 +1,5 @@
 /** Bumped on any wire-incompatible change. Peers refuse mismatched versions. */
-export const PROTOCOL_VERSION = 3 as const;
+export const PROTOCOL_VERSION = 4 as const;
 
 export type PeerMessage =
   /** First message on a new connection, from both sides. */
@@ -11,6 +11,8 @@ export type PeerMessage =
       readonly players: number;
       readonly seed: number;
       readonly inputDelay: number;
+      /** Game-defined match options (map, mode...), as small integers. */
+      readonly options?: readonly number[];
     }
   /** Either side: the match cannot start (or goes on no longer). */
   | { readonly t: 'refuse'; readonly reason: RefuseReason }
@@ -40,6 +42,14 @@ const REFUSE_REASONS: readonly string[] = [
 const isUint = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const isUint32 = (v: unknown): v is number => isUint(v) && (v as number) <= 0xffffffff;
 const MAX_INPUTS_PER_MESSAGE = 64;
+const MAX_OPTIONS = 16;
+
+/** Match options: absent, or up to 16 int32 values. */
+export const isOptions = (v: unknown): boolean =>
+  v === undefined ||
+  (Array.isArray(v) &&
+    v.length <= MAX_OPTIONS &&
+    v.every((x) => Number.isInteger(x) && Math.abs(x) <= 0x7fffffff));
 
 export function isPeerMessage(value: unknown): value is PeerMessage {
   if (typeof value !== 'object' || value === null) return false;
@@ -55,7 +65,8 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
         m.player < m.players &&
         Number.isInteger(m.seed) &&
         isUint(m.inputDelay) &&
-        m.inputDelay <= 16
+        m.inputDelay <= 16 &&
+        isOptions(m.options)
       );
     case 'refuse':
       return typeof m.reason === 'string' && REFUSE_REASONS.includes(m.reason);

@@ -27,7 +27,7 @@ function lossyPair(loss = 0): [Transport, Transport] {
   return [make(0, 1), make(1, 0)];
 }
 
-const settings = { players: 2, seed: 1234, inputDelay: 3 };
+const settings = { players: 2, seed: 1234, inputDelay: 3, options: [2, 7] };
 const fast = { retryMs: 5, timeoutMs: 1000 };
 
 describe('handshake', () => {
