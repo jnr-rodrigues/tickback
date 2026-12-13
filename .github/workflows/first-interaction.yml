@@ -1,9 +1,11 @@
 name: Welcome
 
+# Uses `pull_request` (not `pull_request_target`, restricted by default on public repos).
+# PRs from forks get a read-only token, so the PR greeting is best-effort there.
 on:
   issues:
     types: [opened]
-  pull_request_target:
+  pull_request:
     types: [opened]
 
 permissions:
@@ -12,6 +14,7 @@ permissions:
 jobs:
   welcome:
     runs-on: ubuntu-latest
+    continue-on-error: true
     permissions:
       issues: write
       pull-requests: write
