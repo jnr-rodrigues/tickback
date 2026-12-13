@@ -62,6 +62,28 @@ The **Find match** button appears. To check the relay, open the demo with `?rela
 - **Back up ratings**: `docker compose cp matchmaker:/data/ratings.json ./ratings-backup.json`.
 - If the GHCR package is private, run `docker login ghcr.io` once with a token that can read packages.
 
+## Deploying from CI
+
+Once the server runs, every push to `develop`, `homolog` or `master` can update it on its own. Production still waits for approval, like the game.
+
+1. On the server, create a deploy user in the `docker` group that owns the clone, and give it a **dedicated** SSH key:
+
+   ```sh
+   ssh-keygen -t ed25519 -f tickback-deploy -N ''   # on your computer
+   ```
+
+2. In GitHub, go to **Settings → Environments** and set, for each environment that has a server:
+   - **secrets**:
+     - `DEPLOY_SSH_HOST`;
+     - `DEPLOY_SSH_USER`;
+     - `DEPLOY_SSH_KEY`: the private key;
+     - `DEPLOY_SSH_KNOWN_HOSTS`: the output of `ssh-keyscan <host>`, which pins the server's host key.
+   - **variables**:
+     - `MATCHMAKER_URL`, for example `wss://mm.example.com/ws`. It also turns on **Find match** in that environment's build of the game.
+     - optionally `DEPLOY_PATH`, the folder with `compose.yml` (default `tickback/deploy`).
+
+The `matchmaker → server` job pulls the image built from that exact commit (`sha-<commit>`) and restarts only the matchmaker. It then checks that `/health` reports the new commit. Until the secrets exist, the job does nothing and leaves a notice.
+
 ## Security notes
 
 - coturn refuses to relay into private, loopback, link-local and cloud-metadata addresses, so the relay cannot be used to reach the server's own network.
