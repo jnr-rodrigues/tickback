@@ -68,7 +68,10 @@ export class ReplayRecorder<S> {
       version: REPLAY_VERSION,
       protocol: PROTOCOL_VERSION,
       fingerprint: this.#options.fingerprint >>> 0,
-      settings: { ...this.#options.settings },
+      settings: {
+        ...this.#options.settings,
+        ...(this.#options.settings.options ? { options: [...this.#options.settings.options] } : {}),
+      },
       frames: this.#frames,
       inputs: this.#inputs.map(encodeRuns),
       checksums: this.#checksums

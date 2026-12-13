@@ -11,6 +11,7 @@ describe('isPeerMessage', () => {
   it.each<PeerMessage>([
     { t: 'hello', version: PROTOCOL_VERSION, fingerprint: 0xdeadbeef },
     { t: 'welcome', player: 1, players: 2, seed: -5, inputDelay: 2 },
+    { t: 'welcome', player: 1, players: 2, seed: 0, inputDelay: 2, options: [3, -1] },
     { t: 'refuse', reason: 'content-mismatch' },
     { t: 'inputs', player: 0, start: 0, bits: [1], advantage: -3 },
     { t: 'inputs', player: 1, start: 10, bits: [5, 0, 0xffffffff] },
@@ -31,6 +32,8 @@ describe('isPeerMessage', () => {
     { t: 'welcome', player: 2, players: 2, seed: 0, inputDelay: 2 },
     { t: 'welcome', player: 0, players: 2, seed: 0.5, inputDelay: 2 },
     { t: 'welcome', player: 0, players: 2, seed: 0, inputDelay: 99 },
+    { t: 'welcome', player: 0, players: 2, seed: 0, inputDelay: 2, options: [0.5] },
+    { t: 'welcome', player: 0, players: 2, seed: 0, inputDelay: 2, options: new Array(17).fill(0) },
     { t: 'refuse', reason: 'because' },
     { t: 'inputs', player: 0, start: 1, bits: [1], advantage: 5000 },
     { t: 'inputs', player: 0, start: 1, bits: [] },

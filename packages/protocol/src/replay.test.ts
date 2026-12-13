@@ -47,6 +47,8 @@ describe('input runs', () => {
 describe('parseReplay', () => {
   it('accepts a valid replay (also after a JSON round trip)', () => {
     expect(parseReplay(JSON.parse(JSON.stringify(valid)))).toEqual(valid);
+    const withOptions = { ...valid, settings: { ...valid.settings, options: [2] } };
+    expect(parseReplay(JSON.parse(JSON.stringify(withOptions)))).toEqual(withOptions);
   });
 
   const broken: [string, unknown][] = [
@@ -56,6 +58,7 @@ describe('parseReplay', () => {
     ['fingerprint', { ...valid, fingerprint: 2 ** 32 }],
     ['settings', { ...valid, settings: { players: 0, seed: 0, inputDelay: 0 } }],
     ['seed', { ...valid, settings: { players: 2, seed: 0.5, inputDelay: 0 } }],
+    ['options', { ...valid, settings: { ...valid.settings, options: ['map'] } }],
     ['frames', { ...valid, frames: -1 }],
     ['player count', { ...valid, inputs: [valid.inputs[0]] }],
     ['coverage', { ...valid, frames: 6 }],
