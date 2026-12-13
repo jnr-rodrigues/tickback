@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as expected.
+labels: ["type: bug", "status: triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [netcode, sim, content, protocol, matchmaker, arena example, CI / tooling, not sure]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser / OS / version
+      placeholder: "Firefox 140 on Windows 11, tickback 0.1.0"
+  - type: textarea
+    id: desync
+    attributes:
+      label: Desync details (if any)
+      description: Frame number, checksums, or a replay file if you have one.

@@ -1,0 +1,43 @@
+{
+  "name": "@tickback/content",
+  "version": "0.0.0",
+  "description": "Schemas, loader and validation for tickback game content (weapons, maps, characters).",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.bench.*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jnr-rodrigues/tickback.git",
+    "directory": "packages/content"
+  },
+  "homepage": "https://github.com/jnr-rodrigues/tickback#readme",
+  "bugs": "https://github.com/jnr-rodrigues/tickback/issues",
+  "keywords": [
+    "rollback",
+    "netcode",
+    "multiplayer",
+    "deterministic",
+    "game"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "valibot": "1.6.0"
+  }
+}

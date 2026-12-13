@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/sim" },
+    { "path": "packages/netcode" },
+    { "path": "packages/protocol" },
+    { "path": "packages/content" },
+    { "path": "apps/matchmaker" }
+  ]
+}
