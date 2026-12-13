@@ -91,6 +91,10 @@ export interface Match {
 
 const DEFAULT_MODES = { '1v1': { teamSize: 1 } } as const;
 
+/** A uniform number in [0, 1) from the OS's cryptographic generator. */
+const secureRandom = (): number =>
+  (crypto.getRandomValues(new Uint32Array(1))[0] as number) / 2 ** 32;
+
 /**
  * The matchmaker without any network: sessions, parties, queues, matches and
  * signaling relay. The WebSocket layer feeds it validated messages; tests and
@@ -123,7 +127,8 @@ export class Matchmaker {
     this.#modes = options.modes ?? DEFAULT_MODES;
     this.#matchTimeout = options.matchTimeoutMs ?? 30 * 60_000;
     this.#now = options.now ?? Date.now;
-    this.#random = options.random ?? Math.random;
+    // Party codes and match ids must not be guessable: a crypto source by default.
+    this.#random = options.random ?? secureRandom;
     this.#verifier = options.verifier ?? null;
     this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
     this.#ice = options.ice ?? {};

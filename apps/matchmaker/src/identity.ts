@@ -3,7 +3,10 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
 
 /** Random id from a readable alphabet. */
-export function randomCode(length: number, random: () => number = Math.random): string {
+export function randomCode(
+  length: number,
+  random: () => number = () => (crypto.getRandomValues(new Uint32Array(1))[0] as number) / 2 ** 32,
+): string {
   let out = '';
   for (let i = 0; i < length; i++) out += ALPHABET[Math.floor(random() * ALPHABET.length)];
   return out;

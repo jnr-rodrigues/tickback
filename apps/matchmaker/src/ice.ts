@@ -36,6 +36,8 @@ export function iceServersFor(
   if (config.turnSecret) {
     const expiry = Math.floor(nowMs / 1000) + (config.ttlSeconds ?? 3600);
     const username = `${expiry}:${label}`;
+    // HMAC-SHA1 is what the TURN REST API scheme (and coturn) specify. As a MAC
+    // it is still sound: SHA-1's known weakness is collisions, which HMAC does not rely on.
     const credential = createHmac('sha1', config.turnSecret).update(username).digest('base64');
     servers.push({ urls: [...turn], username, credential });
   } else if (config.turnUsername && config.turnPassword) {
