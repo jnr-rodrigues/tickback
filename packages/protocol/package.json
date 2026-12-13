@@ -1,0 +1,40 @@
+{
+  "name": "@tickback/protocol",
+  "version": "0.0.0",
+  "description": "Typed, versioned messages and replay format shared by tickback peers and servers.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.bench.*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jnr-rodrigues/tickback.git",
+    "directory": "packages/protocol"
+  },
+  "homepage": "https://github.com/jnr-rodrigues/tickback#readme",
+  "bugs": "https://github.com/jnr-rodrigues/tickback/issues",
+  "keywords": [
+    "rollback",
+    "netcode",
+    "multiplayer",
+    "deterministic",
+    "game"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

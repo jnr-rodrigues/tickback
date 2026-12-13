@@ -1,0 +1,36 @@
+name: Weapon / ability proposal
+description: Propose a weapon, character or ability.
+labels: ["type: content", "area: content", "status: triage"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you proposing?
+      options: [Weapon, Ability, Character]
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: textarea
+    id: stats
+    attributes:
+      label: Gameplay stats
+      description: "Weapons: damage, fire interval (ticks), magazine, reload (ticks), spread. Abilities: cooldown, charges, duration, effect."
+    validations:
+      required: true
+  - type: textarea
+    id: role
+    attributes:
+      label: Role and counterplay
+      description: What is it good at, and how does the opponent play against it?
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Originality
+      options:
+        - label: This is original and not copied from an existing game
+          required: true

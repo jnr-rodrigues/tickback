@@ -1,0 +1,8 @@
+{
+  "id": "training-yard",
+  "name": "Training yard",
+  "size": { "w": 800, "h": 500 },
+  "visual": { "tileset": "concrete" },
+  "spawns": [[80, 400], [720, 100]],
+  "zones": []
+}
