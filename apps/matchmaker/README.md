@@ -27,6 +27,24 @@ JSON messages over WebSocket, typed and validated in [`@tickback/protocol`](../.
 1. `hello` with the game id and build fingerprint (only identical builds are matched) and, if the player has one, the token from an earlier `welcome`.
 2. `queue` / `unqueue` for a mode (`1v1`). Parties: `party-create`, `party-join` with a code, `party-leave`. Only the leader queues; parties only meet teams of the same shape.
 3. `match` tells every player the match id, seed, players and their own index. Player 0 starts the WebRTC connection; `signal` messages are relayed between the players of a match only.
-4. `match-ended` closes it (`left`, `timeout`...).
+4. `result` sends the player's replay when the match is over (or when the opponent left). `match-ended` closes the match with the new rating, or explains why ratings did not change.
+
+## Verified results
+
+Ratings only move on results the server checked itself:
+
+1. **Cross-check**: the replays of the different players must agree on the build, the settings and every player's inputs over the frames they share. A player can only make up their own inputs, never the opponent's, so a tampered replay disagrees with the other one.
+2. **Re-simulation**: the game's verifier replays the shared frames from the seed the server chose and reports the winner. The arena's verifier is [`examples/arena/src/verify.ts`](../../examples/arena/src/verify.ts), bundled for Node with `vite build -c vite.verify.config.ts`. It also checks the ranked rules: the map comes from the seed, and the first to 5 kills wins.
+3. **Outcome**:
+   - `verified` when there is a winner;
+   - `forfeit` when a player left before sending a result and the one who stayed sent a valid replay;
+   - `void` (ratings untouched) when the replays disagree, do not re-simulate, or nobody finished.
+
+The server waits 30 s after the first result for the others.
+
+Two limits come with peer-to-peer play:
+
+- a forfeit claim rests on a single replay, so it proves that the match happened, not how it was going;
+- both players together could agree on a fake match.
 
 Limits: 256 KiB per message, 20 messages per second per connection (burst 40), and connections that keep sending bad messages are closed. Signing in again with the same token replaces the older connection.

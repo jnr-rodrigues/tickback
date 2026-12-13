@@ -10,9 +10,10 @@ import {
   ReplayRecorder,
   RollbackSession,
 } from '@tickback/netcode';
+import type { Replay } from '@tickback/protocol';
 import { APP } from '../build.js';
 import type { ArenaConfig } from '../game/config.js';
-import { arenaFor } from '../game/content.js';
+import { arenaFor, RANKED_SCORE } from '../game/content.js';
 import { type ArenaState, arenaGame, createArenaState } from '../game/rules.js';
 import type { Signaling } from '../net/signaling.js';
 import { wasdInput } from '../ui/input.js';
@@ -25,6 +26,10 @@ export interface OnlineEvents {
   phase(phase: OnlinePhase, message: string, isError?: boolean): void;
   /** Host only: the id to put in the invite link. */
   invite?(id: string): void;
+  /** Someone reached the kill target, on frames both sides confirmed. Called once. */
+  finished?(winner: number, replay: Replay): void;
+  /** The opponent left or went silent; the replay so far (for a forfeit claim). */
+  opponentLeft?(replay: Replay | null): void;
 }
 
 /** No input from the opponent for this long while playing = connection lost. */
@@ -47,6 +52,7 @@ export class OnlineMatch {
   #handshake: HandshakeResult | null = null;
   #lastHeard = 0;
   #lastRemoteFrame = -1;
+  #finished = false;
 
   private constructor(signaling: { close(): void }, events: OnlineEvents, fingerprint: number) {
     this.fingerprint = fingerprint;
@@ -138,12 +144,23 @@ export class OnlineMatch {
     if (!peer || this.phase !== 'playing') return;
     tickPeer(peer, () => wasdInput(peer.session.state, peer.session.localPlayer, view));
     this.recorder?.update();
+    // A winner only counts once every frame up to now is confirmed: no rollback can undo it.
+    const { session } = peer;
+    if (
+      !this.#finished &&
+      session.state.winner >= 0 &&
+      session.confirmedFrame >= session.frame - 1
+    ) {
+      this.#finished = true;
+      const replay = this.recorder?.toReplay();
+      if (replay) this.#events.finished?.(session.state.winner, replay);
+    }
     const remote = peer.link.remoteFrame.get(1 - peer.session.localPlayer) ?? -1;
     if (remote !== this.#lastRemoteFrame) {
       this.#lastRemoteFrame = remote;
       this.#lastHeard = now;
     } else if (now - this.#lastHeard > SILENCE_MS) {
-      this.#end('Connection to your opponent was lost.', true);
+      this.#opponentGone('Connection to your opponent was lost.');
     }
   }
 
@@ -160,7 +177,7 @@ export class OnlineMatch {
       const result = await connect();
       if (this.phase === 'ended') return;
       this.#handshake = result;
-      const config = arenaFor(result.settings.options?.[0]);
+      const config = arenaFor(result.settings.options?.[0], result.settings.options?.[1]);
       this.config = config;
       const game = arenaGame(config, result.settings.players);
       const session = new RollbackSession(
@@ -196,9 +213,15 @@ export class OnlineMatch {
 
   #connect(channel: DataChannelLike, local: number, remote: number): DataChannelTransport {
     const transport = dataChannelTransport(channel, local, remote);
-    transport.onClose(() => this.#end('Your opponent left the match.', true));
+    transport.onClose(() => this.#opponentGone('Your opponent left the match.'));
     this.#transport = transport;
     return transport;
+  }
+
+  #opponentGone(message: string): void {
+    if (this.phase === 'ended') return;
+    if (!this.#finished) this.#events.opponentLeft?.(this.recorder?.toReplay() ?? null);
+    this.#end(message, true);
   }
 
   #end(message: string, isError: boolean): void {

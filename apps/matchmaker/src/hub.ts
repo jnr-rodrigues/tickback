@@ -1,4 +1,10 @@
-import { MatchQueue, type Member, type QueueOptions, type Ticket } from '@tickback/matchmaking';
+import {
+  MatchQueue,
+  type Member,
+  type QueueOptions,
+  rateTeams,
+  type Ticket,
+} from '@tickback/matchmaking';
 import {
   type ClientMessage,
   type MatchEndReason,
@@ -9,6 +15,7 @@ import {
 } from '@tickback/protocol';
 import { Identity, newPlayerId, randomCode } from './identity.js';
 import { MemoryStore, type RatingStore } from './store.js';
+import { crossCheck, type Verifier } from './verify.js';
 
 /** One connected client, whatever the transport. */
 export interface Client {
@@ -31,6 +38,13 @@ export interface MatchmakerOptions {
   readonly matchTimeoutMs?: number;
   readonly now?: () => number;
   readonly random?: () => number;
+  /**
+   * Re-simulates replays to settle results. Without one, matches just end
+   * and ratings never change: they only move on verified results.
+   */
+  readonly verifier?: Verifier;
+  /** After the first result (or a player leaving), how long to wait for the others. */
+  readonly resultTimeoutMs?: number;
 }
 
 interface Session {
@@ -61,6 +75,12 @@ export interface Match {
   readonly players: readonly Session[];
   readonly teams: readonly [readonly string[], readonly string[]];
   readonly started: number;
+  /** Replays received, by player id. */
+  readonly results: Map<string, unknown>;
+  /** The first player who left before sending a result. */
+  quitter: Session | null;
+  /** When to settle with whatever results arrived. */
+  deadline: number | null;
 }
 
 const DEFAULT_MODES = { '1v1': { teamSize: 1 } } as const;
@@ -85,6 +105,8 @@ export class Matchmaker {
   >();
   readonly #matches = new Map<string, Match>();
   readonly #maxParty: number;
+  readonly #verifier: Verifier | null;
+  readonly #resultTimeout: number;
 
   constructor(options: MatchmakerOptions) {
     this.#identity = new Identity(options.secret);
@@ -93,6 +115,8 @@ export class Matchmaker {
     this.#matchTimeout = options.matchTimeoutMs ?? 30 * 60_000;
     this.#now = options.now ?? Date.now;
     this.#random = options.random ?? Math.random;
+    this.#verifier = options.verifier ?? null;
+    this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
     this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
   }
 
@@ -139,7 +163,8 @@ export class Matchmaker {
       for (const formed of q.queue.tick(now)) this.#startMatch(q.mode, formed.teams, q.tickets);
     }
     for (const match of this.#matches.values()) {
-      if (now - match.started > this.#matchTimeout) this.endMatch(match, 'timeout');
+      if (match.deadline !== null && now >= match.deadline) this.#settle(match);
+      else if (now - match.started > this.#matchTimeout) this.endMatch(match, 'timeout');
     }
   }
 
@@ -193,17 +218,81 @@ export class Matchmaker {
       case 'leave-match':
         if (s.match?.id !== m.match)
           return this.#error(s.client, 'unknown-match', 'not in that match');
-        return this.endMatch(s.match, 'left', s);
+        return this.#quit(s, s.match);
       case 'result':
-        return this.onResult(s, m.match, m.replay);
+        return this.#result(s, m.match, m.replay);
       default:
         return this.#error(s.client, 'bad-message', 'unexpected message');
     }
   }
 
-  /** Results are handled by verification (see `verify.ts`); without it they are ignored. */
-  protected onResult(s: Session, match: string, _replay: unknown) {
-    if (s.match?.id !== match) this.#error(s.client, 'unknown-match', 'not in that match');
+  /** A player's replay. With a verifier, the match settles once everyone still there sent theirs. */
+  #result(s: Session, id: string, replay: unknown) {
+    const match = s.match;
+    if (!match || match.id !== id)
+      return this.#error(s.client, 'unknown-match', 'not in that match');
+    if (!this.#verifier || match.results.has(s.id)) return;
+    match.results.set(s.id, replay);
+    this.#settleWhenReady(match);
+  }
+
+  /** A player leaves a match (message or disconnect). Before sending a result, that is a forfeit. */
+  #quit(s: Session, match: Match) {
+    if (!this.#verifier) return this.endMatch(match, 'left', s);
+    s.match = null;
+    if (!match.results.has(s.id)) match.quitter ??= s;
+    this.#settleWhenReady(match);
+  }
+
+  #settleWhenReady(match: Match) {
+    const waiting = match.players.filter((p) => p.match === match && !match.results.has(p.id));
+    if (waiting.length === 0) this.#settle(match);
+    else match.deadline ??= this.#now() + this.#resultTimeout;
+  }
+
+  /** Decides the match from the replays: verified result, forfeit, or void. */
+  #settle(match: Match) {
+    const verifier = this.#verifier;
+    if (!verifier || !this.#matches.has(match.id)) return;
+    const replays = [...match.results.values()];
+    if (replays.length === 0)
+      return this.endMatch(match, 'void', undefined, 'nobody sent a result');
+    const shared = crossCheck(replays);
+    if (!shared.ok) return this.endMatch(match, 'void', undefined, shared.reason);
+    if (shared.replay.fingerprint !== match.build) {
+      return this.endMatch(match, 'void', undefined, 'replay from another build');
+    }
+    const verdict = verifier(shared.replay, { seed: match.seed, players: match.players.length });
+    if (!verdict.ok) return this.endMatch(match, 'void', undefined, verdict.reason);
+
+    const teamOf = (player: Session) => (match.teams[0].includes(player.id) ? 0 : 1);
+    if (verdict.winner >= 0) {
+      const winner = match.players[verdict.winner];
+      if (!winner) return this.endMatch(match, 'void', undefined, 'unknown winner');
+      this.#rate(match, teamOf(winner));
+      return this.endMatch(match, 'verified');
+    }
+    if (match.quitter) {
+      this.#rate(match, 1 - teamOf(match.quitter));
+      return this.endMatch(match, 'forfeit');
+    }
+    return this.endMatch(match, 'void', undefined, 'the match did not finish');
+  }
+
+  #rate(match: Match, winningTeam: number) {
+    const key = (id: string) => `${match.game}:${id}`;
+    const teams = match.teams.map((ids) => ids.map((id) => this.#store.get(key(id)))) as [
+      ReturnType<RatingStore['get']>[],
+      ReturnType<RatingStore['get']>[],
+    ];
+    const scores: [number, number] = winningTeam === 0 ? [1, 0] : [0, 1];
+    const rated = rateTeams(teams, scores);
+    match.teams.forEach((ids, t) => {
+      ids.forEach((id, i) => {
+        const r = rated[t]?.[i];
+        if (r) this.#store.set(key(id), r);
+      });
+    });
   }
 
   // Queue
@@ -331,6 +420,9 @@ export class Matchmaker {
       players,
       teams: [sides[0].map((p) => p.id), sides[1].map((p) => p.id)],
       started: this.#now(),
+      results: new Map(),
+      quitter: null,
+      deadline: null,
     };
     this.#matches.set(match.id, match);
     const infos = players.map((p) => this.info(p));
@@ -358,6 +450,7 @@ export class Matchmaker {
       if (p.match !== match) continue;
       p.match = null;
       if (p === by && reason === 'left') continue;
+      if (this.#sessions.get(p.id) !== p) continue; // gone
       const rated = reason === 'verified' || reason === 'forfeit';
       p.client.send({
         t: 'match-ended',
@@ -378,13 +471,8 @@ export class Matchmaker {
   #leave(s: Session) {
     this.#unqueue(s);
     this.#partyLeave(s);
-    if (s.match) this.onDisconnectInMatch(s, s.match);
+    if (s.match) this.#quit(s, s.match);
     this.#sessions.delete(s.id);
-  }
-
-  /** A player dropped during a match. Without verification the match just ends. */
-  protected onDisconnectInMatch(s: Session, match: Match): void {
-    this.endMatch(match, 'left', s);
   }
 
   ratingKey(s: { game: string; id: string }): string {

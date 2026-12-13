@@ -38,7 +38,11 @@ export default defineConfig({
     {
       command: 'node apps/matchmaker/dist/main.js',
       port: matchmakerPort,
-      env: { PORT: String(matchmakerPort), MATCHMAKER_SECRET: 'e2e-only-secret-0123456789' },
+      env: {
+        PORT: String(matchmakerPort),
+        MATCHMAKER_SECRET: 'e2e-only-secret-0123456789',
+        VERIFIER_MODULE: 'examples/arena/dist-verify/verify.js',
+      },
       reuseExistingServer: !process.env.CI,
     },
   ],

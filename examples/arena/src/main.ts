@@ -1,3 +1,4 @@
+import type { Replay } from '@tickback/protocol';
 import { parseReplay, ReplayError } from '@tickback/protocol';
 import { runSmoke } from '@tickback/sim';
 import { Application } from 'pixi.js';
@@ -285,23 +286,53 @@ async function main(): Promise<void> {
         );
         setViews([view]);
         const connection = matchChannel(client, m.match, m.you);
+        let reported = false;
+        const report = (replay: Replay | null) => {
+          if (reported || !replay) return;
+          reported = true;
+          client.send({ t: 'result', match: m.match, replay });
+        };
         online = OnlineMatch.matched(
           {
             channel: connection.channel,
             close() {
               connection.close();
-              client.send({ t: 'leave-match', match: m.match });
+              if (!reported) client.send({ t: 'leave-match', match: m.match });
             },
           },
           {
             phase(phase, message, isError) {
               say(message, isError ? 'error' : phase === 'playing' ? 'ok' : 'info');
-              if (phase === 'playing')
+              if (phase === 'playing') {
                 view.title = `You · player ${m.you + 1} vs ${opponent?.name ?? '?'} · ${view.config.mapName}`;
+              }
             },
+            finished(winner, replay) {
+              report(replay);
+              view.banner =
+                winner === m.you
+                  ? 'You win! Checking the result…'
+                  : 'You lose. Checking the result…';
+            },
+            opponentLeft: report,
           },
           { fingerprint, inputDelay: Number(ui.delay.value), you: m.you, seed: m.seed, mapIndex },
         );
+      } else if (m.t === 'match-ended') {
+        const before = me.rating;
+        const after = m.rating?.rating;
+        const change =
+          after === undefined
+            ? ''
+            : ` Rating ${after} (${after >= before ? '+' : ''}${after - before}).`;
+        const text: Record<string, string> = {
+          verified: `Result verified.${change}`,
+          forfeit: `Your opponent left: you win by forfeit.${change}`,
+          void: `The match was voided${m.detail ? `: ${m.detail}` : ''}. Ratings did not change.`,
+          timeout: 'The match timed out. Ratings did not change.',
+          left: 'Your opponent left the match.',
+        };
+        say(text[m.reason] ?? 'The match ended.', m.reason === 'void' ? 'error' : 'info');
       }
     });
     client.send({ t: 'queue', mode: '1v1' });
