@@ -1,7 +1,7 @@
 import { fxToFloat } from '@tickback/sim';
 import type { ArenaConfig } from './config.js';
 import { encodeInput, radiansToAngle } from './input.js';
-import type { ArenaState } from './rules.js';
+import { type ArenaState, teamOf } from './rules.js';
 
 /**
  * A simple opponent. It produces *inputs* from what its peer sees, exactly
@@ -9,7 +9,19 @@ import type { ArenaState } from './rules.js';
  */
 export function botInput(state: Readonly<ArenaState>, me: number, config: ArenaConfig): number {
   const self = state.players[me];
-  const foe = state.players[1 - me];
+  const n = state.players.length;
+  // Aim at the nearest enemy that is alive (or the nearest one, if all are down).
+  let foe: (typeof state.players)[number] | undefined;
+  let best = Number.POSITIVE_INFINITY;
+  state.players.forEach((p, i) => {
+    if (!self || teamOf(i, n) === teamOf(me, n)) return;
+    const d =
+      Math.hypot(fxToFloat(p.x - self.x), fxToFloat(p.y - self.y)) + (p.respawn > 0 ? 1e6 : 0);
+    if (d < best) {
+      best = d;
+      foe = p;
+    }
+  });
   if (!self || !foe) return 0;
   const dx = fxToFloat(foe.x - self.x);
   const dy = fxToFloat(foe.y - self.y);

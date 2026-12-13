@@ -8,7 +8,8 @@ export type Verdict =
 /**
  * Game-specific re-simulation, registered by whoever runs the matchmaker
  * (the arena's lives in `examples/arena/src/verify.ts`). `winner` is the
- * winning player index, or -1 when the replay ends before anyone won.
+ * winning team (0 or 1, in the order of the `match` message's players: the
+ * first half is team 0), or -1 when the replay ends before anyone won.
  */
 export type Verifier = (replay: Replay, match: { seed: number; players: number }) => Verdict;
 

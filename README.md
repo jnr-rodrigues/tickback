@@ -30,7 +30,7 @@ That only works if the simulation is **perfectly deterministic**: the same input
 - a **deterministic, extensible simulation core** (fixed-point math, seeded RNG kept in state, cheap state hashing) where games register their own weapons, abilities, effects and terrain;
 - a **data-driven content system** that separates gameplay (simulated) from looks (rendered only);
 - a **matchmaker** with Glicko-2 ratings, parties, WebRTC signaling and server-side replay verification;
-- an **example game**: a top-down 1v1 arena, played peer-to-peer in the browser.
+- an **example game**: a top-down arena, from 1v1 to 3v3, played peer-to-peer in the browser.
 
 ## Using it
 

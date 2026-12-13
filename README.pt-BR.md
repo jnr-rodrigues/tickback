@@ -24,7 +24,7 @@ Isso só funciona se a simulação for **perfeitamente determinística**: os mes
 - um **núcleo de simulação determinístico e extensível**: matemática de ponto fixo, RNG guardado no estado, hash barato do estado; cada jogo registra suas armas, habilidades, efeitos e terrenos;
 - um **sistema de conteúdo por dados** que separa jogabilidade (simulada) de aparência (só renderizada);
 - um **matchmaker** com rating Glicko-2, grupos, signaling WebRTC e verificação de replay no servidor;
-- um **jogo de exemplo**: arena top-down 1x1, P2P no navegador.
+- um **jogo de exemplo**: arena top-down, de 1x1 a 3x3, P2P no navegador.
 
 ## Começando
 

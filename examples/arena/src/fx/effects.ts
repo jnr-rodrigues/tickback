@@ -46,7 +46,8 @@ export class Effects {
   readonly #weather = new Graphics();
   readonly #config: ArenaConfig;
   readonly #looks: ReadonlyMap<string, Look>;
-  readonly #colors: readonly number[];
+  readonly #color: (player: number, players: number) => number;
+  #players = 2;
   readonly #w: number;
   readonly #h: number;
   #parts: Particle[] = [];
@@ -54,10 +55,14 @@ export class Effects {
   #seen: Seen | null = null;
   #last = 0;
 
-  constructor(config: ArenaConfig, looks: ReadonlyMap<string, Look>, colors: readonly number[]) {
+  constructor(
+    config: ArenaConfig,
+    looks: ReadonlyMap<string, Look>,
+    color: (player: number, players: number) => number,
+  ) {
     this.#config = config;
     this.#looks = looks;
-    this.#colors = colors;
+    this.#color = color;
     this.#w = fxToFloat(config.width);
     this.#h = fxToFloat(config.height);
     // Weather stays inside the arena.
@@ -74,6 +79,7 @@ export class Effects {
 
     if (state) {
       const seen = snapshot(state, SHIELD);
+      this.#players = seen.players.length;
       if (amount > 0) for (const e of deriveEvents(this.#seen, seen)) this.#spawn(e, amount);
       this.#seen = seen;
     }
@@ -84,7 +90,7 @@ export class Effects {
   #spawn(e: FxEvent, amount: number): void {
     const x = fxToFloat(e.x);
     const y = fxToFloat(e.y);
-    const color = this.#colors[e.player] ?? 0xffffff;
+    const color = this.#color(e.player, this.#players);
     const count = (n: number) => Math.max(1, Math.round(n * amount));
     if (e.type === 'shot') {
       const weapon = this.#config.weapons[e.weapon];

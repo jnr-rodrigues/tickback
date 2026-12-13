@@ -305,9 +305,8 @@ export class Matchmaker {
 
     const teamOf = (player: Session) => (match.teams[0].includes(player.id) ? 0 : 1);
     if (verdict.winner >= 0) {
-      const winner = match.players[verdict.winner];
-      if (!winner) return this.endMatch(match, 'void', undefined, 'unknown winner');
-      this.#rate(match, teamOf(winner));
+      if (verdict.winner > 1) return this.endMatch(match, 'void', undefined, 'unknown winner');
+      this.#rate(match, verdict.winner);
       return this.endMatch(match, 'verified');
     }
     if (match.quitter) {
