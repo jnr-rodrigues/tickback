@@ -69,14 +69,15 @@ Content is data: see the guides to [add a map](docs/guides/adding-a-map.md) or [
 
 ## Packages
 
-| Package                                   | What it does                                                                        |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`@tickback/netcode`](packages/netcode)   | Rollback sessions, input buffers, prediction, sync test, pluggable transports       |
-| [`@tickback/sim`](packages/sim)           | Deterministic simulation core: fixed-point math, RNG, hashing, extension registries |
-| [`@tickback/content`](packages/content)   | Schemas and validation for weapons, maps (visual + gameplay layers), characters     |
-| [`@tickback/protocol`](packages/protocol) | Typed, versioned peer and server messages; replay format                            |
-| [`apps/matchmaker`](apps/matchmaker)      | Queues, ratings, signaling, replay verification (Node)                              |
-| [`examples/arena`](examples/arena)        | The example game (PixiJS)                                                           |
+| Package                                         | What it does                                                                        |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`@tickback/netcode`](packages/netcode)         | Rollback sessions, input buffers, prediction, sync test, pluggable transports       |
+| [`@tickback/sim`](packages/sim)                 | Deterministic simulation core: fixed-point math, RNG, hashing, extension registries |
+| [`@tickback/content`](packages/content)         | Schemas and validation for weapons, maps (visual + gameplay layers), characters     |
+| [`@tickback/protocol`](packages/protocol)       | Typed, versioned peer and server messages; replay format                            |
+| [`@tickback/matchmaking`](packages/matchmaking) | Glicko-2 ratings and a queue with widening search and parties (no I/O)              |
+| [`apps/matchmaker`](apps/matchmaker)            | Queues, ratings, signaling, replay verification (Node)                              |
+| [`examples/arena`](examples/arena)              | The example game (PixiJS)                                                           |
 
 ## How it fits together
 

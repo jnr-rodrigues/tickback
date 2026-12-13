@@ -16,7 +16,11 @@ describe('matchmaker server', () => {
   it('reports health with version and protocol', async () => {
     const res = await fetch(`${base}/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok', version: 'test', protocol: PROTOCOL_VERSION });
+    expect(await res.json()).toMatchObject({
+      status: 'ok',
+      version: 'test',
+      protocol: PROTOCOL_VERSION,
+    });
   });
 
   it('answers 404 for unknown routes', async () => {

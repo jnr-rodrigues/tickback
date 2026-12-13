@@ -118,3 +118,15 @@ export {
   ReplayError,
   replayMatchesBuild,
 } from './replay.js';
+export {
+  type ClientMessage,
+  isClientMessage,
+  MAX_SERVER_MESSAGE,
+  type MatchEndReason,
+  type PlayerInfo,
+  parseClientMessage,
+  parseServerMessage,
+  SERVER_PROTOCOL_VERSION,
+  type ServerErrorCode,
+  type ServerMessage,
+} from './server.js';

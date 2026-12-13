@@ -16,6 +16,11 @@
     "dev": "tsx watch src/main.ts"
   },
   "dependencies": {
-    "@tickback/protocol": "workspace:*"
+    "@tickback/matchmaking": "workspace:*",
+    "@tickback/protocol": "workspace:*",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
   }
 }

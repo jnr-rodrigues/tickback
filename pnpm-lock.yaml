@@ -62,9 +62,19 @@ importers:
 
   apps/matchmaker:
     dependencies:
+      '@tickback/matchmaking':
+        specifier: workspace:*
+        version: link:../../packages/matchmaking
       '@tickback/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      ws:
+        specifier: ^8.23.2
+        version: 8.23.2
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
 
   examples/arena:
     dependencies:
@@ -102,6 +112,8 @@ importers:
       valibot:
         specifier: 1.6.0
         version: 1.6.0(typescript@7.0.2)
+
+  packages/matchmaking: {}
 
   packages/netcode:
     dependencies:

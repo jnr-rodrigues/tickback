@@ -22,5 +22,10 @@
     "path": "packages/content/dist/index.js",
     "limit": "8 kB",
     "import": "*"
+  },
+  {
+    "name": "@tickback/matchmaking",
+    "path": "packages/matchmaking/dist/index.js",
+    "limit": "3 kB"
   }
 ]
