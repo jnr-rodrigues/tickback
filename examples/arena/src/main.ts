@@ -286,7 +286,10 @@ async function main(): Promise<void> {
           arenaFor(mapIndex),
         );
         setViews([view]);
-        const connection = matchChannel(client, m.match, m.you);
+        const connection = matchChannel(client, m.match, m.you, {
+          ...(m.iceServers ? { iceServers: m.iceServers } : {}),
+          relay: params.get('relay') === '1',
+        });
         let reported = false;
         const report = (replay: Replay | null) => {
           if (reported || !replay) return;

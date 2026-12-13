@@ -15,6 +15,13 @@ export interface PlayerInfo {
   readonly rd: number;
 }
 
+/** A STUN or TURN server for WebRTC, as `RTCIceServer` expects it. */
+export interface IceServer {
+  readonly urls: string | readonly string[];
+  readonly username?: string;
+  readonly credential?: string;
+}
+
 export type ClientMessage =
   | {
       readonly t: 'hello';
@@ -74,6 +81,8 @@ export type ServerMessage =
       readonly players: readonly PlayerInfo[];
       /** Your index in `players`; player 0 starts the WebRTC connection. */
       readonly you: number;
+      /** STUN/TURN servers for this match (TURN credentials expire with it). */
+      readonly iceServers?: readonly IceServer[];
     }
   | { readonly t: 'signal'; readonly match: string; readonly from: number; readonly data: unknown }
   | {

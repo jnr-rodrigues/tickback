@@ -13,6 +13,7 @@ import {
   type ServerErrorCode,
   type ServerMessage,
 } from '@tickback/protocol';
+import { type IceConfig, iceServersFor } from './ice.js';
 import { Identity, newPlayerId, randomCode } from './identity.js';
 import { MemoryStore, type RatingStore } from './store.js';
 import { type Logger, Telemetry } from './telemetry.js';
@@ -48,6 +49,8 @@ export interface MatchmakerOptions {
   readonly resultTimeoutMs?: number;
   /** Where log events go (default: nowhere). */
   readonly log?: Logger;
+  /** STUN/TURN servers sent with each match. */
+  readonly ice?: IceConfig;
 }
 
 interface Session {
@@ -110,6 +113,7 @@ export class Matchmaker {
   readonly #maxParty: number;
   readonly #verifier: Verifier | null;
   readonly #resultTimeout: number;
+  readonly #ice: IceConfig;
   /** Metrics, logs and recent outcomes. */
   readonly telemetry: Telemetry;
 
@@ -122,6 +126,7 @@ export class Matchmaker {
     this.#random = options.random ?? Math.random;
     this.#verifier = options.verifier ?? null;
     this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
+    this.#ice = options.ice ?? {};
     this.telemetry = new Telemetry(() => this.live(), options.log);
     this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
   }
@@ -478,7 +483,15 @@ export class Matchmaker {
     players.forEach((p, you) => {
       p.queued = null;
       p.match = match;
-      p.client.send({ t: 'match', match: match.id, mode, seed: match.seed, players: infos, you });
+      p.client.send({
+        t: 'match',
+        match: match.id,
+        mode,
+        seed: match.seed,
+        players: infos,
+        you,
+        iceServers: iceServersFor(this.#ice, `${match.id}-${you}`, this.#now()),
+      });
     });
   }
 

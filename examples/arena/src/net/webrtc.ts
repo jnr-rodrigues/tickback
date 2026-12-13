@@ -1,7 +1,8 @@
 import { type DataChannelLike, ROLLBACK_CHANNEL_OPTIONS } from '@tickback/netcode';
+import type { IceServer } from '@tickback/protocol';
 import type { MatchmakerClient } from './matchmaker.js';
 
-const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
+const DEFAULT_ICE: readonly IceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 const CONNECT_TIMEOUT_MS = 20_000;
 
 type Signal =
@@ -10,16 +11,25 @@ type Signal =
 /**
  * Opens a WebRTC data channel to the other player of a matchmaker match,
  * using the matchmaker to relay the offer, answer and ICE candidates.
- * Player 0 makes the offer. Without a TURN server, strict NATs may still
- * fail to connect (documented limitation until v0.6).
+ * Player 0 makes the offer. The matchmaker sends the STUN/TURN servers with
+ * the match; with TURN, players behind symmetric NATs connect through the
+ * relay. `relay` forces that path (debugging, and the e2e proof).
  */
 export function matchChannel(
   client: MatchmakerClient,
   match: string,
   you: number,
+  options: { iceServers?: readonly IceServer[]; relay?: boolean } = {},
 ): { channel: Promise<DataChannelLike>; close(): void } {
   const other = 1 - you;
-  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  const iceServers = (options.iceServers?.length ? options.iceServers : DEFAULT_ICE).map((s) => ({
+    ...s,
+    urls: typeof s.urls === 'string' ? s.urls : [...s.urls],
+  }));
+  const pc = new RTCPeerConnection({
+    iceServers,
+    ...(options.relay ? { iceTransportPolicy: 'relay' as const } : {}),
+  });
   const pending: RTCIceCandidateInit[] = [];
   const signal = (data: Signal) => client.send({ t: 'signal', match, to: other, data });
 

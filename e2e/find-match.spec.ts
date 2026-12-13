@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 
 interface OnlineSnapshot {
@@ -50,6 +51,35 @@ test('two players find each other through the matchmaker and play in sync', asyn
   expect(token).toMatch(/^p_/);
 
   // Two pages rendering a match would starve the next tests of CPU on small CI machines.
+  await Promise.all(contexts.map((c) => c.close()));
+});
+
+test('players connect through the TURN relay the matchmaker hands out', async ({ browser }) => {
+  // CI installs coturn for Chromium and sets REQUIRE_TURN_E2E, so this can never be skipped there.
+  test.skip(
+    !existsSync('/usr/bin/turnserver') && !process.env.REQUIRE_TURN_E2E,
+    'coturn is not installed',
+  );
+  test.setTimeout(60_000);
+  const contexts = await Promise.all([0, 1].map(() => browser.newContext()));
+  const pages = await Promise.all(contexts.map((c) => c.newPage()));
+  // relay=1: only relay candidates, so the match can only connect through TURN,
+  // exactly what players behind symmetric NATs need.
+  for (const page of pages) {
+    await page.goto(`/?mm=localhost:${matchmakerPort}&relay=1`);
+    await page.getByRole('button', { name: /find match/i }).click();
+  }
+  for (const page of pages) {
+    await expect(page.locator('#online-status')).toContainText('Playing online', {
+      timeout: 30_000,
+    });
+  }
+  await pages[0]?.waitForTimeout(2000);
+  const [a, b] = await Promise.all(pages.map(online));
+  const theirs = new Map(b?.checksums);
+  const shared = (a?.checksums ?? []).filter(([frame]) => theirs.has(frame));
+  expect(shared.length).toBeGreaterThan(30);
+  for (const [frame, hash] of shared) expect(theirs.get(frame), `frame ${frame}`).toBe(hash);
   await Promise.all(contexts.map((c) => c.close()));
 });
 

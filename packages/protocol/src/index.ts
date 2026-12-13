@@ -120,6 +120,7 @@ export {
 } from './replay.js';
 export {
   type ClientMessage,
+  type IceServer,
   isClientMessage,
   MAX_SERVER_MESSAGE,
   type MatchEndReason,

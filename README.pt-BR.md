@@ -12,7 +12,7 @@
 
 **Teste:** a [demo](https://jnr-rodrigues.github.io/tickback/dev/) abre com dois peers lado a lado na mesma página, ligados por uma rede simulada. Mexa em latência, jitter e perda e veja os rollbacks acontecendo com os checksums batendo. Clique em **Play online** para gerar um link de convite e jogar com alguém em outra máquina.
 
-> O jogo online liga os dois navegadores direto (WebRTC). A sinalização passa pelo broker público do PeerJS e ainda não há relay TURN, então algumas redes (NAT simétrico, firewall corporativo rígido) não conectam. O relay chega com a hospedagem na v0.6.
+> O jogo online liga os dois navegadores direto (WebRTC). Os links de convite usam o broker público do PeerJS, só com STUN, e por isso algumas redes (NAT simétrico, firewall corporativo rígido) não conectam por esse caminho. As partidas encontradas pelo [matchmaker](apps/matchmaker) também recebem credenciais de relay TURN quando o matchmaker é configurado com um servidor TURN, e essas conectam nessas redes também.
 
 ## O que é?
 
