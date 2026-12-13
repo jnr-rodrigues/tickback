@@ -151,7 +151,6 @@ importers:
       '@tickback/protocol':
         specifier: workspace:*
         version: link:../protocol
-    devDependencies:
       '@tickback/sim':
         specifier: workspace:*
         version: link:../sim
