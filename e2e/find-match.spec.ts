@@ -43,6 +43,9 @@ test('two players find each other through the matchmaker and play in sync', asyn
   // The matchmaker remembers the player: the guest token is kept in the browser.
   const token = await pages[0]?.evaluate(() => localStorage.getItem('tickback.mm.token'));
   expect(token).toMatch(/^p_/);
+
+  // Two pages rendering a match would starve the next tests of CPU on small CI machines.
+  await Promise.all(contexts.map((c) => c.close()));
 });
 
 test('the search can be cancelled', async ({ page }) => {
