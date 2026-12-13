@@ -24,6 +24,8 @@ export const MapSchema = v.object({
   size: v.object({ w: positive, h: positive }),
   visual: v.object({ tileset: id, weather: v.optional(id), lighting: v.optional(id) }),
   spawns: v.pipe(v.array(point), v.minLength(2)),
+  /** Solid boxes that block movement and bullets. */
+  walls: v.optional(v.array(v.object({ x: int, y: int, w: positive, h: positive })), []),
   zones: v.optional(
     v.array(
       v.object({
@@ -54,3 +56,9 @@ export function validateContent(kind: ContentKind, data: unknown): ValidationRes
     issues: result.issues.map((i) => `${v.getDotPath(i) ?? '(root)'}: ${i.message}`),
   };
 }
+
+/** Validates and returns a weapon, with defaults applied. Throws on invalid data. */
+export const parseWeapon = (data: unknown): Weapon => v.parse(WeaponSchema, data);
+
+/** Validates and returns a map, with defaults applied. Throws on invalid data. */
+export const parseMap = (data: unknown): GameMap => v.parse(MapSchema, data);

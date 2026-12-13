@@ -65,6 +65,12 @@ importers:
 
   examples/arena:
     dependencies:
+      '@tickback/content':
+        specifier: workspace:*
+        version: link:../../packages/content
+      '@tickback/netcode':
+        specifier: workspace:*
+        version: link:../../packages/netcode
       '@tickback/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -88,7 +94,15 @@ importers:
         specifier: 1.6.0
         version: 1.6.0(typescript@7.0.2)
 
-  packages/netcode: {}
+  packages/netcode:
+    dependencies:
+      '@tickback/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@tickback/sim':
+        specifier: workspace:*
+        version: link:../sim
 
   packages/protocol: {}
 
