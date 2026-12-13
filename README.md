@@ -103,6 +103,13 @@ pnpm build
 pnpm --filter @tickback/example-arena dev
 ```
 
+To try matchmaking locally, start the matchmaker and open the demo with `?mm=` pointing at it, in two browser windows:
+
+```sh
+MATCHMAKER_SECRET=local-dev-secret-123 PORT=8787 node apps/matchmaker/dist/main.js
+# then open http://localhost:5173/?mm=localhost:8787 twice and press "Find match"
+```
+
 | Command                            | What it runs                                                            |
 | ---------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm lint`                        | Biome (lint + format check)                                             |

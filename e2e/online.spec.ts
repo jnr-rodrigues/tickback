@@ -17,6 +17,8 @@ const online = (page: Page) =>
 test.skip(({ browserName }) => browserName !== 'chromium', 'WebRTC e2e runs in Chromium');
 
 test('two browsers play an online match through an invite link', async ({ browser }) => {
+  // Connecting, playing, then noticing the guest is gone (up to 8 s of silence) takes a while.
+  test.setTimeout(60_000);
   const hostContext = await browser.newContext();
   const guestContext = await browser.newContext();
   // Different effects settings on each side must not matter: effects never touch the game.

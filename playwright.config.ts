@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const port = 4173;
 /** Local PeerJS broker for the online e2e test: no external service in CI. */
 export const brokerPort = 9000;
+/** Local matchmaker for the find-match e2e test (built by `pnpm build`). */
+export const matchmakerPort = 8787;
 
 export default defineConfig({
   testDir: './e2e',
@@ -31,6 +33,12 @@ export default defineConfig({
     {
       command: `pnpm exec peerjs --port ${brokerPort}`,
       port: brokerPort,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'node apps/matchmaker/dist/main.js',
+      port: matchmakerPort,
+      env: { PORT: String(matchmakerPort), MATCHMAKER_SECRET: 'e2e-only-secret-0123456789' },
       reuseExistingServer: !process.env.CI,
     },
   ],
