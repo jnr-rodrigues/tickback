@@ -1,5 +1,6 @@
 import { fxToFloat, pointInPolygon } from '@tickback/sim';
 import { Container, Graphics, Text } from 'pixi.js';
+import { abilityKinds } from '../game/abilities.js';
 import type { ArenaConfig } from '../game/config.js';
 import type { ArenaState } from '../game/rules.js';
 import { setPointer } from './input.js';
@@ -78,6 +79,8 @@ export class ArenaView {
   readonly width: number;
   readonly height: number;
   readonly #radius: number;
+  /** Character and ability charges, top-left inside the arena. */
+  readonly #kit: Text;
 
   constructor(title: string, color: number, config: ArenaConfig) {
     this.config = config;
@@ -107,6 +110,16 @@ export class ArenaView {
       },
     });
     this.#debug.position.set(10, ARENA_H - 62);
+    this.#kit = new Text({
+      text: '',
+      style: {
+        fill: '#f1edf5',
+        fontSize: 14,
+        fontFamily: FONT,
+        dropShadow: { alpha: 0.8, blur: 2, distance: 0 },
+      },
+    });
+    this.#kit.position.set(10, 8);
     this.#spark.position.set(ARENA_W - 250, ARENA_H - 48);
     this.#banner = new Text({
       text: '',
@@ -122,7 +135,14 @@ export class ArenaView {
     });
     this.#banner.anchor.set(0.5);
     this.#banner.position.set(ARENA_W / 2, ARENA_H / 2);
-    world.addChild(drawFloor(config), this.#dynamic, this.#debug, this.#spark, this.#banner);
+    world.addChild(
+      drawFloor(config),
+      this.#dynamic,
+      this.#kit,
+      this.#debug,
+      this.#spark,
+      this.#banner,
+    );
     this.root.addChild(this.#title, this.#hud, world);
 
     world.eventMode = 'static';
@@ -137,6 +157,10 @@ export class ArenaView {
       const p = world.toLocal(e.global);
       setPointer(this, p.x, p.y, true);
     });
+  }
+
+  #kindId(kind: number): string {
+    return abilityKinds.at(kind).id;
   }
 
   set title(text: string) {
@@ -154,12 +178,28 @@ export class ArenaView {
     this.#spark.visible = debug && frame !== null;
     if (!frame) {
       this.#hud.text = '';
+      this.#kit.text = '';
       return;
     }
     const s = frame.state;
     const me = frame.me;
     const config = this.config;
     const R = this.#radius;
+
+    // Slow fields under the players.
+    for (const f of s.fields) {
+      if (this.#kindId(f.kind) !== 'slow-field') continue;
+      const fade = Math.min(1, f.ttl / 30);
+      g.circle(fxToFloat(f.x), fxToFloat(f.y), fxToFloat(f.radius)).fill({
+        color: 0x241a2e,
+        alpha: 0.55 * fade,
+      });
+      g.circle(fxToFloat(f.x), fxToFloat(f.y), fxToFloat(f.radius)).stroke({
+        width: 2,
+        color: COLORS[f.owner] ?? 0xffffff,
+        alpha: 0.6 * fade,
+      });
+    }
 
     for (const b of s.bullets) {
       const x = fxToFloat(b.x);
@@ -178,9 +218,51 @@ export class ArenaView {
         .stroke({ width: 5, color });
       g.circle(x, y, R).fill(color);
       if (i === me) g.circle(x, y, R + 4).stroke({ width: 2, color: 0xffffff, alpha: 0.5 });
+      const maxHp = config.characters[p.character]?.maxHp ?? 100;
       g.rect(x - 16, y - R - 10, 32, 4).fill({ color: 0x000000, alpha: 0.5 });
-      g.rect(x - 16, y - R - 10, (32 * p.hp) / config.maxHp, 4).fill(color);
+      g.rect(x - 16, y - R - 10, (32 * Math.max(0, p.hp)) / maxHp, 4).fill(color);
+      for (const st of p.statuses) {
+        const kind = this.#kindId(st.kind);
+        if (kind === 'shield') {
+          g.circle(x, y, R + 7).stroke({
+            width: 3,
+            color: 0x9ad8ff,
+            alpha: 0.5 + 0.4 * Math.min(1, st.a / 30),
+          });
+        } else if (kind === 'dash') {
+          g.circle(x - fxToFloat(st.a) * 1.5, y - fxToFloat(st.b) * 1.5, R * 0.8).fill({
+            color,
+            alpha: 0.25,
+          });
+        }
+      }
     });
+
+    // Smoke goes over everything: what it hides is a rendering matter (see the README on P2P limits).
+    for (const f of s.fields) {
+      if (this.#kindId(f.kind) !== 'smoke') continue;
+      const fade = Math.min(1, f.ttl / 45);
+      const cx = fxToFloat(f.x);
+      const cy = fxToFloat(f.y);
+      const r = fxToFloat(f.radius);
+      for (let k = 0; k < 7; k++) {
+        const t = (k / 7) * Math.PI * 2 + f.ttl * 0.004;
+        g.circle(cx + Math.cos(t) * r * 0.45, cy + Math.sin(t) * r * 0.45, r * 0.62).fill({
+          color: 0xb9b3c4,
+          alpha: 0.32 * fade,
+        });
+      }
+      g.circle(cx, cy, r * 0.75).fill({ color: 0xc9c4d3, alpha: 0.6 * fade });
+    }
+    // You always see yourself, even inside smoke.
+    const mine = s.players[me];
+    if (mine && mine.respawn === 0 && s.fields.length > 0) {
+      g.circle(fxToFloat(mine.x), fxToFloat(mine.y), R + 4).stroke({
+        width: 2,
+        color: COLORS[me] ?? 0xffffff,
+        alpha: 0.9,
+      });
+    }
     if (debug && frame.ghost) {
       const R = this.#radius;
       g.circle(frame.ghost.x, frame.ghost.y, R).stroke({
@@ -201,7 +283,21 @@ export class ArenaView {
             ? `${weapon.name} · reloading…`
             : `${weapon.name} · ${self.ammo[self.weapon]}/${weapon.magazine}`
         : '';
+    const character = self ? config.characters[self.character] : undefined;
+    const keys = ['Q', 'E'];
+    const abilities =
+      self && character
+        ? character.abilities
+            .map((a, k) => {
+              const charges = self.charges[k] ?? 0;
+              const wait = charges === 0 ? ` ${Math.ceil((self.recharge[k] ?? 0) / 60)}s` : '';
+              const count = a.charges > 1 ? ` ×${charges}` : '';
+              return `${keys[k] ?? '?'} ${a.name}${charges > 0 ? count : wait}`;
+            })
+            .join('  ')
+        : '';
     this.#hud.text = `${self?.score ?? 0} : ${foe?.score ?? 0}   ·   ${ammo}`;
+    this.#kit.text = character ? `${character.name}   ${abilities}` : '';
     if (!debug) return;
 
     this.#debug.text = frame.debug.join('\n');

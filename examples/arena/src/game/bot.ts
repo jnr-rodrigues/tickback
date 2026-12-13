@@ -28,7 +28,16 @@ export function botInput(state: Readonly<ArenaState>, me: number, config: ArenaC
   const preferred =
     dist < 150 ? slot('scattergun') : dist > 380 ? slot('long-rifle') : slot('compact-smg');
 
+  // Second character if there is one, so the bot does not mirror the player; abilities now and then.
+  const character = config.characters.length > 1 ? 1 : 0;
+  const abilities = [
+    state.frame % 97 === me * 7 && dist < 300,
+    state.frame % 151 === me * 11 && dist < 260,
+  ];
+
   return encodeInput({
+    character,
+    abilities,
     ...(preferred >= 0 && preferred !== self.weapon && state.frame % 30 === me
       ? { weapon: preferred }
       : {}),

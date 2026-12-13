@@ -1,4 +1,14 @@
-import { type GameMap, parseMap, parseWeapon, type Weapon } from '@tickback/content';
+import {
+  type Ability,
+  type Character,
+  type GameMap,
+  parseAbility,
+  parseCharacter,
+  parseMap,
+  parseWeapon,
+  type Weapon,
+} from '@tickback/content';
+import { abilityKinds } from './abilities.js';
 import { type ArenaConfig, createArenaConfig, sortWeapons } from './config.js';
 
 /*
@@ -15,6 +25,15 @@ const weaponFiles = import.meta.glob<unknown>('../../content/weapons/*.json', {
   import: 'default',
 });
 
+const abilityFiles = import.meta.glob<unknown>('../../content/abilities/*.json', {
+  eager: true,
+  import: 'default',
+});
+const characterFiles = import.meta.glob<unknown>('../../content/characters/*.json', {
+  eager: true,
+  import: 'default',
+});
+
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** All maps, sorted by id (a match refers to its map by index in this list). */
@@ -22,8 +41,22 @@ export const maps: readonly GameMap[] = Object.values(mapFiles).map(parseMap).so
 /** All weapons, in slot order. */
 export const weapons: readonly Weapon[] = sortWeapons(Object.values(weaponFiles).map(parseWeapon));
 
+export const abilities: readonly Ability[] = Object.values(abilityFiles)
+  .map(parseAbility)
+  .sort(byId);
+export const characters: readonly Character[] = Object.values(characterFiles)
+  .map(parseCharacter)
+  .sort((a, b) => a.slot - b.slot || byId(a, b));
+
+const roster = {
+  weapons,
+  characters,
+  abilities,
+  kindIndex: (kind: string) => abilityKinds.indexOf(kind),
+};
+
 /** One rules configuration per map, same index as `maps`. */
-export const arenas: readonly ArenaConfig[] = maps.map((m) => createArenaConfig(m, weapons));
+export const arenas: readonly ArenaConfig[] = maps.map((m) => createArenaConfig(m, roster));
 
 export const DEFAULT_MAP = Math.max(
   0,

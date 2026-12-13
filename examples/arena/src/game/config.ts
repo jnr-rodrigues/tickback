@@ -1,4 +1,4 @@
-import type { GameMap, Weapon } from '@tickback/content';
+import type { Ability, Character, GameMap, Weapon } from '@tickback/content';
 import { type Aabb, type Fixed, fx, fxFromFloat } from '@tickback/sim';
 
 /** A weapon as the rules use it: integers and Q16.16 only. */
@@ -15,6 +15,29 @@ export interface WeaponConfig {
   readonly bulletSpeed: Fixed;
   readonly rangeTicks: number;
   readonly equipTicks: number;
+}
+
+/** An ability as the rules use it. `kind` is an index in the ability-kind registry. */
+export interface AbilityConfig {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: number;
+  readonly cooldownTicks: number;
+  readonly charges: number;
+  readonly durationTicks: number;
+  /** Q16.16 parameters; their meaning depends on the kind. */
+  readonly radius: Fixed;
+  readonly speed: Fixed;
+  readonly amount: Fixed;
+}
+
+export interface CharacterConfig {
+  readonly id: string;
+  readonly name: string;
+  readonly maxHp: number;
+  /** Movement multiplier, Q16.16. */
+  readonly speed: Fixed;
+  readonly abilities: readonly AbilityConfig[];
 }
 
 /** Everything the rules need, converted once to fixed-point. */
@@ -36,11 +59,14 @@ export interface ArenaConfig {
   }[];
   /** Weapon slots, in key order (1, 2, ...). */
   readonly weapons: readonly WeaponConfig[];
+  /** Playable characters, in slot order. */
+  readonly characters: readonly CharacterConfig[];
   readonly playerRadius: Fixed;
   readonly playerSpeed: Fixed;
   readonly bulletRadius: Fixed;
-  readonly maxHp: number;
   readonly respawnTicks: number;
+  /** Frames at the start of a match during which players may still change character. */
+  readonly warmupTicks: number;
 }
 
 export const toWeaponConfig = (w: Weapon): WeaponConfig => ({
@@ -61,8 +87,48 @@ export const toWeaponConfig = (w: Weapon): WeaponConfig => ({
 export const sortWeapons = (weapons: readonly Weapon[]): Weapon[] =>
   [...weapons].sort((a, b) => a.slot - b.slot || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-export function createArenaConfig(map: GameMap, weapons: readonly Weapon[]): ArenaConfig {
+const bySlot = <T extends { slot: number; id: string }>(a: T, b: T) =>
+  a.slot - b.slot || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** Content the rules need besides the map. */
+export interface Roster {
+  readonly weapons: readonly Weapon[];
+  readonly characters: readonly Character[];
+  readonly abilities: readonly Ability[];
+  /** Resolves an ability kind id to its registry index (throws if unknown). */
+  readonly kindIndex: (kind: string) => number;
+}
+
+export function toCharacterConfigs(roster: Roster): CharacterConfig[] {
+  const abilities = new Map(roster.abilities.map((a) => [a.id, a]));
+  return [...roster.characters].sort(bySlot).map((c) => ({
+    id: c.id,
+    name: c.name,
+    maxHp: c.maxHp,
+    speed: fxFromFloat(c.speed),
+    abilities: c.abilities.map((id) => {
+      const a = abilities.get(id);
+      if (!a) throw new Error(`character ${c.id}: unknown ability ${id}`);
+      return {
+        id: a.id,
+        name: a.name,
+        kind: roster.kindIndex(a.kind),
+        cooldownTicks: a.cooldownTicks,
+        charges: a.charges,
+        durationTicks: a.durationTicks,
+        radius: fx(a.radius ?? 0),
+        speed: fxFromFloat(a.speed ?? 0),
+        amount: fxFromFloat(a.amount ?? 0),
+      };
+    }),
+  }));
+}
+
+export function createArenaConfig(map: GameMap, roster: Roster): ArenaConfig {
+  const { weapons } = roster;
   if (weapons.length === 0) throw new Error('the arena needs at least one weapon');
+  const characters = toCharacterConfigs(roster);
+  if (characters.length === 0) throw new Error('the arena needs at least one character');
   return {
     mapId: map.id,
     mapName: map.name,
@@ -77,10 +143,11 @@ export function createArenaConfig(map: GameMap, weapons: readonly Weapon[]): Are
       polygon: z.polygon.map(([x, y]) => [Math.trunc(x), Math.trunc(y)] as const),
     })),
     weapons: sortWeapons(weapons).map(toWeaponConfig),
+    characters,
     playerRadius: fx(12),
     playerSpeed: fxFromFloat(2.75),
     bulletRadius: fx(3),
-    maxHp: 100,
     respawnTicks: 90,
+    warmupTicks: 60,
   };
 }

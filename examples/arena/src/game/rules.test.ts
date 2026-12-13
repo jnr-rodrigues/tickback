@@ -80,7 +80,8 @@ describe('arena rules', () => {
     p.x = fx(330);
     p.y = fx(250);
     stepArena(cfg, s, [encodeInput({ right: true, aim: 0 }), 0]);
-    expect(p.x - fx(330)).toBe(fxMul(cfg.playerSpeed, fxFromFloat(0.55)));
+    const base = fxMul(cfg.playerSpeed, cfg.characters[0]?.speed ?? 0);
+    expect(p.x - fx(330)).toBe(fxMul(base, fxFromFloat(0.55)));
   });
 
   it('bullets cannot tunnel through a target between two steps', () => {
@@ -102,7 +103,7 @@ describe('arena rules', () => {
       damage: sidearm.damage,
     });
     stepArena(cfg, s, [0, 0]);
-    expect(target.hp).toBe(cfg.maxHp - sidearm.damage);
+    expect(target.hp).toBe((cfg.characters[0]?.maxHp ?? 0) - sidearm.damage);
     expect(s.bullets).toHaveLength(0);
   });
 
