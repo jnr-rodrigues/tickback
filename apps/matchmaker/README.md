@@ -36,7 +36,7 @@ JSON messages over WebSocket, typed and validated in [`@tickback/protocol`](../.
 
 1. `hello` with the game id and build fingerprint (only identical builds are matched) and, if the player has one, the token from an earlier `welcome`.
 2. `queue` / `unqueue` for a mode (`1v1`). Parties: `party-create`, `party-join` with a code, `party-leave`. Only the leader queues; parties only meet teams of the same shape.
-3. `match` tells every player the match id, seed, players and their own index. Player 0 starts the WebRTC connection; `signal` messages are relayed between the players of a match only.
+3. `match` tells every player the match id, seed, players, their own index and the STUN/TURN servers to use. Player 0 starts the WebRTC connection; `signal` messages are relayed between the players of a match only. In the arena, `?relay=1` forces the TURN relay, to check that path works.
 4. `result` sends the player's replay when the match is over (or when the opponent left). `match-ended` closes the match with the new rating, or explains why ratings did not change.
 
 ## Verified results

@@ -18,7 +18,7 @@
 
 **Try it:** the [demo](https://jnr-rodrigues.github.io/tickback/dev/) opens with two peers side by side in one page, connected by a simulated network: move the latency, jitter and loss sliders and watch rollbacks happen while the checksums keep agreeing. Press **Play online** to get an invite link and play against someone on another machine.
 
-> Online play connects the two browsers directly (WebRTC). Signaling goes through the public PeerJS broker and there is no TURN relay yet, so some networks (symmetric NATs, strict corporate firewalls) cannot connect. A relay comes with the hosting work in v0.6.
+> Online play connects the two browsers directly (WebRTC). Invite links use the public PeerJS broker, with STUN only, so some networks (symmetric NATs, strict corporate firewalls) cannot connect that way. Matches found through the [matchmaker](apps/matchmaker) also get TURN relay credentials when the matchmaker is configured with a TURN server, and those connect on such networks too.
 
 ## What is this?
 

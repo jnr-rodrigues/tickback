@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { iceConfigFromEnv } from './ice.js';
 import { createMatchmakerServer } from './server.js';
 import { FileStore, MemoryStore } from './store.js';
 import { jsonLogger } from './telemetry.js';
@@ -31,7 +32,13 @@ const metricsToken = process.env.METRICS_TOKEN || undefined;
 const server = createMatchmakerServer(
   {
     version,
-    hub: { secret, store, log: jsonLogger, ...(verifier ? { verifier } : {}) },
+    hub: {
+      secret,
+      store,
+      log: jsonLogger,
+      ice: iceConfigFromEnv(process.env),
+      ...(verifier ? { verifier } : {}),
+    },
     ws: { origins },
     ...(metricsToken ? { metricsToken } : {}),
     dashboard: process.env.DASHBOARD !== 'off',

@@ -13,7 +13,8 @@ import {
   type ServerErrorCode,
   type ServerMessage,
 } from '@tickback/protocol';
-import { Identity, newPlayerId, randomCode } from './identity.js';
+import { type IceConfig, iceServersFor } from './ice.js';
+import { Identity, newPlayerId, type Pick, randomCode, securePick } from './identity.js';
 import { MemoryStore, type RatingStore } from './store.js';
 import { type Logger, Telemetry } from './telemetry.js';
 import { crossCheck, type Verifier } from './verify.js';
@@ -38,6 +39,7 @@ export interface MatchmakerOptions {
   /** Matches still open after this long end with `timeout`. */
   readonly matchTimeoutMs?: number;
   readonly now?: () => number;
+  /** Replaces the crypto source with a seeded one, for tests and the load test only. */
   readonly random?: () => number;
   /**
    * Re-simulates replays to settle results. Without one, matches just end
@@ -48,6 +50,8 @@ export interface MatchmakerOptions {
   readonly resultTimeoutMs?: number;
   /** Where log events go (default: nowhere). */
   readonly log?: Logger;
+  /** STUN/TURN servers sent with each match. */
+  readonly ice?: IceConfig;
 }
 
 interface Session {
@@ -99,7 +103,7 @@ export class Matchmaker {
   readonly #modes: Readonly<Record<string, QueueOptions & { teamSize: number }>>;
   readonly #matchTimeout: number;
   readonly #now: () => number;
-  readonly #random: () => number;
+  readonly #pick: Pick;
   readonly #sessions = new Map<string, Session>();
   readonly #parties = new Map<string, Party>();
   readonly #queues = new Map<
@@ -110,6 +114,7 @@ export class Matchmaker {
   readonly #maxParty: number;
   readonly #verifier: Verifier | null;
   readonly #resultTimeout: number;
+  readonly #ice: IceConfig;
   /** Metrics, logs and recent outcomes. */
   readonly telemetry: Telemetry;
 
@@ -119,9 +124,12 @@ export class Matchmaker {
     this.#modes = options.modes ?? DEFAULT_MODES;
     this.#matchTimeout = options.matchTimeoutMs ?? 30 * 60_000;
     this.#now = options.now ?? Date.now;
-    this.#random = options.random ?? Math.random;
+    // Party codes and match ids must not be guessable: unbiased crypto picks by default.
+    const random = options.random;
+    this.#pick = random ? (n) => Math.floor(random() * n) : securePick;
     this.#verifier = options.verifier ?? null;
     this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
+    this.#ice = options.ice ?? {};
     this.telemetry = new Telemetry(() => this.live(), options.log);
     this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
   }
@@ -211,7 +219,7 @@ export class Matchmaker {
     }
     const session: Session = {
       id,
-      name: m.name ?? `Player-${randomCode(4, this.#random)}`,
+      name: m.name ?? `Player-${randomCode(4, this.#pick)}`,
       client,
       game: m.game,
       build: m.build,
@@ -382,8 +390,8 @@ export class Matchmaker {
   #partyCreate(s: Session) {
     if (s.match) return this.#error(s.client, 'busy', 'finish the match first');
     this.#partyLeave(s);
-    let code = randomCode(6, this.#random);
-    while (this.#parties.has(code)) code = randomCode(6, this.#random);
+    let code = randomCode(6, this.#pick);
+    while (this.#parties.has(code)) code = randomCode(6, this.#pick);
     const party: Party = { code, game: s.game, build: s.build, members: [s] };
     this.#parties.set(code, party);
     s.party = party;
@@ -461,11 +469,11 @@ export class Matchmaker {
     });
     const first = players[0] as Session;
     const match: Match = {
-      id: `m_${randomCode(10, this.#random)}`,
+      id: `m_${randomCode(10, this.#pick)}`,
       game: first.game,
       build: first.build,
       mode,
-      seed: Math.floor(this.#random() * 0x7fffffff),
+      seed: this.#pick(0x7fffffff),
       players,
       teams: [sides[0].map((p) => p.id), sides[1].map((p) => p.id)],
       started: this.#now(),
@@ -478,7 +486,15 @@ export class Matchmaker {
     players.forEach((p, you) => {
       p.queued = null;
       p.match = match;
-      p.client.send({ t: 'match', match: match.id, mode, seed: match.seed, players: infos, you });
+      p.client.send({
+        t: 'match',
+        match: match.id,
+        mode,
+        seed: match.seed,
+        players: infos,
+        you,
+        iceServers: iceServersFor(this.#ice, `${match.id}-${you}`, this.#now()),
+      });
     });
   }
 
