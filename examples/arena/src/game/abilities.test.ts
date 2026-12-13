@@ -101,6 +101,7 @@ describe('abilities', () => {
         owner: 1,
         ttl: 5,
         damage,
+        weapon: 0,
       });
       idle(s);
     };

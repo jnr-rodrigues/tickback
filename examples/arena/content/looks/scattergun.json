@@ -1,0 +1,13 @@
+{
+  "id": "scattergun",
+  "weapon": "scattergun",
+  "tracer": {
+    "color": "#ffc58a",
+    "width": 2,
+    "length": 1
+  },
+  "muzzleFlash": {
+    "color": "#ff8c42",
+    "size": 16
+  }
+}

@@ -73,6 +73,8 @@ export interface BulletState {
   owner: number;
   ttl: number;
   damage: number;
+  /** Weapon slot that fired it (the renderer styles tracers by weapon). */
+  weapon: number;
 }
 
 export interface ArenaState {
@@ -236,6 +238,7 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
             owner: i,
             ttl: w.rangeTicks,
             damage: w.damage,
+            weapon: p.weapon,
           });
         }
         ammo--;
@@ -364,7 +367,7 @@ export function hashArena(s: ArenaState): number {
     for (const st of p.statuses) w.push(st.kind, st.ttl, st.a, st.b);
   }
   w.push(s.bullets.length);
-  for (const b of s.bullets) w.push(b.x, b.y, b.vx, b.vy, b.owner, b.ttl, b.damage);
+  for (const b of s.bullets) w.push(b.x, b.y, b.vx, b.vy, b.owner, b.ttl, b.damage, b.weapon);
   w.push(s.fields.length);
   for (const f of s.fields) w.push(f.kind, f.owner, f.x, f.y, f.radius, f.ttl, f.factor);
   return fnv1aWords(Int32Array.from(w));

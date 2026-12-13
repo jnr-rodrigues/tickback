@@ -3,6 +3,7 @@ import { runSmoke } from '@tickback/sim';
 import { Application } from 'pixi.js';
 import { fingerprint } from './build.js';
 import { desyncReport } from './debug/desync-report.js';
+import { type Quality, quality, setQuality } from './fx/quality.js';
 import { arenaFor, characters, DEFAULT_MAP, maps } from './game/content.js';
 import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
@@ -47,6 +48,16 @@ const ui = {
 for (const [i, m] of maps.entries())
   ui.map.add(new Option(m.name, String(i), i === DEFAULT_MAP, i === DEFAULT_MAP));
 const mapIndex = () => Number(ui.map.value);
+
+// Effects quality: per player, saved in the browser, never part of the game.
+const qualityPickers = [...document.querySelectorAll<HTMLSelectElement>('select.quality')];
+for (const picker of qualityPickers) {
+  picker.value = quality();
+  picker.addEventListener('change', () => {
+    for (const other of qualityPickers) other.value = picker.value;
+    setQuality(picker.value as Quality);
+  });
+}
 
 // Character pickers (local and online stay in step). The choice travels as input, so it works
 // the same online and in replays; the rules apply it during warm-up or at the next respawn.

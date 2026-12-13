@@ -49,4 +49,10 @@ The bot picks weapons by id (`scattergun` up close, `long-rifle` far away, `comp
 ## Notes
 
 - Stats are gameplay: they change the content fingerprint, so both online players need the same files.
-- Looks (skins, sounds, tracers) belong to the renderer and will get their own files in the visual layer (v0.4); they never change the simulation.
+- Looks live in their own file, `examples/arena/content/looks/<weapon-id>.json`. They set the tracer (`color`, `width`, `length`) and the muzzle flash (`color`, `size`):
+
+  ```json
+  { "id": "marksman-pistol", "weapon": "marksman-pistol", "tracer": { "color": "#e0f0ff", "width": 2, "length": 2 }, "muzzleFlash": { "color": "#a8e6ff", "size": 10 } }
+  ```
+
+  Looks are not part of the fingerprint: restyling a weapon keeps online play and old replays working. Each player also picks an **Effects** quality (full, low, off), which only changes what their own screen draws.

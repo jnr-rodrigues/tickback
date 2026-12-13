@@ -24,13 +24,13 @@ The file name must equal the map's `id` (kebab-case): `examples/arena/content/ma
 }
 ```
 
-| Field    | Meaning                                                                                                                                                                                                                            |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `size`   | Width and height in map units (the demo maps are 800 × 500).                                                                                                                                                                       |
-| `visual` | **Looks only.** `tileset` picks the renderer theme (`concrete`, `desert`, `harbor`; anything else falls back to concrete). `weather` and `lighting` are reserved for the visual layer. Changing them never affects the simulation. |
-| `spawns` | At least two `[x, y]` points; player _n_ starts at spawn _n_.                                                                                                                                                                      |
-| `walls`  | Solid boxes (`x`, `y` = top-left corner) that block movement and bullets.                                                                                                                                                          |
-| `zones`  | Terrain areas. `effect.speed` multiplies movement speed inside the polygon (`0.55` = 45% slower). `kind` picks the look (`sand`, `water`; others get a neutral hatch).                                                             |
+| Field    | Meaning                                                                                                                                                                                                                                        |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`   | Width and height in map units (the demo maps are 800 × 500).                                                                                                                                                                                   |
+| `visual` | **Looks only.** `tileset` picks the renderer theme (`concrete`, `desert`, `harbor`; anything else falls back to concrete). `weather` adds `rain` or `sandstorm` on screen; `lighting` is reserved. Changing them never affects the simulation. |
+| `spawns` | At least two `[x, y]` points; player _n_ starts at spawn _n_.                                                                                                                                                                                  |
+| `walls`  | Solid boxes (`x`, `y` = top-left corner) that block movement and bullets.                                                                                                                                                                      |
+| `zones`  | Terrain areas. `effect.speed` multiplies movement speed inside the polygon (`0.55` = 45% slower). `kind` picks the look (`sand`, `water`; others get a neutral hatch).                                                                         |
 
 All coordinates are integers.
 
@@ -58,5 +58,5 @@ Pick the map in the **Map** list. The rollback sync test runs on every map (`pnp
 
 ## Notes
 
-- A new or changed map changes the content fingerprint: online players must run the same build, and replays recorded before the change will say they come from a different version.
+- A change to the gameplay part of a map changes the content fingerprint (the `visual` part does not): online players must run the same build, and replays recorded before the change will say they come from a different version.
 - Keep maps original. Do not copy layouts from existing games.

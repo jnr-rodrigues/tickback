@@ -62,6 +62,7 @@
           <option value="2" selected>2 frames</option><option value="3">3 frames</option><option value="4">4 frames</option>
         </select>
       </label>
+      <label>Effects <select class="quality"><option value="full">Full</option><option value="low">Low</option><option value="off">Off</option></select></label>
       <label><input id="debug" type="checkbox" checked /> Debug overlay</label>
       <button id="restart" type="button">Restart match</button>
       <button id="download-replay" type="button" disabled>Download replay</button>
@@ -72,6 +73,7 @@
     <section id="online" aria-label="Online match" hidden>
       <span id="online-status" role="status" aria-live="polite"></span>
       <label>Character <select id="online-character" class="character"></select></label>
+      <label>Effects <select class="quality"><option value="full">Full</option><option value="low">Low</option><option value="off">Off</option></select></label>
       <span id="invite-box" hidden>
         <input id="invite" readonly aria-label="Invite link" />
         <button id="copy-invite" type="button" class="primary">Copy link</button>

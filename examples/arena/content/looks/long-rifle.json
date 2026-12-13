@@ -1,0 +1,13 @@
+{
+  "id": "long-rifle",
+  "weapon": "long-rifle",
+  "tracer": {
+    "color": "#d6f3ff",
+    "width": 2.5,
+    "length": 3
+  },
+  "muzzleFlash": {
+    "color": "#a8e6ff",
+    "size": 12
+  }
+}
