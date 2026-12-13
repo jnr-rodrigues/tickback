@@ -101,6 +101,7 @@ describe('arena rules', () => {
       owner: 0,
       ttl: 10,
       damage: sidearm.damage,
+      weapon: 0,
     });
     stepArena(cfg, s, [0, 0]);
     expect(target.hp).toBe((cfg.characters[0]?.maxHp ?? 0) - sidearm.damage);
@@ -118,6 +119,7 @@ describe('arena rules', () => {
       owner: 0,
       ttl: 10,
       damage: sidearm.damage,
+      weapon: 0,
     });
     stepArena(cfg, s, [0, 0]);
     expect(s.bullets).toHaveLength(0);

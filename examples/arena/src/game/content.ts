@@ -2,8 +2,10 @@ import {
   type Ability,
   type Character,
   type GameMap,
+  type Look,
   parseAbility,
   parseCharacter,
+  parseLook,
   parseMap,
   parseWeapon,
   type Weapon,
@@ -34,6 +36,11 @@ const characterFiles = import.meta.glob<unknown>('../../content/characters/*.jso
   import: 'default',
 });
 
+const lookFiles = import.meta.glob<unknown>('../../content/looks/*.json', {
+  eager: true,
+  import: 'default',
+});
+
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** All maps, sorted by id (a match refers to its map by index in this list). */
@@ -47,6 +54,13 @@ export const abilities: readonly Ability[] = Object.values(abilityFiles)
 export const characters: readonly Character[] = Object.values(characterFiles)
   .map(parseCharacter)
   .sort((a, b) => a.slot - b.slot || byId(a, b));
+
+/** Weapon looks by weapon id. Renderer only: not in the fingerprint. */
+export const looks: ReadonlyMap<string, Look> = new Map(
+  Object.values(lookFiles)
+    .map(parseLook)
+    .map((l) => [l.weapon, l]),
+);
 
 const roster = {
   weapons,

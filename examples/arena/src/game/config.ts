@@ -46,6 +46,8 @@ export interface ArenaConfig {
   readonly mapName: string;
   /** Renderer theme (visual only). */
   readonly tileset: string;
+  /** Visual only: rain, sandstorm... (undefined = clear). */
+  readonly weather: string | undefined;
   readonly width: Fixed;
   readonly height: Fixed;
   readonly walls: readonly Aabb[];
@@ -133,6 +135,7 @@ export function createArenaConfig(map: GameMap, roster: Roster): ArenaConfig {
     mapId: map.id,
     mapName: map.name,
     tileset: map.visual.tileset,
+    weather: map.visual.weather,
     width: fx(map.size.w),
     height: fx(map.size.h),
     walls: map.walls.map((w) => ({ x: fx(w.x), y: fx(w.y), w: fx(w.w), h: fx(w.h) })),

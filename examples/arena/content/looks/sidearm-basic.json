@@ -1,0 +1,13 @@
+{
+  "id": "sidearm-basic",
+  "weapon": "sidearm-basic",
+  "tracer": {
+    "color": "#fff3c4",
+    "width": 3,
+    "length": 1.6
+  },
+  "muzzleFlash": {
+    "color": "#ffd166",
+    "size": 9
+  }
+}

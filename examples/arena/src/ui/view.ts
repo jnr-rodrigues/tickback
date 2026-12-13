@@ -1,7 +1,9 @@
 import { fxToFloat, pointInPolygon } from '@tickback/sim';
 import { Container, Graphics, Text } from 'pixi.js';
+import { Effects } from '../fx/effects.js';
 import { abilityKinds } from '../game/abilities.js';
 import type { ArenaConfig } from '../game/config.js';
+import { looks } from '../game/content.js';
 import type { ArenaState } from '../game/rules.js';
 import { setPointer } from './input.js';
 
@@ -79,6 +81,7 @@ export class ArenaView {
   readonly width: number;
   readonly height: number;
   readonly #radius: number;
+  readonly #effects: Effects;
   /** Character and ability charges, top-left inside the arena. */
   readonly #kit: Text;
 
@@ -135,9 +138,12 @@ export class ArenaView {
     });
     this.#banner.anchor.set(0.5);
     this.#banner.position.set(ARENA_W / 2, ARENA_H / 2);
+    this.#effects = new Effects(config, looks, COLORS);
     world.addChild(
       drawFloor(config),
+      this.#effects.under,
       this.#dynamic,
+      this.#effects.over,
       this.#kit,
       this.#debug,
       this.#spark,
@@ -176,6 +182,7 @@ export class ArenaView {
     const g = this.#dynamic.clear();
     this.#debug.visible = debug && frame !== null;
     this.#spark.visible = debug && frame !== null;
+    this.#effects.update(frame?.state ?? null);
     if (!frame) {
       this.#hud.text = '';
       this.#kit.text = '';
@@ -204,8 +211,23 @@ export class ArenaView {
     for (const b of s.bullets) {
       const x = fxToFloat(b.x);
       const y = fxToFloat(b.y);
-      g.moveTo(x - fxToFloat(b.vx) * 1.6, y - fxToFloat(b.vy) * 1.6).lineTo(x, y);
-      g.stroke({ width: 3, color: COLORS[b.owner] ?? 0xffffff, alpha: 0.9 });
+      const id = config.weapons[b.weapon]?.id;
+      const tracer = (id ? looks.get(id)?.tracer : undefined) ?? {};
+      const length = tracer.length ?? 1.6;
+      const width = tracer.width ?? 3;
+      const tail = { x: x - fxToFloat(b.vx) * length, y: y - fxToFloat(b.vy) * length };
+      // Owner colour outside (who shot it matters), the weapon's look in the core.
+      g.moveTo(tail.x, tail.y)
+        .lineTo(x, y)
+        .stroke({ width, color: COLORS[b.owner] ?? 0xffffff, alpha: 0.9 });
+      if (tracer.color) {
+        g.moveTo(tail.x, tail.y)
+          .lineTo(x, y)
+          .stroke({
+            width: Math.max(1, width * 0.45),
+            color: Number.parseInt(tracer.color.slice(1), 16),
+          });
+      }
     }
     s.players.forEach((p, i) => {
       if (p.respawn > 0) return;

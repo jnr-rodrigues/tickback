@@ -19,10 +19,14 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'WebRTC e2e runs in C
 test('two browsers play an online match through an invite link', async ({ browser }) => {
   const hostContext = await browser.newContext();
   const guestContext = await browser.newContext();
+  // Different effects settings on each side must not matter: effects never touch the game.
+  await hostContext.addInitScript(() => localStorage.setItem('tickback.quality', 'off'));
+  await guestContext.addInitScript(() => localStorage.setItem('tickback.quality', 'full'));
   const host = await hostContext.newPage();
   const guest = await guestContext.newPage();
 
   await host.goto('/?broker=localhost:9000');
+  await host.locator('#map').selectOption({ label: 'Harbor' });
   await host.getByRole('button', { name: /play online/i }).click();
   const invite = host.getByRole('textbox', { name: 'Invite link' });
   await expect(invite).toHaveValue(/join=tickback-/, { timeout: 15_000 });
@@ -30,11 +34,15 @@ test('two browsers play an online match through an invite link', async ({ browse
   expect(link).toContain('broker=localhost');
 
   await guest.goto(link);
+  // The guest picks another character; the choice travels as input.
+  await guest.locator('#online-character').selectOption({ label: 'Anvil' });
   for (const page of [host, guest]) {
     await expect(page.locator('#online-status')).toContainText('Playing online', {
       timeout: 20_000,
     });
   }
+  await expect(guest.locator('select.quality').last()).toHaveValue('full');
+  await expect(host.locator('select.quality').last()).toHaveValue('off');
 
   // Let both run for a while, then compare the final-state checksums they share.
   await host.waitForTimeout(2500);
