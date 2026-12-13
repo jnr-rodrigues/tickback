@@ -7,7 +7,8 @@ import {
 } from '@tickback/netcode';
 import { APP, fingerprint } from '../build.js';
 import { botInput } from '../game/bot.js';
-import { trainingYard as config } from '../game/content.js';
+import type { ArenaConfig } from '../game/config.js';
+import { arenaFor } from '../game/content.js';
 import { type ArenaState, arenaGame, createArenaState } from '../game/rules.js';
 import { arrowsInput, wasdInput } from '../ui/input.js';
 import { createPeer, type Peer, tickPeer } from '../ui/peer.js';
@@ -18,8 +19,11 @@ export class LocalMatch {
   readonly net: SimulatedNetwork;
   /** Records the match from your side (player 1). */
   readonly recorder: ReplayRecorder<ArenaState>;
+  readonly config: ArenaConfig;
 
-  constructor(conditions: NetworkConditions, inputDelay: number) {
+  constructor(conditions: NetworkConditions, inputDelay: number, mapIndex: number) {
+    const config = arenaFor(mapIndex);
+    this.config = config;
     this.net = new SimulatedNetwork(conditions, { seed: (Math.random() * 2 ** 31) | 0 });
     const game = arenaGame(config, 2);
     const seed = 0x5eed;
@@ -34,7 +38,7 @@ export class LocalMatch {
     });
     this.recorder = new ReplayRecorder((this.peers[0] as Peer).session, {
       fingerprint,
-      settings: { players: 2, seed, inputDelay },
+      settings: { players: 2, seed, inputDelay, options: [mapIndex] },
       app: APP,
     });
   }
@@ -46,7 +50,7 @@ export class LocalMatch {
         i === 0
           ? wasdInput(state, 0, views[0] as object)
           : opponent === 'bot'
-            ? botInput(state, 1)
+            ? botInput(state, 1, this.config)
             : arrowsInput(),
       );
     });

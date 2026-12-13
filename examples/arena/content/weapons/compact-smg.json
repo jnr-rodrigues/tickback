@@ -1,0 +1,13 @@
+{
+  "id": "compact-smg",
+  "name": "Compact SMG",
+  "slot": 2,
+  "damage": 9,
+  "fireIntervalTicks": 4,
+  "magazine": 30,
+  "reloadTicks": 100,
+  "spread": 6,
+  "bulletSpeed": 10,
+  "rangeTicks": 55,
+  "equipTicks": 15
+}

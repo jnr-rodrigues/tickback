@@ -32,7 +32,23 @@ export function setPointer(owner: object, x: number, y: number, pressed?: boolea
   if (pressed) firing = true;
 }
 
-/** WASD + mouse aim + click/Space to fire + R to reload, aiming from `me` in `view`. */
+const SLOT_KEYS = [
+  'Digit1',
+  'Digit2',
+  'Digit3',
+  'Digit4',
+  'Digit5',
+  'Digit6',
+  'Digit7',
+  'Digit8',
+  'Digit9',
+];
+const slotKey = (): number | undefined => {
+  const i = SLOT_KEYS.findIndex((k) => keys.has(k));
+  return i >= 0 ? i : undefined;
+};
+
+/** WASD + mouse aim + click/Space to fire + R to reload + 1–9 to switch weapon. */
 export function wasdInput(state: Readonly<ArenaState>, me: number, view: object): number {
   const self = state.players[me];
   let aim = self?.aim ?? 0;
@@ -47,6 +63,7 @@ export function wasdInput(state: Readonly<ArenaState>, me: number, view: object)
     fire: firing || keys.has('Space'),
     reload: keys.has('KeyR'),
     aim,
+    ...(slotKey() !== undefined ? { weapon: slotKey() as number } : {}),
   });
 }
 

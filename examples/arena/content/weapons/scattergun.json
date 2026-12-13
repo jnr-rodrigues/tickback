@@ -1,0 +1,14 @@
+{
+  "id": "scattergun",
+  "name": "Scattergun",
+  "slot": 3,
+  "damage": 11,
+  "fireIntervalTicks": 40,
+  "magazine": 4,
+  "reloadTicks": 120,
+  "spread": 10,
+  "pellets": 6,
+  "bulletSpeed": 8,
+  "rangeTicks": 32,
+  "equipTicks": 25
+}

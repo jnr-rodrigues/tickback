@@ -11,7 +11,8 @@ import {
   RollbackSession,
 } from '@tickback/netcode';
 import { APP } from '../build.js';
-import { trainingYard as config } from '../game/content.js';
+import type { ArenaConfig } from '../game/config.js';
+import { arenaFor } from '../game/content.js';
 import { type ArenaState, arenaGame, createArenaState } from '../game/rules.js';
 import type { Signaling } from '../net/signaling.js';
 import { wasdInput } from '../ui/input.js';
@@ -32,6 +33,8 @@ const SILENCE_MS = 8000;
 /** A match against another browser, over WebRTC. */
 export class OnlineMatch {
   peer: Peer | null = null;
+  /** The map being played (known once the handshake is done). */
+  config: ArenaConfig | null = null;
   recorder: ReplayRecorder<ArenaState> | null = null;
   readonly fingerprint: number;
   phase: OnlinePhase = 'connecting';
@@ -53,7 +56,7 @@ export class OnlineMatch {
   static host(
     signaling: Signaling,
     events: OnlineEvents,
-    options: { fingerprint: number; inputDelay: number },
+    options: { fingerprint: number; inputDelay: number; mapIndex: number },
   ): OnlineMatch {
     const match = new OnlineMatch(signaling, events, options.fingerprint);
     void match.#run(async () => {
@@ -67,7 +70,7 @@ export class OnlineMatch {
       const seed = crypto.getRandomValues(new Int32Array(1))[0] as number;
       return hostHandshake(transport, 1, {
         fingerprint: options.fingerprint,
-        settings: { players: 2, seed, inputDelay: options.inputDelay },
+        settings: { players: 2, seed, inputDelay: options.inputDelay, options: [options.mapIndex] },
       });
     });
     return match;
@@ -118,6 +121,8 @@ export class OnlineMatch {
       const result = await connect();
       if (this.phase === 'ended') return;
       this.#handshake = result;
+      const config = arenaFor(result.settings.options?.[0]);
+      this.config = config;
       const game = arenaGame(config, result.settings.players);
       const session = new RollbackSession(
         game,

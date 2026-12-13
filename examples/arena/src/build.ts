@@ -1,6 +1,5 @@
 import { fnv1aString } from '@tickback/sim';
-import mapJson from '../content/maps/training-yard.json';
-import weaponJson from '../content/weapons/sidearm-basic.json';
+import { maps, weapons } from './game/content.js';
 import { runScenario } from './game/scenario.js';
 
 /**
@@ -8,6 +7,6 @@ import { runScenario } from './game/scenario.js';
  * covers the content files and the rules themselves (a short scripted
  * match), so any change to either is caught instead of silently desyncing.
  */
-export const fingerprint = fnv1aString(JSON.stringify([mapJson, weaponJson]), runScenario(600));
+export const fingerprint = fnv1aString(JSON.stringify([maps, weapons]), runScenario(600));
 
 export const APP = 'tickback arena example';

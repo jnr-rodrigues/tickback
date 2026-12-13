@@ -1,6 +1,6 @@
 import { fxToFloat, pointInPolygon } from '@tickback/sim';
 import { Container, Graphics, Text } from 'pixi.js';
-import { trainingYard as config } from '../game/content.js';
+import type { ArenaConfig } from '../game/config.js';
 import type { ArenaState } from '../game/rules.js';
 import { setPointer } from './input.js';
 
@@ -16,11 +16,53 @@ export interface ViewFrame {
   readonly ghost: { readonly x: number; readonly y: number; readonly ttl: number } | null;
 }
 
-export const ARENA_W = fxToFloat(config.width);
-export const ARENA_H = fxToFloat(config.height);
 export const HEADER = 34;
 export const COLORS = [0x2fc9d6, 0xff5a4e];
-const R = fxToFloat(config.playerRadius);
+
+/** Map looks per tileset. Visual only: never part of the simulation or the fingerprint. */
+interface Theme {
+  floor: number;
+  grid: number;
+  gridAlpha: number;
+  wall: number;
+  wallTop: number;
+  /** Extra decoration drawn on each wall (planks, cracks...). */
+  wallDetail?: (g: Graphics, x: number, y: number, w: number, h: number) => void;
+}
+
+const THEMES: Record<string, Theme> = {
+  concrete: { floor: 0x1c1a24, grid: 0xffffff, gridAlpha: 0.05, wall: 0x3b3446, wallTop: 0x4d4459 },
+  desert: {
+    floor: 0x2b2219,
+    grid: 0xf3d9a8,
+    gridAlpha: 0.035,
+    wall: 0x7a5a3a,
+    wallTop: 0x9c7650,
+    wallDetail: (g, x, y, w, h) => {
+      g.moveTo(x + w * 0.2, y + h * 0.35)
+        .lineTo(x + w * 0.45, y + h * 0.5)
+        .lineTo(x + w * 0.4, y + h * 0.8);
+      g.stroke({ width: 1.5, color: 0x4f3a25, alpha: 0.7 });
+    },
+  },
+  harbor: {
+    floor: 0x1b2227,
+    grid: 0xb8d4e3,
+    gridAlpha: 0.04,
+    wall: 0x5c4630,
+    wallTop: 0x7a5d40,
+    wallDetail: (g, x, y, w, h) => {
+      for (let py = y + 10; py < y + h; py += 10) g.moveTo(x + 2, py).lineTo(x + w - 2, py);
+      g.stroke({ width: 1, color: 0x3a2b1d, alpha: 0.8 });
+    },
+  },
+};
+
+/** Zone looks per kind; unknown kinds get a neutral hatch. */
+const ZONES: Record<string, { fill: number; edge: number; speck: number }> = {
+  sand: { fill: 0xc8a165, edge: 0xe2bf83, speck: 0xe9cf9c },
+  water: { fill: 0x2b6f9e, edge: 0x6fb3d9, speck: 0xa8d8f0 },
+};
 const FONT = 'system-ui, sans-serif';
 
 /** Draws one peer's view of the arena: world, HUD and the debug overlay. */
@@ -32,8 +74,18 @@ export class ArenaView {
   readonly #debug: Text;
   readonly #spark = new Graphics();
   readonly #banner: Text;
+  readonly config: ArenaConfig;
+  readonly width: number;
+  readonly height: number;
+  readonly #radius: number;
 
-  constructor(title: string, color: number) {
+  constructor(title: string, color: number, config: ArenaConfig) {
+    this.config = config;
+    this.width = fxToFloat(config.width);
+    this.height = fxToFloat(config.height);
+    this.#radius = fxToFloat(config.playerRadius);
+    const ARENA_W = this.width;
+    const ARENA_H = this.height;
     this.#title = new Text({
       text: title,
       style: { fill: color, fontSize: 18, fontFamily: FONT, fontWeight: '600' },
@@ -70,12 +122,12 @@ export class ArenaView {
     });
     this.#banner.anchor.set(0.5);
     this.#banner.position.set(ARENA_W / 2, ARENA_H / 2);
-    world.addChild(drawFloor(), this.#dynamic, this.#debug, this.#spark, this.#banner);
+    world.addChild(drawFloor(config), this.#dynamic, this.#debug, this.#spark, this.#banner);
     this.root.addChild(this.#title, this.#hud, world);
 
     world.eventMode = 'static';
     world.hitArea = {
-      contains: (x: number, y: number) => x >= 0 && y >= 0 && x <= ARENA_W && y <= ARENA_H,
+      contains: (x: number, y: number) => x >= 0 && y >= 0 && x <= this.width && y <= this.height,
     };
     world.on('pointermove', (e) => {
       const p = world.toLocal(e.global);
@@ -106,6 +158,8 @@ export class ArenaView {
     }
     const s = frame.state;
     const me = frame.me;
+    const config = this.config;
+    const R = this.#radius;
 
     for (const b of s.bullets) {
       const x = fxToFloat(b.x);
@@ -128,6 +182,7 @@ export class ArenaView {
       g.rect(x - 16, y - R - 10, (32 * p.hp) / config.maxHp, 4).fill(color);
     });
     if (debug && frame.ghost) {
+      const R = this.#radius;
       g.circle(frame.ghost.x, frame.ghost.y, R).stroke({
         width: 2,
         color: 0xffd166,
@@ -137,12 +192,16 @@ export class ArenaView {
 
     const self = s.players[me];
     const foe = s.players[1 - me];
-    const ammo = self
-      ? self.reload > 0
-        ? 'reloading…'
-        : `${self.ammo}/${config.weapon.magazine}`
-      : '';
-    this.#hud.text = `${self?.score ?? 0} : ${foe?.score ?? 0}   ·   ammo ${ammo}`;
+    const weapon = self ? config.weapons[self.weapon] : undefined;
+    const ammo =
+      self && weapon
+        ? self.equip > 0
+          ? `${weapon.name} · drawing…`
+          : self.reload > 0
+            ? `${weapon.name} · reloading…`
+            : `${weapon.name} · ${self.ammo[self.weapon]}/${weapon.magazine}`
+        : '';
+    this.#hud.text = `${self?.score ?? 0} : ${foe?.score ?? 0}   ·   ${ammo}`;
     if (!debug) return;
 
     this.#debug.text = frame.debug.join('\n');
@@ -156,18 +215,23 @@ export class ArenaView {
   }
 }
 
-function drawFloor(): Graphics {
-  const floor = new Graphics().rect(0, 0, ARENA_W, ARENA_H).fill(0x1c1a24);
+function drawFloor(config: ArenaConfig): Graphics {
+  const ARENA_W = fxToFloat(config.width);
+  const ARENA_H = fxToFloat(config.height);
+  const theme = THEMES[config.tileset] ?? (THEMES.concrete as Theme);
+  const floor = new Graphics().rect(0, 0, ARENA_W, ARENA_H).fill(theme.floor);
   for (let x = 0; x <= ARENA_W; x += 50) floor.moveTo(x, 0).lineTo(x, ARENA_H);
   for (let y = 0; y <= ARENA_H; y += 50) floor.moveTo(0, y).lineTo(ARENA_W, y);
-  floor.stroke({ width: 1, color: 0xffffff, alpha: 0.05 });
+  floor.stroke({ width: 1, color: theme.grid, alpha: theme.gridAlpha });
   floor.rect(0, 0, ARENA_W, ARENA_H).stroke({ width: 3, color: 0xffffff, alpha: 0.2 });
 
   // Terrain zones (gameplay lives in the rules; this is only how they look).
   for (const zone of config.zones) {
+    const look = ZONES[zone.kind] ?? { fill: 0x8a8494, edge: 0xb3adbd, speck: 0xcfc9d8 };
+    const water = zone.kind === 'water';
     const points = zone.polygon.flatMap(([x, y]) => [x, y]);
-    floor.poly(points).fill({ color: 0xc8a165, alpha: 0.32 });
-    floor.poly(points).stroke({ width: 2, color: 0xe2bf83, alpha: 0.35 });
+    floor.poly(points).fill({ color: look.fill, alpha: water ? 0.45 : 0.32 });
+    floor.poly(points).stroke({ width: 2, color: look.edge, alpha: 0.35 });
     const xs = zone.polygon.map(([x]) => x);
     const ys = zone.polygon.map(([, y]) => y);
     let seed = 7;
@@ -178,8 +242,16 @@ function drawFloor(): Graphics {
     for (let i = 0; i < 160; i++) {
       const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs));
       const y = Math.min(...ys) + rand() * (Math.max(...ys) - Math.min(...ys));
-      if (pointInPolygon(Math.trunc(x), Math.trunc(y), zone.polygon)) {
-        floor.circle(x, y, 1 + rand() * 1.5).fill({ color: 0xe9cf9c, alpha: 0.35 });
+      if (!pointInPolygon(Math.trunc(x), Math.trunc(y), zone.polygon)) continue;
+      if (water) {
+        // Short ripples instead of specks.
+        const len = 4 + rand() * 8;
+        floor
+          .moveTo(x, y)
+          .lineTo(x + len, y)
+          .stroke({ width: 1.2, color: look.speck, alpha: 0.35 });
+      } else {
+        floor.circle(x, y, 1 + rand() * 1.5).fill({ color: look.speck, alpha: 0.35 });
       }
     }
   }
@@ -190,8 +262,9 @@ function drawFloor(): Graphics {
       number,
       number,
     ];
-    floor.rect(x, y, w, h).fill(0x3b3446);
-    floor.rect(x, y, w, 4).fill(0x4d4459);
+    floor.rect(x, y, w, h).fill(theme.wall);
+    floor.rect(x, y, w, 4).fill(theme.wallTop);
+    theme.wallDetail?.(floor, x, y, w, h);
   }
   return floor;
 }
