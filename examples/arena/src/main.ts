@@ -222,6 +222,9 @@ async function main(): Promise<void> {
     }
   });
 
+  // Buttons start disabled in the HTML: clicks before this point would be lost.
+  for (const b of [ui.playOnline, ui.watchReplay, ...ui.downloadReplay]) b.disabled = false;
+
   const joinId = params.get('join');
   if (joinId) void startOnline(joinId);
   else startLocal();
