@@ -1,0 +1,11 @@
+{
+  "id": "anvil",
+  "name": "Anvil",
+  "slot": 2,
+  "maxHp": 120,
+  "speed": 0.92,
+  "abilities": ["bulwark", "tar-pit"],
+  "look": {
+    "accent": "#ffb35c"
+  }
+}

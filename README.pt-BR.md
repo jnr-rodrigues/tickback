@@ -8,9 +8,11 @@
 
 </div>
 
-> **Status: em desenvolvimento.** A simulação determinística, o núcleo de rollback e uma demo local jogável estão prontos (v0.1). Jogo P2P de verdade por WebRTC vem a seguir (v0.2).
+> **Status: em desenvolvimento.** A v0.1 (simulação determinística, núcleo de rollback, demo local) foi lançada; a v0.2 traz jogo online entre dois navegadores.
 
-**Teste:** a [demo](https://jnr-rodrigues.github.io/tickback/dev/) roda dois peers lado a lado na mesma página, ligados por uma rede simulada. Mexa nos controles de latência, jitter e perda e veja os rollbacks acontecendo (com os checksums continuando a bater).
+**Teste:** a [demo](https://jnr-rodrigues.github.io/tickback/dev/) abre com dois peers lado a lado na mesma página, ligados por uma rede simulada. Mexa em latência, jitter e perda e veja os rollbacks acontecendo com os checksums batendo. Clique em **Play online** para gerar um link de convite e jogar com alguém em outra máquina.
+
+> O jogo online liga os dois navegadores direto (WebRTC). Os links de convite usam o broker público do PeerJS, só com STUN, e por isso algumas redes (NAT simétrico, firewall corporativo rígido) não conectam por esse caminho. As partidas encontradas pelo [matchmaker](apps/matchmaker) também recebem credenciais de relay TURN quando o matchmaker é configurado com um servidor TURN, e essas conectam nessas redes também.
 
 ## O que é?
 
@@ -43,3 +45,7 @@ Contribuições são bem-vindas (issues e PRs podem ser em português ou inglês
 ## Licença
 
 [MIT](LICENSE)
+
+## Conteúdo
+
+Mapas e armas são arquivos JSON, sem código: veja os guias (em inglês) para [adicionar um mapa](docs/guides/adding-a-map.md) ou [adicionar uma arma](docs/guides/adding-a-weapon.md) ou [adicionar um personagem ou habilidade](docs/guides/adding-a-character.md).

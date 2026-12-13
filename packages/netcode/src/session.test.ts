@@ -191,3 +191,67 @@ describe('RollbackSession', () => {
     lb.close();
   });
 });
+
+describe('time sync', () => {
+  /**
+   * Peer 1's clock runs 3% fast (it gets an extra tick every ~33). Without
+   * time sync it keeps hitting the rollback limit; with it, it waits a frame
+   * now and then and both peers stay close.
+   */
+  function skewed(withSync: boolean) {
+    let now = 0;
+    const net = new SimulatedNetwork({ latencyMs: 40, jitterMs: 5 }, { seed: 3, now: () => now });
+    const game = counterGame(2);
+    const peers = [0, 1].map((p) => {
+      const session = new RollbackSession(game, createCounterState(2), {
+        localPlayer: p,
+        inputDelay: DELAY,
+        maxRollback: 10,
+      });
+      const link = new PeerLink(session, net.createTransport(p), [0, 1], { now: () => now });
+      return { p, session, link };
+    });
+    let waits = 0;
+    const tick = (peer: (typeof peers)[number]) => {
+      if (withSync && peer.link.shouldWait()) {
+        waits++;
+        return;
+      }
+      if (peer.session.canAdvance())
+        peer.link.sendInput(scriptedInput(peer.p, peer.session.frame + DELAY));
+      peer.session.advance();
+    };
+    const gaps: number[] = [];
+    for (let i = 0; i < 2000; i++) {
+      now += FRAME_MS;
+      for (const peer of peers) tick(peer);
+      if (i % 33 === 0) tick(peers[1] as (typeof peers)[number]);
+      net.pump(now);
+      gaps.push(Math.abs((peers[1]?.session.frame ?? 0) - (peers[0]?.session.frame ?? 0)));
+    }
+    const late = gaps.slice(1000);
+    return {
+      waits,
+      stalls: peers[1]?.session.stats.stalls ?? 0,
+      meanGap: late.reduce((a, b) => a + b, 0) / late.length,
+      desync: peers.some((p) => p.session.desync),
+    };
+  }
+
+  it('keeps a fast-clock peer close instead of stalling at the limit', () => {
+    const off = skewed(false);
+    const on = skewed(true);
+    expect(off.desync || on.desync).toBe(false);
+    expect(on.waits).toBeGreaterThan(0);
+    expect(on.stalls).toBeLessThan(off.stalls / 4);
+    expect(on.meanGap).toBeLessThan(off.meanGap / 2);
+  });
+
+  it('reports zero advantage before hearing from the remote', () => {
+    const net = new SimulatedNetwork({}, { now: () => 0 });
+    const s = new RollbackSession(counterGame(2), createCounterState(2), { localPlayer: 0 });
+    const link = new PeerLink(s, net.createTransport(0), [0, 1], { now: () => 0 });
+    expect(link.localAdvantage()).toBe(0);
+    expect(link.shouldWait()).toBe(false);
+  });
+});

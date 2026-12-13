@@ -1,0 +1,568 @@
+import {
+  MatchQueue,
+  type Member,
+  type QueueOptions,
+  rateTeams,
+  type Ticket,
+} from '@tickback/matchmaking';
+import {
+  type ClientMessage,
+  type MatchEndReason,
+  type PlayerInfo,
+  SERVER_PROTOCOL_VERSION,
+  type ServerErrorCode,
+  type ServerMessage,
+} from '@tickback/protocol';
+import { type IceConfig, iceServersFor } from './ice.js';
+import { Identity, newPlayerId, type Pick, randomCode, securePick } from './identity.js';
+import { MemoryStore, type RatingStore } from './store.js';
+import { type Logger, Telemetry } from './telemetry.js';
+import { crossCheck, type Verifier } from './verify.js';
+
+/** One connected client, whatever the transport. */
+export interface Client {
+  send(message: ServerMessage): void;
+  close(code?: number, reason?: string): void;
+}
+
+export interface Connection {
+  receive(message: ClientMessage): void;
+  /** The transport closed. */
+  closed(): void;
+}
+
+export interface MatchmakerOptions {
+  readonly secret: string;
+  readonly store?: RatingStore;
+  /** Queue modes by name. Default: `1v1`. */
+  readonly modes?: Readonly<Record<string, QueueOptions & { teamSize: number }>>;
+  /** Matches still open after this long end with `timeout`. */
+  readonly matchTimeoutMs?: number;
+  readonly now?: () => number;
+  /** Replaces the crypto source with a seeded one, for tests and the load test only. */
+  readonly random?: () => number;
+  /**
+   * Re-simulates replays to settle results. Without one, matches just end
+   * and ratings never change: they only move on verified results.
+   */
+  readonly verifier?: Verifier;
+  /** After the first result (or a player leaving), how long to wait for the others. */
+  readonly resultTimeoutMs?: number;
+  /** Where log events go (default: nowhere). */
+  readonly log?: Logger;
+  /** STUN/TURN servers sent with each match. */
+  readonly ice?: IceConfig;
+}
+
+interface Session {
+  readonly id: string;
+  readonly name: string;
+  readonly client: Client;
+  readonly game: string;
+  readonly build: number;
+  party: Party | null;
+  /** Queue key and ticket id while queued. */
+  queued: { key: string; ticket: string } | null;
+  match: Match | null;
+}
+
+interface Party {
+  readonly code: string;
+  readonly game: string;
+  readonly build: number;
+  members: Session[];
+}
+
+export interface Match {
+  readonly id: string;
+  readonly game: string;
+  readonly build: number;
+  readonly mode: string;
+  readonly seed: number;
+  readonly players: readonly Session[];
+  readonly teams: readonly [readonly string[], readonly string[]];
+  readonly started: number;
+  /** Replays received, by player id. */
+  readonly results: Map<string, unknown>;
+  /** The first player who left before sending a result. */
+  quitter: Session | null;
+  /** When to settle with whatever results arrived. */
+  deadline: number | null;
+}
+
+const DEFAULT_MODES = { '1v1': { teamSize: 1 } } as const;
+
+/**
+ * The matchmaker without any network: sessions, parties, queues, matches and
+ * signaling relay. The WebSocket layer feeds it validated messages; tests and
+ * the load test drive it directly.
+ */
+export class Matchmaker {
+  readonly #identity: Identity;
+  readonly #store: RatingStore;
+  readonly #modes: Readonly<Record<string, QueueOptions & { teamSize: number }>>;
+  readonly #matchTimeout: number;
+  readonly #now: () => number;
+  readonly #pick: Pick;
+  readonly #sessions = new Map<string, Session>();
+  readonly #parties = new Map<string, Party>();
+  readonly #queues = new Map<
+    string,
+    { mode: string; queue: MatchQueue; tickets: Map<string, Session[]> }
+  >();
+  readonly #matches = new Map<string, Match>();
+  readonly #maxParty: number;
+  readonly #verifier: Verifier | null;
+  readonly #resultTimeout: number;
+  readonly #ice: IceConfig;
+  /** Metrics, logs and recent outcomes. */
+  readonly telemetry: Telemetry;
+
+  constructor(options: MatchmakerOptions) {
+    this.#identity = new Identity(options.secret);
+    this.#store = options.store ?? new MemoryStore();
+    this.#modes = options.modes ?? DEFAULT_MODES;
+    this.#matchTimeout = options.matchTimeoutMs ?? 30 * 60_000;
+    this.#now = options.now ?? Date.now;
+    // Party codes and match ids must not be guessable: unbiased crypto picks by default.
+    const random = options.random;
+    this.#pick = random ? (n) => Math.floor(random() * n) : securePick;
+    this.#verifier = options.verifier ?? null;
+    this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
+    this.#ice = options.ice ?? {};
+    this.telemetry = new Telemetry(() => this.live(), options.log);
+    this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
+  }
+
+  /** Live numbers for metrics and the dashboard. */
+  live(): {
+    online: number;
+    parties: number;
+    matches: number;
+    queues: { mode: string; size: number }[];
+  } {
+    const byMode = new Map<string, number>(Object.keys(this.#modes).map((m) => [m, 0]));
+    for (const q of this.#queues.values())
+      byMode.set(q.mode, (byMode.get(q.mode) ?? 0) + q.queue.size);
+    return {
+      online: this.#sessions.size,
+      parties: this.#parties.size,
+      matches: this.#matches.size,
+      queues: [...byMode].map(([mode, size]) => ({ mode, size })),
+    };
+  }
+
+  stats(): { online: number; queued: number; parties: number; matches: number } {
+    let queued = 0;
+    for (const q of this.#queues.values()) queued += q.queue.size;
+    return {
+      online: this.#sessions.size,
+      queued,
+      parties: this.#parties.size,
+      matches: this.#matches.size,
+    };
+  }
+
+  get store(): RatingStore {
+    return this.#store;
+  }
+
+  /** A client connected; nothing is allowed until its `hello`. */
+  connect(client: Client): Connection {
+    let session: Session | null = null;
+    this.telemetry.connections.inc();
+    return {
+      receive: (m) => {
+        this.telemetry.messages.inc({ type: m.t });
+        if (m.t === 'ping') return client.send({ t: 'pong', time: this.#now() });
+        if (m.t === 'hello') {
+          if (session) return this.#error(client, 'bad-message', 'already said hello');
+          session = this.#hello(client, m);
+          return;
+        }
+        if (!session) return this.#error(client, 'not-ready', 'say hello first');
+        this.#handle(session, m);
+      },
+      closed: () => {
+        if (session && this.#sessions.get(session.id) === session) this.#leave(session);
+        session = null;
+      },
+    };
+  }
+
+  /** Forms matches and expires old ones. Call a few times per second. */
+  tick(): void {
+    const started = performance.now();
+    const now = this.#now();
+    for (const q of this.#queues.values()) {
+      for (const formed of q.queue.tick(now)) this.#startMatch(q.mode, formed.teams, q.tickets);
+    }
+    for (const match of this.#matches.values()) {
+      if (match.deadline !== null && now >= match.deadline) this.#settle(match);
+      else if (now - match.started > this.#matchTimeout) this.endMatch(match, 'timeout');
+    }
+    this.telemetry.tickSeconds.observe((performance.now() - started) / 1000);
+  }
+
+  #hello(client: Client, m: Extract<ClientMessage, { t: 'hello' }>): Session | null {
+    if (m.v !== SERVER_PROTOCOL_VERSION) {
+      this.#error(client, 'version-mismatch', `server speaks version ${SERVER_PROTOCOL_VERSION}`);
+      client.close(4000, 'version mismatch');
+      return null;
+    }
+    const id = (m.token && this.#identity.verify(m.token)) || newPlayerId();
+    const previous = this.#sessions.get(id);
+    if (previous) {
+      this.#error(previous.client, 'replaced', 'signed in somewhere else');
+      this.#leave(previous);
+      previous.client.close(4001, 'replaced');
+    }
+    const session: Session = {
+      id,
+      name: m.name ?? `Player-${randomCode(4, this.#pick)}`,
+      client,
+      game: m.game,
+      build: m.build,
+      party: null,
+      queued: null,
+      match: null,
+    };
+    this.#sessions.set(id, session);
+    client.send({
+      t: 'welcome',
+      v: SERVER_PROTOCOL_VERSION,
+      token: this.#identity.issue(id),
+      you: this.info(session),
+    });
+    return session;
+  }
+
+  #handle(s: Session, m: ClientMessage) {
+    switch (m.t) {
+      case 'queue':
+        return this.#queue(s, m.mode);
+      case 'unqueue':
+        return this.#unqueue(s);
+      case 'party-create':
+        return this.#partyCreate(s);
+      case 'party-join':
+        return this.#partyJoin(s, m.code.toUpperCase());
+      case 'party-leave':
+        return this.#partyLeave(s);
+      case 'signal':
+        return this.#signal(s, m.match, m.to, m.data);
+      case 'leave-match':
+        if (s.match?.id !== m.match)
+          return this.#error(s.client, 'unknown-match', 'not in that match');
+        return this.#quit(s, s.match);
+      case 'result':
+        return this.#result(s, m.match, m.replay);
+      default:
+        return this.#error(s.client, 'bad-message', 'unexpected message');
+    }
+  }
+
+  /** A player's replay. With a verifier, the match settles once everyone still there sent theirs. */
+  #result(s: Session, id: string, replay: unknown) {
+    const match = s.match;
+    if (!match || match.id !== id)
+      return this.#error(s.client, 'unknown-match', 'not in that match');
+    if (!this.#verifier || match.results.has(s.id)) return;
+    match.results.set(s.id, replay);
+    this.#settleWhenReady(match);
+  }
+
+  /** A player leaves a match (message or disconnect). Before sending a result, that is a forfeit. */
+  #quit(s: Session, match: Match) {
+    if (!this.#verifier) return this.endMatch(match, 'left', s);
+    s.match = null;
+    if (!match.results.has(s.id)) match.quitter ??= s;
+    this.#settleWhenReady(match);
+  }
+
+  #settleWhenReady(match: Match) {
+    const waiting = match.players.filter((p) => p.match === match && !match.results.has(p.id));
+    if (waiting.length === 0) this.#settle(match);
+    else match.deadline ??= this.#now() + this.#resultTimeout;
+  }
+
+  /** Decides the match from the replays: verified result, forfeit, or void. */
+  #settle(match: Match) {
+    const verifier = this.#verifier;
+    if (!verifier || !this.#matches.has(match.id)) return;
+    const replays = [...match.results.values()];
+    if (replays.length === 0)
+      return this.endMatch(match, 'void', undefined, 'nobody sent a result');
+    const shared = crossCheck(replays);
+    if (!shared.ok) return this.endMatch(match, 'void', undefined, shared.reason);
+    if (shared.replay.fingerprint !== match.build) {
+      return this.endMatch(match, 'void', undefined, 'replay from another build');
+    }
+    const verifyStarted = performance.now();
+    const verdict = verifier(shared.replay, { seed: match.seed, players: match.players.length });
+    this.telemetry.verifySeconds.observe((performance.now() - verifyStarted) / 1000);
+    if (!verdict.ok) return this.endMatch(match, 'void', undefined, verdict.reason);
+
+    const teamOf = (player: Session) => (match.teams[0].includes(player.id) ? 0 : 1);
+    if (verdict.winner >= 0) {
+      const winner = match.players[verdict.winner];
+      if (!winner) return this.endMatch(match, 'void', undefined, 'unknown winner');
+      this.#rate(match, teamOf(winner));
+      return this.endMatch(match, 'verified');
+    }
+    if (match.quitter) {
+      this.#rate(match, 1 - teamOf(match.quitter));
+      return this.endMatch(match, 'forfeit');
+    }
+    return this.endMatch(match, 'void', undefined, 'the match did not finish');
+  }
+
+  #rate(match: Match, winningTeam: number) {
+    const key = (id: string) => `${match.game}:${id}`;
+    const teams = match.teams.map((ids) => ids.map((id) => this.#store.get(key(id)))) as [
+      ReturnType<RatingStore['get']>[],
+      ReturnType<RatingStore['get']>[],
+    ];
+    const scores: [number, number] = winningTeam === 0 ? [1, 0] : [0, 1];
+    const rated = rateTeams(teams, scores);
+    match.teams.forEach((ids, t) => {
+      ids.forEach((id, i) => {
+        const r = rated[t]?.[i];
+        if (r) this.#store.set(key(id), r);
+      });
+    });
+  }
+
+  // Queue
+
+  #queue(s: Session, mode: string) {
+    const options = this.#modes[mode];
+    if (!options) return this.#error(s.client, 'unknown-mode', `no mode "${mode}"`);
+    const members = s.party ? s.party.members : [s];
+    if (s.party && s.party.members[0] !== s)
+      return this.#error(s.client, 'not-leader', 'only the party leader can queue');
+    if (members.length > options.teamSize) {
+      return this.#error(
+        s.client,
+        'party-too-big',
+        `${mode} takes up to ${options.teamSize} per team`,
+      );
+    }
+    if (members.some((p) => p.match))
+      return this.#error(s.client, 'busy', 'someone is still in a match');
+    this.#unqueue(s, false);
+
+    const key = `${s.game}\u0000${s.build}\u0000${mode}`;
+    let q = this.#queues.get(key);
+    if (!q) {
+      q = { mode, queue: new MatchQueue(options), tickets: new Map() };
+      this.#queues.set(key, q);
+    }
+    const since = this.#now();
+    const ticket: Ticket = {
+      id: s.party ? `party:${s.party.code}` : s.id,
+      members: members.map((p): Member => ({ id: p.id, rating: this.#store.get(this.#key(p)) })),
+      since,
+    };
+    q.queue.enqueue(ticket);
+    q.tickets.set(ticket.id, members);
+    for (const p of members) {
+      p.queued = { key, ticket: ticket.id };
+      p.client.send({ t: 'queued', mode, since });
+    }
+  }
+
+  /** Takes the session's ticket (and its party with it) out of the queue. */
+  #unqueue(s: Session, notify = true) {
+    if (!s.queued) return;
+    const q = this.#queues.get(s.queued.key);
+    const members = q?.tickets.get(s.queued.ticket) ?? [s];
+    q?.queue.dequeue(s.queued.ticket);
+    q?.tickets.delete(s.queued.ticket);
+    for (const p of members) {
+      p.queued = null;
+      if (notify) p.client.send({ t: 'unqueued' });
+    }
+  }
+
+  // Parties
+
+  #partyCreate(s: Session) {
+    if (s.match) return this.#error(s.client, 'busy', 'finish the match first');
+    this.#partyLeave(s);
+    let code = randomCode(6, this.#pick);
+    while (this.#parties.has(code)) code = randomCode(6, this.#pick);
+    const party: Party = { code, game: s.game, build: s.build, members: [s] };
+    this.#parties.set(code, party);
+    s.party = party;
+    this.#partyUpdate(party);
+  }
+
+  #partyJoin(s: Session, code: string) {
+    const party = this.#parties.get(code);
+    if (!party || party.game !== s.game || party.build !== s.build) {
+      return this.#error(s.client, 'party-not-found', 'no such party for this game version');
+    }
+    if (party.members.includes(s)) return this.#partyUpdate(party);
+    if (party.members.length >= this.#maxParty)
+      return this.#error(s.client, 'party-full', 'the party is full');
+    if (s.match) return this.#error(s.client, 'busy', 'finish the match first');
+    this.#partyLeave(s);
+    this.#unqueue(party.members[0] as Session);
+    party.members.push(s);
+    s.party = party;
+    this.#partyUpdate(party);
+  }
+
+  #partyLeave(s: Session) {
+    const party = s.party;
+    if (!party) return;
+    this.#unqueue(s);
+    party.members = party.members.filter((p) => p !== s);
+    s.party = null;
+    s.client.send({ t: 'party-left' });
+    if (party.members.length === 0) this.#parties.delete(party.code);
+    else this.#partyUpdate(party);
+  }
+
+  #partyUpdate(party: Party) {
+    const message: ServerMessage = {
+      t: 'party',
+      code: party.code,
+      leader: (party.members[0] as Session).id,
+      members: party.members.map((p) => this.info(p)),
+    };
+    for (const p of party.members) p.client.send(message);
+  }
+
+  // Matches
+
+  #startMatch(
+    mode: string,
+    teams: readonly [readonly Ticket[], readonly Ticket[]],
+    tickets: Map<string, Session[]>,
+  ) {
+    const sides = teams.map((team) => team.flatMap((t) => tickets.get(t.id) ?? [])) as [
+      Session[],
+      Session[],
+    ];
+    for (const team of teams) for (const t of team) tickets.delete(t.id);
+    const players = [...sides[0], ...sides[1]];
+    const now = this.#now();
+    for (const team of teams) {
+      for (const t of team) {
+        for (let i = 0; i < t.members.length; i++)
+          this.telemetry.queueWait.observe((now - t.since) / 1000);
+      }
+    }
+    const mean = (team: readonly Ticket[]) => {
+      const members = team.flatMap((t) => t.members);
+      return members.reduce((sum, m) => sum + m.rating.rating, 0) / Math.max(1, members.length);
+    };
+    const gap = Math.abs(mean(teams[0]) - mean(teams[1]));
+    this.telemetry.ratingGap.observe(gap);
+    this.telemetry.matchesStarted.inc({ mode });
+    this.telemetry.log('info', 'match-started', {
+      mode,
+      players: players.length,
+      gap: Math.round(gap),
+    });
+    const first = players[0] as Session;
+    const match: Match = {
+      id: `m_${randomCode(10, this.#pick)}`,
+      game: first.game,
+      build: first.build,
+      mode,
+      seed: this.#pick(0x7fffffff),
+      players,
+      teams: [sides[0].map((p) => p.id), sides[1].map((p) => p.id)],
+      started: this.#now(),
+      results: new Map(),
+      quitter: null,
+      deadline: null,
+    };
+    this.#matches.set(match.id, match);
+    const infos = players.map((p) => this.info(p));
+    players.forEach((p, you) => {
+      p.queued = null;
+      p.match = match;
+      p.client.send({
+        t: 'match',
+        match: match.id,
+        mode,
+        seed: match.seed,
+        players: infos,
+        you,
+        iceServers: iceServersFor(this.#ice, `${match.id}-${you}`, this.#now()),
+      });
+    });
+  }
+
+  #signal(s: Session, matchId: string, to: number, data: unknown) {
+    const match = s.match;
+    if (!match || match.id !== matchId)
+      return this.#error(s.client, 'unknown-match', 'not in that match');
+    const target = match.players[to];
+    const from = match.players.indexOf(s);
+    if (!target || to === from) return this.#error(s.client, 'bad-message', 'no such player');
+    target.client.send({ t: 'signal', match: match.id, from, data });
+  }
+
+  /** Ends a match for everyone still in it. `ratings` maps player id → new info, when ratings changed. */
+  endMatch(match: Match, reason: MatchEndReason, by?: Session, detail?: string): void {
+    if (!this.#matches.delete(match.id)) return;
+    this.telemetry.matchEnded(
+      match.mode,
+      reason,
+      Math.round((this.#now() - match.started) / 1000),
+      detail,
+    );
+    for (const p of match.players) {
+      if (p.match !== match) continue;
+      p.match = null;
+      if (p === by && reason === 'left') continue;
+      if (this.#sessions.get(p.id) !== p) continue; // gone
+      const rated = reason === 'verified' || reason === 'forfeit';
+      p.client.send({
+        t: 'match-ended',
+        match: match.id,
+        reason,
+        ...(rated ? { rating: this.info(p) } : {}),
+        ...(detail ? { detail } : {}),
+      });
+    }
+  }
+
+  matchById(id: string): Match | undefined {
+    return this.#matches.get(id);
+  }
+
+  // Helpers
+
+  #leave(s: Session) {
+    this.#unqueue(s);
+    this.#partyLeave(s);
+    if (s.match) this.#quit(s, s.match);
+    this.#sessions.delete(s.id);
+  }
+
+  ratingKey(s: { game: string; id: string }): string {
+    return `${s.game}:${s.id}`;
+  }
+
+  #key(s: Session): string {
+    return this.ratingKey(s);
+  }
+
+  info(s: Session): PlayerInfo {
+    const r = this.#store.get(this.#key(s));
+    return { id: s.id, name: s.name, rating: Math.round(r.rating), rd: Math.round(r.rd) };
+  }
+
+  #error(client: Client, code: ServerErrorCode, message: string) {
+    this.telemetry.error(code);
+    client.send({ t: 'error', code, message });
+  }
+}
+
+export type { Session };

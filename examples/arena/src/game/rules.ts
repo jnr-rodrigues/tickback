@@ -12,15 +12,41 @@ import {
   segmentAabb,
   segmentCircle,
 } from '@tickback/sim';
-import type { ArenaConfig } from './config.js';
-import { aimOf, BUTTON, pressed } from './input.js';
+import { abilityKinds, inField } from './abilities.js';
+import type { AbilityConfig, ArenaConfig, CharacterConfig, WeaponConfig } from './config.js';
+import { abilitiesOf, aimOf, BUTTON, characterOf, pressed, weaponOf } from './input.js';
+
+/** A timed effect on a player. `a` and `b` are kind-specific integers. */
+export interface StatusState {
+  kind: number;
+  ttl: number;
+  a: number;
+  b: number;
+}
+
+/** A timed area on the map (smoke, slow field...). */
+export interface FieldState {
+  kind: number;
+  owner: number;
+  x: number;
+  y: number;
+  radius: number;
+  ttl: number;
+  /** Speed multiplier for others inside (Q16.16; 1.0 = no effect). */
+  factor: number;
+}
 
 export interface PlayerState {
   x: number;
   y: number;
   aim: Angle;
   hp: number;
-  ammo: number;
+  /** Current weapon slot. */
+  weapon: number;
+  /** Rounds left in each weapon's magazine (each weapon keeps its own). */
+  ammo: number[];
+  /** Frames until the current weapon is drawn and can fire. */
+  equip: number;
   /** Frames left until the magazine is full again (0 = not reloading). */
   reload: number;
   /** Frames until the weapon can fire again. */
@@ -28,6 +54,15 @@ export interface PlayerState {
   /** Frames until respawn (0 = alive). */
   respawn: number;
   score: number;
+  /** Index in `config.characters`. */
+  character: number;
+  /** Charges left per ability. */
+  charges: number[];
+  /** Ticks until the next charge per ability (0 = full or idle). */
+  recharge: number[];
+  /** Ability buttons held last tick, to fire abilities on press only. */
+  held: number;
+  statuses: StatusState[];
 }
 
 export interface BulletState {
@@ -37,6 +72,9 @@ export interface BulletState {
   vy: number;
   owner: number;
   ttl: number;
+  damage: number;
+  /** Weapon slot that fired it (the renderer styles tracers by weapon). */
+  weapon: number;
 }
 
 export interface ArenaState {
@@ -44,6 +82,9 @@ export interface ArenaState {
   rng: number;
   players: PlayerState[];
   bullets: BulletState[];
+  fields: FieldState[];
+  /** Index of the player who won (-1 while the match goes on). The match freezes once set. */
+  winner: number;
 }
 
 /** 1/√2 in Q16.16, for diagonal movement. */
@@ -53,48 +94,112 @@ export function createArenaState(config: ArenaConfig, players: number, seed = 1)
   return {
     frame: 0,
     rng: seed | 0,
-    players: Array.from({ length: players }, (_, i) => spawnPlayer(config, i, 0)),
+    players: Array.from({ length: players }, (_, i) => spawnPlayer(config, i, 0, 0)),
     bullets: [],
+    fields: [],
+    winner: -1,
   };
 }
 
-function spawnPlayer(config: ArenaConfig, index: number, score: number): PlayerState {
+const characterOfPlayer = (config: ArenaConfig, p: PlayerState) =>
+  config.characters[p.character] as CharacterConfig;
+
+function spawnPlayer(
+  config: ArenaConfig,
+  index: number,
+  score: number,
+  character: number,
+): PlayerState {
   const [x, y] = config.spawns[index % config.spawns.length] as readonly [number, number];
+  const c = config.characters[character] as CharacterConfig;
   return {
     x,
     y,
     aim: 0,
-    hp: config.maxHp,
-    ammo: config.weapon.magazine,
+    hp: c.maxHp,
+    weapon: 0,
+    ammo: config.weapons.map((w) => w.magazine),
+    equip: 0,
     reload: 0,
     cooldown: 0,
     respawn: 0,
     score,
+    character,
+    charges: c.abilities.map((a) => a.charges),
+    recharge: c.abilities.map(() => 0),
+    held: 0,
+    statuses: [],
   };
 }
 
 export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly number[]): void {
-  const w = config.weapon;
+  if (s.winner >= 0) {
+    s.frame++;
+    return;
+  }
   for (let i = 0; i < s.players.length; i++) {
     const p = s.players[i] as PlayerState;
     const bits = inputs[i] ?? 0;
 
+    // Character choice: during warm-up (respawn in place) or while dead (next spawn).
+    const pick = characterOf(bits);
+    const canPick = s.frame < config.warmupTicks || p.respawn > 0;
+    if (canPick && pick >= 0 && pick < config.characters.length && pick !== p.character) {
+      if (p.respawn > 0) p.character = pick;
+      else s.players[i] = spawnPlayer(config, i, p.score, pick);
+      continue;
+    }
+
     if (p.respawn > 0) {
       p.respawn--;
-      if (p.respawn === 0) s.players[i] = spawnPlayer(config, i, p.score);
+      if (p.respawn === 0) s.players[i] = spawnPlayer(config, i, p.score, p.character);
       continue;
     }
 
     p.aim = aimOf(bits);
-
-    // Movement, then collision against walls and arena bounds.
+    const character = characterOfPlayer(config, p);
     const dx = (pressed(bits, BUTTON.right) ? 1 : 0) - (pressed(bits, BUTTON.left) ? 1 : 0);
     const dy = (pressed(bits, BUTTON.down) ? 1 : 0) - (pressed(bits, BUTTON.up) ? 1 : 0);
-    if (dx !== 0 || dy !== 0) {
-      let speed = dx !== 0 && dy !== 0 ? fxMul(config.playerSpeed, DIAGONAL) : config.playerSpeed;
-      speed = fxMul(speed, terrainSpeed(config, p.x, p.y));
-      let x = (p.x + dx * speed) | 0;
-      let y = (p.y + dy * speed) | 0;
+
+    // Abilities: recharge, then fire on press (not while held).
+    const buttons = abilitiesOf(bits);
+    character.abilities.forEach((ability, k) => {
+      stepCharges(p, k, ability);
+      const pressedNow = (buttons & (1 << k)) !== 0 && (p.held & (1 << k)) === 0;
+      if (!pressedNow || (p.charges[k] as number) === 0) return;
+      const ok = abilityKinds.at(ability.kind).activate({
+        config,
+        state: s,
+        player: p,
+        index: i,
+        ability,
+        kind: ability.kind,
+        move: [dx, dy],
+      });
+      if (!ok) return;
+      p.charges[k] = (p.charges[k] as number) - 1;
+      if (p.recharge[k] === 0) p.recharge[k] = ability.cooldownTicks;
+    });
+    p.held = buttons;
+
+    // Movement (or a status that takes it over), then collision against walls and bounds.
+    let forced: readonly [number, number] | null = null;
+    for (const st of p.statuses) forced ??= abilityKinds.at(st.kind).move?.(st) ?? null;
+    if (forced || dx !== 0 || dy !== 0) {
+      let mx: number;
+      let my: number;
+      if (forced) {
+        [mx, my] = forced;
+      } else {
+        let speed = dx !== 0 && dy !== 0 ? fxMul(config.playerSpeed, DIAGONAL) : config.playerSpeed;
+        speed = fxMul(speed, character.speed);
+        speed = fxMul(speed, terrainSpeed(config, p.x, p.y));
+        speed = fxMul(speed, fieldSpeed(s, i, p.x, p.y));
+        mx = dx * speed;
+        my = dy * speed;
+      }
+      let x = (p.x + mx) | 0;
+      let y = (p.y + my) | 0;
       for (const wall of config.walls) {
         const out = resolveCircleAabb(x, y, config.playerRadius, wall);
         if (out) {
@@ -107,35 +212,59 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
       p.y = clamped.y;
     }
 
+    // Weapon switch: cancels a reload; the new weapon needs its equip time.
+    const wanted = weaponOf(bits);
+    if (wanted >= 0 && wanted < config.weapons.length && wanted !== p.weapon) {
+      p.weapon = wanted;
+      p.reload = 0;
+      p.equip = (config.weapons[wanted] as WeaponConfig).equipTicks;
+    }
+    const w = config.weapons[p.weapon] as WeaponConfig;
+    let ammo = p.ammo[p.weapon] as number;
+
     // Weapon timers.
+    if (p.equip > 0) p.equip--;
     if (p.cooldown > 0) p.cooldown--;
     if (p.reload > 0) {
       p.reload--;
-      if (p.reload === 0) p.ammo = w.magazine;
+      if (p.reload === 0) ammo = w.magazine;
     }
-    if (pressed(bits, BUTTON.reload) && p.reload === 0 && p.ammo < w.magazine) {
+    if (pressed(bits, BUTTON.reload) && p.reload === 0 && ammo < w.magazine) {
       p.reload = w.reloadTicks;
     }
-    if (pressed(bits, BUTTON.fire) && p.cooldown === 0 && p.reload === 0) {
-      if (p.ammo > 0) {
-        const [cx, cy] = fxDirection(p.aim + rngSpread(s, w.spread));
+    if (pressed(bits, BUTTON.fire) && p.cooldown === 0 && p.reload === 0 && p.equip === 0) {
+      if (ammo > 0) {
         const muzzle = (config.playerRadius + config.bulletRadius + 65536) | 0;
-        s.bullets.push({
-          x: (p.x + fxMul(cx, muzzle)) | 0,
-          y: (p.y + fxMul(cy, muzzle)) | 0,
-          vx: fxMul(cx, config.bulletSpeed),
-          vy: fxMul(cy, config.bulletSpeed),
-          owner: i,
-          ttl: config.bulletTtl,
-        });
-        p.ammo--;
+        for (let k = 0; k < w.pellets; k++) {
+          const [cx, cy] = fxDirection(p.aim + rngSpread(s, w.spread));
+          s.bullets.push({
+            x: (p.x + fxMul(cx, muzzle)) | 0,
+            y: (p.y + fxMul(cy, muzzle)) | 0,
+            vx: fxMul(cx, w.bulletSpeed),
+            vy: fxMul(cy, w.bulletSpeed),
+            owner: i,
+            ttl: w.rangeTicks,
+            damage: w.damage,
+            weapon: p.weapon,
+          });
+        }
+        ammo--;
         p.cooldown = w.fireIntervalTicks;
-        if (p.ammo === 0) p.reload = w.reloadTicks;
+        if (ammo === 0) p.reload = w.reloadTicks;
       } else {
         p.reload = w.reloadTicks;
       }
     }
+    p.ammo[p.weapon] = ammo;
+
+    // Statuses run out.
+    for (const st of p.statuses) st.ttl--;
+    p.statuses = p.statuses.filter((st) => st.ttl > 0);
   }
+
+  // Fields run out.
+  for (const f of s.fields) f.ttl--;
+  s.fields = s.fields.filter((f) => f.ttl > 0);
 
   // Bullets: sweep the whole step against walls and players, so fast
   // bullets never tunnel through thin targets. Array order keeps this deterministic.
@@ -160,11 +289,20 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
     }
     if (target >= 0 && (wallT < 0 || targetT <= wallT)) {
       const victim = s.players[target] as PlayerState;
-      victim.hp -= w.damage;
+      let damage = b.damage;
+      for (const st of victim.statuses) {
+        const absorb = abilityKinds.at(st.kind).absorb;
+        if (absorb && damage > 0) damage = absorb(st, damage);
+      }
+      victim.statuses = victim.statuses.filter((st) => st.ttl > 0);
+      victim.hp -= damage;
       if (victim.hp <= 0) {
         victim.hp = 0;
         victim.respawn = config.respawnTicks;
-        (s.players[b.owner] as PlayerState).score++;
+        const shooter = s.players[b.owner] as PlayerState;
+        shooter.score++;
+        if (config.scoreToWin > 0 && shooter.score >= config.scoreToWin && s.winner < 0)
+          s.winner = b.owner;
       }
       continue;
     }
@@ -177,6 +315,25 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
   }
   s.bullets = alive;
   s.frame++;
+}
+
+function stepCharges(p: PlayerState, k: number, ability: AbilityConfig): void {
+  if ((p.recharge[k] as number) === 0) return;
+  p.recharge[k] = (p.recharge[k] as number) - 1;
+  if (p.recharge[k] !== 0) return;
+  p.charges[k] = (p.charges[k] as number) + 1;
+  if ((p.charges[k] as number) < ability.charges) p.recharge[k] = ability.cooldownTicks;
+}
+
+/** Speed multiplier from other players' fields covering (x, y). */
+function fieldSpeed(s: ArenaState, me: number, x: number, y: number): number {
+  let speed = 1 << FX_SHIFT;
+  for (const f of s.fields) {
+    if (f.owner === me || !inField(f, x, y)) continue;
+    const factor = abilityKinds.at(f.kind).speedFactor?.(f);
+    if (factor !== undefined) speed = fxMul(speed, factor);
+  }
+  return speed;
 }
 
 /** Speed multiplier of the terrain under (x, y): zones multiply, so overlaps stack. */
@@ -194,42 +351,37 @@ export function cloneArena(s: ArenaState): ArenaState {
   return {
     frame: s.frame,
     rng: s.rng,
-    players: s.players.map((p) => ({ ...p })),
+    players: s.players.map((p) => ({
+      ...p,
+      ammo: [...p.ammo],
+      charges: [...p.charges],
+      recharge: [...p.recharge],
+      statuses: p.statuses.map((st) => ({ ...st })),
+    })),
     bullets: s.bullets.map((b) => ({ ...b })),
+    fields: s.fields.map((f) => ({ ...f })),
+    winner: s.winner,
   };
 }
 
-const PLAYER_FIELDS = 9;
-const BULLET_FIELDS = 6;
-
+/** Every list is written with its length first, so different shapes never hash alike. */
 export function hashArena(s: ArenaState): number {
-  const words = new Int32Array(
-    3 + s.players.length * PLAYER_FIELDS + s.bullets.length * BULLET_FIELDS,
-  );
-  let k = 0;
-  words[k++] = s.frame;
-  words[k++] = s.rng;
-  words[k++] = s.bullets.length;
+  const w: number[] = [s.frame, s.rng, s.winner, s.players.length];
+  const list = (xs: readonly number[]) => w.push(xs.length, ...xs);
   for (const p of s.players) {
-    words[k++] = p.x;
-    words[k++] = p.y;
-    words[k++] = p.aim;
-    words[k++] = p.hp;
-    words[k++] = p.ammo;
-    words[k++] = p.reload;
-    words[k++] = p.cooldown;
-    words[k++] = p.respawn;
-    words[k++] = p.score;
+    w.push(p.x, p.y, p.aim, p.hp, p.weapon, p.equip, p.reload, p.cooldown, p.respawn, p.score);
+    w.push(p.character, p.held);
+    list(p.ammo);
+    list(p.charges);
+    list(p.recharge);
+    w.push(p.statuses.length);
+    for (const st of p.statuses) w.push(st.kind, st.ttl, st.a, st.b);
   }
-  for (const b of s.bullets) {
-    words[k++] = b.x;
-    words[k++] = b.y;
-    words[k++] = b.vx;
-    words[k++] = b.vy;
-    words[k++] = b.owner;
-    words[k++] = b.ttl;
-  }
-  return fnv1aWords(words);
+  w.push(s.bullets.length);
+  for (const b of s.bullets) w.push(b.x, b.y, b.vx, b.vy, b.owner, b.ttl, b.damage, b.weapon);
+  w.push(s.fields.length);
+  for (const f of s.fields) w.push(f.kind, f.owner, f.x, f.y, f.radius, f.ttl, f.factor);
+  return fnv1aWords(Int32Array.from(w));
 }
 
 /** The arena as a rollback game. */

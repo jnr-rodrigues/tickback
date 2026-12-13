@@ -1,6 +1,6 @@
 {
   "name": "@tickback/content",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "Schemas, loader and validation for tickback game content (weapons, maps, characters).",
   "license": "MIT",
   "type": "module",

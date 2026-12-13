@@ -12,7 +12,7 @@
       - any-glob-to-any-file: packages/protocol/**
 "area: matchmaker":
   - changed-files:
-      - any-glob-to-any-file: apps/matchmaker/**
+      - any-glob-to-any-file: [apps/matchmaker/**, packages/matchmaking/**]
 "area: arena":
   - changed-files:
       - any-glob-to-any-file: examples/arena/**

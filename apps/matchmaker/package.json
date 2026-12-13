@@ -13,9 +13,15 @@
   "scripts": {
     "build": "tsc -b",
     "start": "node dist/main.js",
-    "dev": "tsx watch src/main.ts"
+    "dev": "tsx watch src/main.ts",
+    "load": "node --expose-gc --import tsx load/load.ts"
   },
   "dependencies": {
-    "@tickback/protocol": "workspace:*"
+    "@tickback/matchmaking": "workspace:*",
+    "@tickback/protocol": "workspace:*",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
   }
 }

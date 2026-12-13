@@ -1,7 +1,15 @@
 {
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@tickback/sim", "@tickback/netcode", "@tickback/protocol", "@tickback/content"]],
+  "fixed": [
+    [
+      "@tickback/sim",
+      "@tickback/netcode",
+      "@tickback/protocol",
+      "@tickback/content",
+      "@tickback/matchmaking"
+    ]
+  ],
   "linked": [],
   "access": "public",
   "baseBranch": "develop",

@@ -20,17 +20,33 @@
       #controls input[type=range] { width: 110px; accent-color: var(--p1); }
       select, button { background: #2c2636; color: var(--ink); border: 1px solid #3d3449; border-radius: 6px; padding: 4px 8px; font: inherit; }
       button { cursor: pointer; }
+      button:disabled { cursor: progress; opacity: 0.6; }
       #stage { min-height: 0; }
+      button.primary { background: var(--p1); color: #0d1a1c; border-color: var(--p1); font-weight: 600; }
+      #replay { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-block: 1px solid #2c2636; }
+      #replay[hidden], #desync-report[hidden] { display: none; }
+      #replay a { color: var(--p1); }
+      #replay-status[data-kind=error] { color: #ff8a80; }
+      #desync-report { position: fixed; right: 16px; bottom: 16px; background: #ff6b6b; color: #1b0d0d; border-color: #ff6b6b; font-weight: 600; z-index: 2; }
+      #online { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-block: 1px solid #2c2636; }
+      #online[hidden], #controls[hidden], #invite-box[hidden] { display: none; }
+      #online a { color: var(--p1); }
+      #online-status[data-kind=error] { color: #ff8a80; }
+      #online-status[data-kind=ok] { color: #7ee2b8; }
+      #invite { width: min(46ch, 60vw); background: #120f17; color: var(--ink); border: 1px solid #3d3449; border-radius: 6px; padding: 4px 8px; font: 13px ui-monospace, monospace; }
+      #invite-box { display: inline-flex; gap: 8px; }
     </style>
   </head>
   <body>
     <header>
       <strong>tickback</strong>
-      <span>arena example: two peers, one page, a simulated network in between</span>
-      <span class="help"><kbd>WASD</kbd> move · <kbd>mouse</kbd> aim · <kbd>click</kbd>/<kbd>Space</kbd> fire · <kbd>R</kbd> reload · sand slows you down</span>
+      <span>rollback netcode demo: a top-down 1v1 arena</span>
+      <span class="help"><kbd>WASD</kbd> move · <kbd>mouse</kbd> aim · <kbd>click</kbd>/<kbd>Space</kbd> fire · <kbd>R</kbd> reload · <kbd>1</kbd>–<kbd>4</kbd> weapons · <kbd>Q</kbd> <kbd>E</kbd> abilities · sand and water slow you down</span>
       <a href="https://github.com/jnr-rodrigues/tickback">GitHub</a>
     </header>
-    <section id="controls" aria-label="Network and session settings">
+    <section id="controls" aria-label="Local demo settings">
+      <label>Map <select id="map"></select></label>
+      <label>Character <select id="character" class="character"></select></label>
       <label>Opponent
         <select id="opponent">
           <option value="bot">Bot</option>
@@ -46,9 +62,38 @@
           <option value="2" selected>2 frames</option><option value="3">3 frames</option><option value="4">4 frames</option>
         </select>
       </label>
+      <label>Effects <select class="quality"><option value="full">Full</option><option value="low">Low</option><option value="off">Off</option></select></label>
       <label><input id="debug" type="checkbox" checked /> Debug overlay</label>
       <button id="restart" type="button">Restart match</button>
+      <button id="download-replay" type="button" disabled>Download replay</button>
+      <button id="watch-replay" type="button" disabled>Watch replay…</button>
+      <input id="replay-file" type="file" accept=".json,application/json" hidden />
+      <button id="play-online" type="button" disabled class="primary">Play online ▸</button>
+      <button id="find-match" type="button" disabled hidden class="primary">Find match ▸</button>
     </section>
+    <section id="online" aria-label="Online match" hidden>
+      <span id="online-status" role="status" aria-live="polite"></span>
+      <label>Character <select id="online-character" class="character"></select></label>
+      <label>Effects <select class="quality"><option value="full">Full</option><option value="low">Low</option><option value="off">Off</option></select></label>
+      <span id="invite-box" hidden>
+        <input id="invite" readonly aria-label="Invite link" />
+        <button id="copy-invite" type="button" class="primary">Copy link</button>
+      </span>
+      <button id="cancel-search" type="button" hidden>Cancel</button>
+      <button id="online-download-replay" type="button">Download replay</button>
+      <a href="./">Back to the local demo</a>
+    </section>
+    <section id="replay" aria-label="Replay" hidden>
+      <span id="replay-status" aria-live="polite"></span>
+      <button id="replay-pause" type="button">Pause</button>
+      <label>Speed
+        <select id="replay-speed">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+        </select>
+      </label>
+      <a href="./">Back to the local demo</a>
+    </section>
+    <button id="desync-report" type="button" hidden>Download desync report</button>
     <main id="stage"></main>
     <script type="module" src="/src/main.ts"></script>
   </body>

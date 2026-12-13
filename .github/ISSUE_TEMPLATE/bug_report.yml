@@ -31,5 +31,7 @@ body:
   - type: textarea
     id: desync
     attributes:
-      label: Desync details (if any)
-      description: Frame number, checksums, or a replay file if you have one.
+      label: Desync report or replay (if any)
+      description: >-
+        If the demo shows "DESYNC", click "Download desync report" and drag the file here.
+        For any other gameplay bug, "Download replay" right after it happens lets us replay the exact match.
