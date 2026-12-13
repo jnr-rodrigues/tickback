@@ -20,6 +20,7 @@
       #controls input[type=range] { width: 110px; accent-color: var(--p1); }
       select, button { background: #2c2636; color: var(--ink); border: 1px solid #3d3449; border-radius: 6px; padding: 4px 8px; font: inherit; }
       button { cursor: pointer; }
+      button:disabled { cursor: progress; opacity: 0.6; }
       #stage { min-height: 0; }
       button.primary { background: var(--p1); color: #0d1a1c; border-color: var(--p1); font-weight: 600; }
       #replay { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-block: 1px solid #2c2636; }
@@ -61,10 +62,10 @@
       </label>
       <label><input id="debug" type="checkbox" checked /> Debug overlay</label>
       <button id="restart" type="button">Restart match</button>
-      <button id="download-replay" type="button">Download replay</button>
-      <button id="watch-replay" type="button">Watch replay…</button>
+      <button id="download-replay" type="button" disabled>Download replay</button>
+      <button id="watch-replay" type="button" disabled>Watch replay…</button>
       <input id="replay-file" type="file" accept=".json,application/json" hidden />
-      <button id="play-online" type="button" class="primary">Play online ▸</button>
+      <button id="play-online" type="button" disabled class="primary">Play online ▸</button>
     </section>
     <section id="online" aria-label="Online match" hidden>
       <span id="online-status" role="status" aria-live="polite"></span>

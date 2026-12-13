@@ -53,3 +53,8 @@ test('the playable page starts without errors', async ({ page }) => {
   await page.waitForTimeout(1000); // ~60 rollback frames on both peers
   expect(pageErrors).toEqual([]);
 });
+
+test('buttons are only enabled once the page can handle them', async ({ page }) => {
+  await expect(page.getByRole('button', { name: /play online/i })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Watch replay…' })).toBeEnabled();
+});
