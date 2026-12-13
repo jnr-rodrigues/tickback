@@ -62,6 +62,8 @@ jobs:
       - run: pnpm build
         env:
           VITE_BASE: ${{ needs.target.outputs.base }}
+          # Per-environment variable (Settings → Environments). Empty = no Find match button.
+          VITE_MATCHMAKER_URL: ${{ vars.MATCHMAKER_URL }}
       - id: publish
         continue-on-error: true # a push racing another environment's deploy is retried below
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
@@ -124,3 +126,53 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=matchmaker
           cache-to: type=gha,scope=matchmaker,mode=max
+
+  host:
+    name: matchmaker → server
+    needs: [target, server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ needs.target.outputs.environment }}
+    # One deploy per environment at a time; a newer one replaces a queued older one.
+    concurrency:
+      group: host-${{ needs.target.outputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+      SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+      SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'tickback/deploy' }}
+      MATCHMAKER_URL: ${{ vars.MATCHMAKER_URL }}
+    steps:
+      - id: check
+        name: Is a server configured for this environment?
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_KEY" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::notice title=Matchmaker not deployed::No server configured for ${{ needs.target.outputs.environment }} (DEPLOY_SSH_* secrets). The image is on GHCR; see docs/guides/self-hosting.md."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Pull and restart the exact image this commit built
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tag="sha-${GITHUB_SHA::7}"
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH' && MATCHMAKER_TAG=$tag docker compose pull matchmaker && MATCHMAKER_TAG=$tag docker compose up -d matchmaker"
+      - name: Smoke check
+        if: steps.check.outputs.configured == 'true' && env.MATCHMAKER_URL != ''
+        run: |
+          health="$(printf '%s' "$MATCHMAKER_URL" | sed -e 's#^wss://#https://#' -e 's#^ws://#http://#' -e 's#/ws$#/health#')"
+          for i in $(seq 1 20); do
+            if curl -fsS "$health" | grep -q "\"version\":\"$GITHUB_SHA\""; then echo "live: $GITHUB_SHA"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::$health is not serving $GITHUB_SHA"
+          exit 1
