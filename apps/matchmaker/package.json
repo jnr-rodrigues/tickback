@@ -13,7 +13,8 @@
   "scripts": {
     "build": "tsc -b",
     "start": "node dist/main.js",
-    "dev": "tsx watch src/main.ts"
+    "dev": "tsx watch src/main.ts",
+    "load": "node --expose-gc --import tsx load/load.ts"
   },
   "dependencies": {
     "@tickback/matchmaking": "workspace:*",
