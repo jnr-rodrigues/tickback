@@ -1,0 +1,92 @@
+<div align="center">
+
+# tickback
+
+**Rollback netcode for browser multiplayer games, in TypeScript.**
+
+[![CI](https://github.com/jnr-rodrigues/tickback/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/jnr-rodrigues/tickback/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/jnr-rodrigues/tickback/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/jnr-rodrigues/tickback/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jnr-rodrigues/tickback/badge)](https://scorecard.dev/viewer/?uri=github.com/jnr-rodrigues/tickback)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Status](https://img.shields.io/badge/status-in%20development-orange)
+
+[Live demo](https://jnr-rodrigues.github.io/tickback/) · [Roadmap](https://github.com/users/jnr-rodrigues/projects/1) · [Design](docs/design/2026-12-13-design.md) · [Leia em português](README.pt-BR.md)
+
+</div>
+
+> **Status: in development.** The foundation (v0.0) is in place; the simulation and rollback core land in v0.1. Follow the [roadmap](https://github.com/jnr-rodrigues/tickback/issues?q=label%3Aepic).
+
+## What is this?
+
+Online games feel bad when every action waits for the network. **Rollback netcode** (the technique behind GGPO) fixes that: each player's game runs immediately on a _prediction_ of what the other player is doing. When the real input arrives and the prediction was wrong, the game rewinds a few frames, replays them with the correct input, and catches up, all within a single frame.
+
+That only works if the simulation is **perfectly deterministic**: the same inputs must produce bit-identical state in Chrome, Firefox and Safari. tickback is a kit built around that constraint:
+
+- a **game-agnostic rollback core** with prediction, snapshots, sync testing and desync detection;
+- a **deterministic, extensible simulation core** (fixed-point math, seeded RNG kept in state, cheap state hashing) where games register their own weapons, abilities, effects and terrain;
+- a **data-driven content system** that separates gameplay (simulated) from looks (rendered only);
+- a **matchmaker** with Glicko-2 ratings, parties, WebRTC signaling and server-side replay verification;
+- an **example game**: a top-down 1v1 arena, played peer-to-peer in the browser.
+
+## Packages
+
+| Package                                   | What it does                                                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`@tickback/netcode`](packages/netcode)   | Rollback sessions, input buffers, prediction, sync test, pluggable transports       |
+| [`@tickback/sim`](packages/sim)           | Deterministic simulation core: fixed-point math, RNG, hashing, extension registries |
+| [`@tickback/content`](packages/content)   | Schemas and validation for weapons, maps (visual + gameplay layers), characters     |
+| [`@tickback/protocol`](packages/protocol) | Typed, versioned peer and server messages; replay format                            |
+| [`apps/matchmaker`](apps/matchmaker)      | Queues, ratings, signaling, replay verification (Node)                              |
+| [`examples/arena`](examples/arena)        | The example game (PixiJS)                                                           |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Browser A
+    A1[arena example] --> A2[netcode] --> A3[sim]
+  end
+  subgraph Browser B
+    B1[arena example] --> B2[netcode] --> B3[sim]
+  end
+  A2 <-- "inputs + checksums (WebRTC, P2P)" --> B2
+  A2 -. "queue / signaling / replay" .-> M[(matchmaker)]
+  B2 -. .-> M
+```
+
+## Quick start
+
+```sh
+corepack enable  # or: npm i -g pnpm
+pnpm install
+pnpm build
+pnpm --filter @tickback/example-arena dev
+```
+
+| Command                            | What it runs                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm lint`                        | Biome (lint + format check)                                             |
+| `pnpm typecheck`                   | TypeScript project references                                           |
+| `pnpm test` / `pnpm test:coverage` | Unit and property-based tests (Vitest + fast-check)                     |
+| `pnpm test:e2e`                    | Cross-browser determinism check (Playwright: Chromium, Firefox, WebKit) |
+| `pnpm bench`                       | Benchmarks                                                              |
+| `pnpm size`                        | Bundle size budgets                                                     |
+| `pnpm content:validate`            | Validates every content file against its schema                         |
+
+## Environments
+
+Work flows `feature branch → develop → homolog → master`, always through pull requests.
+
+| Branch    | Example game                                                    | Matchmaker image                                   |
+| --------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| `develop` | [/tickback/dev/](https://jnr-rodrigues.github.io/tickback/dev/) | `ghcr.io/jnr-rodrigues/tickback-matchmaker:dev`    |
+| `homolog` | [/tickback/hml/](https://jnr-rodrigues.github.io/tickback/hml/) | `ghcr.io/jnr-rodrigues/tickback-matchmaker:hml`    |
+| `master`  | [/tickback/](https://jnr-rodrigues.github.io/tickback/)         | `ghcr.io/jnr-rodrigues/tickback-matchmaker:latest` |
+
+## Contributing
+
+Contributions are welcome, from new maps and weapons to netcode internals. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and look for [`good first issue`](https://github.com/jnr-rodrigues/tickback/labels/good%20first%20issue).
+
+## License
+
+[MIT](LICENSE)

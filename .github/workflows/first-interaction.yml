@@ -1,0 +1,28 @@
+name: Welcome
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
+            Thanks for opening your first issue in tickback! 🎮
+            It will be triaged soon. If it is about a desync, a frame number and the browsers involved help a lot.
+          pr_message: |
+            Thanks for your first pull request to tickback! 🎉
+            CI checks determinism across Chromium, Firefox and WebKit, so give it a few minutes.
+            See [CONTRIBUTING.md](https://github.com/jnr-rodrigues/tickback/blob/develop/CONTRIBUTING.md) if any check fails.

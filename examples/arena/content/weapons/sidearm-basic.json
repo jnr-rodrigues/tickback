@@ -1,0 +1,9 @@
+{
+  "id": "sidearm-basic",
+  "name": "Basic sidearm",
+  "damage": 20,
+  "fireIntervalTicks": 12,
+  "magazine": 12,
+  "reloadTicks": 90,
+  "spread": 2
+}

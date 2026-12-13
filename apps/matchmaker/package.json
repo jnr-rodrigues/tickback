@@ -1,0 +1,21 @@
+{
+  "name": "@tickback/matchmaker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Matchmaking, rating and WebRTC signaling server for tickback games.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/main.js",
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts"
+  },
+  "dependencies": {
+    "@tickback/protocol": "workspace:*"
+  }
+}

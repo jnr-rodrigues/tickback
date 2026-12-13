@@ -1,0 +1,24 @@
+"area: netcode":
+  - changed-files:
+      - any-glob-to-any-file: packages/netcode/**
+"area: sim":
+  - changed-files:
+      - any-glob-to-any-file: packages/sim/**
+"area: content":
+  - changed-files:
+      - any-glob-to-any-file: [packages/content/**, examples/*/content/**]
+"area: protocol":
+  - changed-files:
+      - any-glob-to-any-file: packages/protocol/**
+"area: matchmaker":
+  - changed-files:
+      - any-glob-to-any-file: apps/matchmaker/**
+"area: arena":
+  - changed-files:
+      - any-glob-to-any-file: examples/arena/**
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [.github/**, scripts/**]
+"type: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "**/*.md"]
