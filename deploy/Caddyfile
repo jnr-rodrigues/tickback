@@ -1,0 +1,9 @@
+{$MATCHMAKER_DOMAIN} {
+	encode zstd gzip
+	# WebSocket upgrades on /ws are proxied as-is.
+	reverse_proxy matchmaker:8080
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

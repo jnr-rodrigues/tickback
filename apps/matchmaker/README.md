@@ -9,7 +9,7 @@ pnpm build
 MATCHMAKER_SECRET=change-me-please-0123 node apps/matchmaker/dist/main.js
 ```
 
-or with Docker: `docker run -p 8080:8080 -e MATCHMAKER_SECRET=... ghcr.io/jnr-rodrigues/tickback-matchmaker`.
+or with Docker: `docker run -p 8080:8080 -e MATCHMAKER_SECRET=... ghcr.io/jnr-rodrigues/tickback-matchmaker`. To run it for real, with HTTPS and a TURN relay, follow [self-hosting](../../docs/guides/self-hosting.md).
 
 | Variable            | Default | Meaning                                                                                      |
 | ------------------- | ------- | -------------------------------------------------------------------------------------------- |
