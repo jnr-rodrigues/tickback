@@ -145,10 +145,22 @@ async function main(): Promise<void> {
   const startLocal = () => {
     leaveMatchmaker();
     local?.close();
-    local = new LocalMatch(readConditions(), Number(ui.delay.value), mapIndex());
+    const team = ui.opponent.value === '3v3' ? 3 : ui.opponent.value === '2v2' ? 2 : 1;
+    local = new LocalMatch(readConditions(), Number(ui.delay.value), mapIndex(), team * 2);
+    const other = Math.ceil(local.players / 2) + 1;
     setViews([
-      new ArenaView('Your screen · player 1', COLORS[0] as number, local.config),
-      new ArenaView("Opponent's screen · player 2", COLORS[1] as number, local.config),
+      new ArenaView(
+        local.players > 2 ? 'Your screen · team A' : 'Your screen · player 1',
+        COLORS[0] as number,
+        local.config,
+      ),
+      new ArenaView(
+        local.players > 2
+          ? `An opponent's screen · team B, player ${other}`
+          : "Opponent's screen · player 2",
+        COLORS[1] as number,
+        local.config,
+      ),
     ]);
   };
 
@@ -352,6 +364,7 @@ async function main(): Promise<void> {
   for (const el of [ui.latency, ui.jitter, ui.loss]) el.addEventListener('input', outputs);
   ui.delay.addEventListener('change', startLocal);
   ui.map.addEventListener('change', startLocal);
+  ui.opponent.addEventListener('change', startLocal);
   document.getElementById('character')?.addEventListener('change', startLocal);
   ui.restart.addEventListener('click', startLocal);
   ui.playOnline.addEventListener('click', () => void startOnline(null));
@@ -424,7 +437,7 @@ async function main(): Promise<void> {
     }
     if (local) {
       views.forEach((v, i) => {
-        const peer = local?.peers[i];
+        const peer = local?.shown[i];
         v.draw(peer ? peerFrame(peer) : null, ui.debug.checked);
       });
     } else if (viewer) {
