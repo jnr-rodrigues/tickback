@@ -67,6 +67,7 @@ export {
   defineComponent,
   type Entity,
   indexOf,
+  type Layout,
   World,
   type WorldOptions,
 } from './world.js';

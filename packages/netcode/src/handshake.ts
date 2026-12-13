@@ -8,21 +8,29 @@ import {
 import { fnv1aWords } from '@tickback/sim';
 import type { Transport } from './transport.js';
 
+/** What every player of a match must agree on before the first frame. */
 export interface MatchSettings {
+  /** Number of players. */
   readonly players: number;
+  /** Seed of the game's random number generator. */
   readonly seed: number;
+  /** Frames of input delay every player uses. */
   readonly inputDelay: number;
   /** Game-defined options the host picked (map, mode...), as small integers. */
   readonly options?: readonly number[];
 }
 
+/** Outcome of a successful handshake. */
 export interface HandshakeResult {
+  /** The slot this side plays. */
   readonly localPlayer: number;
+  /** The settings both sides agreed on. */
   readonly settings: MatchSettings;
   /** Stops answering late handshake messages (the host keeps answering until then). */
   dispose(): void;
 }
 
+/** Why a handshake failed: a reason sent by the other side, or `timeout`. */
 export type HandshakeFailure = RefuseReason | 'timeout';
 
 const MESSAGES: Record<HandshakeFailure, string> = {
@@ -36,7 +44,9 @@ const MESSAGES: Record<HandshakeFailure, string> = {
   timeout: 'Could not reach the other player.',
 };
 
+/** A failed handshake, with a message ready to show to the player. */
 export class HandshakeError extends Error {
+  /** Why it failed. */
   readonly reason: HandshakeFailure;
   /** True when the other side refused; false when this side detected the problem. */
   readonly remote: boolean;
@@ -48,9 +58,11 @@ export class HandshakeError extends Error {
   }
 }
 
-interface CommonOptions {
+/** Options shared by every handshake; also the options of {@link joinHandshake}. */
+export interface HandshakeOptions {
   /** Identifies the game content and rules; peers must match exactly. */
   readonly fingerprint: number;
+  /** Gives up with `timeout` after this long (default 15 s). */
   readonly timeoutMs?: number;
   /** How often hello is resent while waiting (the channel is lossy). */
   readonly retryMs?: number;
@@ -60,7 +72,9 @@ interface CommonOptions {
   readonly settingsDigest?: number;
 }
 
-export interface HostOptions extends CommonOptions {
+/** Options for {@link hostHandshake}. */
+export interface HostOptions extends HandshakeOptions {
+  /** The settings the host decides and sends to the guest. */
   readonly settings: MatchSettings;
   /** Slot given to the guest. Default 1. */
   readonly guestPlayer?: number;
@@ -71,7 +85,7 @@ export interface HostOptions extends CommonOptions {
 function run(
   transport: Transport,
   remotePeer: number,
-  options: CommonOptions,
+  options: HandshakeOptions,
   onMessage: (
     m: PeerMessage,
     send: (m: PeerMessage) => void,
@@ -120,7 +134,7 @@ function run(
 
 function check(
   m: { version: number; fingerprint: number; settings?: number },
-  options: CommonOptions,
+  options: HandshakeOptions,
 ): RefuseReason | null {
   if (m.version !== (options.version ?? PROTOCOL_VERSION)) return 'protocol-mismatch';
   if (m.fingerprint !== options.fingerprint >>> 0) return 'content-mismatch';
@@ -142,9 +156,11 @@ export function settingsDigest(settings: MatchSettings): number {
   );
 }
 
-export interface PeerOptions extends Omit<CommonOptions, 'settingsDigest'> {
+/** Options for {@link peerHandshake}. */
+export interface PeerOptions extends Omit<HandshakeOptions, 'settingsDigest'> {
   /** The settings every player was given, and this player's slot in them. */
   readonly settings: MatchSettings;
+  /** This player's slot, as the matchmaker assigned it. */
   readonly localPlayer: number;
 }
 
@@ -162,7 +178,7 @@ export function peerHandshake(
   options: PeerOptions,
 ): Promise<HandshakeResult> {
   const digest = settingsDigest(options.settings);
-  const common: CommonOptions = { ...options, settingsDigest: digest };
+  const common: HandshakeOptions = { ...options, settingsDigest: digest };
   return run(transport, remotePeer, common, (m, send, done) => {
     if (m.t === 'refuse') return done(new HandshakeError(m.reason, true));
     if (m.t !== 'hello') return;
@@ -214,7 +230,7 @@ export function hostHandshake(
 export function joinHandshake(
   transport: Transport,
   remotePeer: number,
-  options: CommonOptions,
+  options: HandshakeOptions,
 ): Promise<HandshakeResult> {
   return run(transport, remotePeer, options, (m, send, done) => {
     if (m.t === 'refuse') return done(new HandshakeError(m.reason, true));

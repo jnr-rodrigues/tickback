@@ -9,6 +9,7 @@ export type { RollbackGame } from './game.js';
 export {
   HandshakeError,
   type HandshakeFailure,
+  type HandshakeOptions,
   type HandshakeResult,
   type HostOptions,
   hostHandshake,

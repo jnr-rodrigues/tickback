@@ -5,13 +5,21 @@ import type { Transport } from './transport.js';
  * runtimes) can provide their own.
  */
 export interface DataChannelLike {
+  /** `'connecting'`, `'open'`, `'closing'` or `'closed'`. */
   readonly readyState: string;
+  /** Set to `'arraybuffer'` by {@link dataChannelTransport}. */
   binaryType: string;
+  /** Sends one message. */
   send(data: Uint8Array<ArrayBuffer>): void;
+  /** Closes the channel. */
   close(): void;
+  /** Listens to incoming messages. */
   addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
+  /** Listens to state changes. */
   addEventListener(type: 'open' | 'close' | 'error', listener: () => void): void;
+  /** Stops listening to messages. */
   removeEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
+  /** Stops listening to state changes. */
   removeEventListener(type: 'open' | 'close' | 'error', listener: () => void): void;
 }
 
@@ -21,6 +29,7 @@ export interface DataChannelLike {
  */
 export const ROLLBACK_CHANNEL_OPTIONS = { ordered: false, maxRetransmits: 0 } as const;
 
+/** A {@link Transport} over one data channel, which also reports when the channel closes. */
 export interface DataChannelTransport extends Transport {
   /** Called once when the channel closes or fails. Returns an unsubscribe function. */
   onClose(handler: () => void): () => void;

@@ -10,3 +10,4 @@ bench*.json
 .env.*
 !.env.example
 dist-verify/
+temp/

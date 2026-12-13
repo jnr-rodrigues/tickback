@@ -2,6 +2,7 @@ import { decodePeerMessage, encodePeerMessage, type PeerMessage } from '@tickbac
 import type { RollbackSession } from './session.js';
 import type { Transport } from './transport.js';
 
+/** Options for {@link PeerLink}. */
 export interface PeerLinkOptions {
   /** How many recent inputs each packet repeats, so a lost packet costs nothing. */
   readonly redundancy?: number;
@@ -118,6 +119,7 @@ export class PeerLink<S> {
     return true;
   }
 
+  /** Stops listening to the transport. The transport itself stays open. */
   close(): void {
     this.#unsubscribe();
     this.#unsubscribeChecksums();

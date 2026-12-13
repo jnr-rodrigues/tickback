@@ -11,12 +11,15 @@ export interface Rating {
   readonly vol: number;
 }
 
+/** One game in a rating period: who the player faced and how it went. */
 export interface GameResult {
+  /** The opponent's rating before the game. */
   readonly opponent: Rating;
   /** 1 = win, 0.5 = draw, 0 = loss. */
   readonly score: number;
 }
 
+/** Tuning for {@link rate}; the defaults follow the Glicko-2 paper. */
 export interface Glicko2Options {
   /** Constrains volatility changes; 0.3–1.2 in the paper. */
   readonly tau?: number;
@@ -24,6 +27,7 @@ export interface Glicko2Options {
   readonly maxRd?: number;
 }
 
+/** The rating of a player never seen before: 1500 ± 350, volatility 0.06. */
 export const NEW_PLAYER: Rating = { rating: 1500, rd: 350, vol: 0.06 };
 
 const SCALE = 173.7178;
