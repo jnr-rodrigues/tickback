@@ -1,14 +1,17 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
 
+/** Returns a uniform integer in [0, n). */
+export type Pick = (n: number) => number;
+
+/** Unbiased picks from the OS's cryptographic generator. */
+export const securePick: Pick = (n) => randomInt(n);
+
 /** Random id from a readable alphabet. */
-export function randomCode(
-  length: number,
-  random: () => number = () => (crypto.getRandomValues(new Uint32Array(1))[0] as number) / 2 ** 32,
-): string {
+export function randomCode(length: number, pick: Pick = securePick): string {
   let out = '';
-  for (let i = 0; i < length; i++) out += ALPHABET[Math.floor(random() * ALPHABET.length)];
+  for (let i = 0; i < length; i++) out += ALPHABET[pick(ALPHABET.length)];
   return out;
 }
 
