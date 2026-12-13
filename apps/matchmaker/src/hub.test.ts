@@ -1,0 +1,190 @@
+import { SERVER_PROTOCOL_VERSION, type ServerMessage } from '@tickback/protocol';
+import { describe, expect, it } from 'vitest';
+import { type Connection, Matchmaker } from './hub.js';
+
+const SECRET = 'test-secret-0123456789';
+
+function setup(modes?: ConstructorParameters<typeof Matchmaker>[0]['modes']) {
+  let now = 0;
+  const hub = new Matchmaker({ secret: SECRET, now: () => now, ...(modes ? { modes } : {}) });
+  const join = (name: string, extra: { token?: string; build?: number } = {}) => {
+    const inbox: ServerMessage[] = [];
+    const closes: (number | undefined)[] = [];
+    const conn: Connection = hub.connect({
+      send: (m) => inbox.push(m),
+      close: (c) => closes.push(c),
+    });
+    conn.receive({
+      t: 'hello',
+      v: SERVER_PROTOCOL_VERSION,
+      game: 'arena',
+      build: extra.build ?? 7,
+      name,
+      ...(extra.token ? { token: extra.token } : {}),
+    });
+    const last = <T extends ServerMessage['t']>(t: T) =>
+      [...inbox].reverse().find((m) => m.t === t) as Extract<ServerMessage, { t: T }> | undefined;
+    const welcome = last('welcome');
+    return { conn, inbox, closes, last, id: welcome?.you.id ?? '', token: welcome?.token ?? '' };
+  };
+  return { hub, join, advance: (ms: number) => (now += ms) };
+}
+
+describe('Matchmaker', () => {
+  it('welcomes with a token that keeps the same player next time', () => {
+    const { join } = setup();
+    const a = join('Ana');
+    expect(a.last('welcome')?.you).toMatchObject({ name: 'Ana', rating: 1500, rd: 350 });
+    a.conn.closed();
+    const again = join('Ana', { token: a.token });
+    expect(again.id).toBe(a.id);
+    const forged = join('Eve', { token: `${a.id}.forged` });
+    expect(forged.id).not.toBe(a.id);
+  });
+
+  it('refuses other versions and anything before hello', () => {
+    const { hub } = setup();
+    const inbox: ServerMessage[] = [];
+    const closes: number[] = [];
+    const conn = hub.connect({ send: (m) => inbox.push(m), close: (c) => closes.push(c ?? 0) });
+    conn.receive({ t: 'queue', mode: '1v1' });
+    conn.receive({ t: 'ping' });
+    conn.receive({ t: 'hello', v: 999, game: 'arena', build: 1 });
+    expect(inbox.map((m) => (m.t === 'error' ? m.code : m.t))).toEqual([
+      'not-ready',
+      'pong',
+      'version-mismatch',
+    ]);
+    expect(closes).toEqual([4000]);
+  });
+
+  it('matches two queued players of the same build and relays signaling between them', () => {
+    const { hub, join, advance } = setup();
+    const a = join('Ana');
+    const b = join('Bia');
+    const other = join('Old build', { build: 6 });
+    for (const p of [a, b, other]) {
+      p.conn.receive({ t: 'queue', mode: '1v1' });
+      advance(1); // the longest waiter becomes player 0
+    }
+    hub.tick();
+    const ma = a.last('match');
+    const mb = b.last('match');
+    expect(ma).toMatchObject({ mode: '1v1', you: 0 });
+    expect(mb).toMatchObject({ match: ma?.match, you: 1, seed: ma?.seed });
+    expect(ma?.players.map((p) => p.name)).toEqual(['Ana', 'Bia']);
+    expect(other.last('match')).toBeUndefined();
+    expect(hub.stats()).toMatchObject({ online: 3, queued: 1, matches: 1 });
+
+    a.conn.receive({ t: 'signal', match: ma?.match ?? '', to: 1, data: { sdp: 'offer' } });
+    expect(b.last('signal')).toEqual({
+      t: 'signal',
+      match: ma?.match,
+      from: 0,
+      data: { sdp: 'offer' },
+    });
+    a.conn.receive({ t: 'signal', match: ma?.match ?? '', to: 0, data: 1 });
+    expect(a.last('error')?.code).toBe('bad-message');
+    other.conn.receive({ t: 'signal', match: ma?.match ?? '', to: 0, data: 1 });
+    expect(other.last('error')?.code).toBe('unknown-match');
+  });
+
+  it('a player leaving ends the match for the other one; busy players cannot queue', () => {
+    const { hub, join } = setup();
+    const a = join('Ana');
+    const b = join('Bia');
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    b.conn.receive({ t: 'queue', mode: '1v1' });
+    hub.tick();
+    const id = a.last('match')?.match ?? '';
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    expect(a.last('error')?.code).toBe('busy');
+    a.conn.closed();
+    expect(b.last('match-ended')).toMatchObject({ match: id, reason: 'left' });
+    expect(hub.stats()).toMatchObject({ online: 1, matches: 0 });
+  });
+
+  it('unqueue and disconnect take players out of the queue', () => {
+    const { hub, join } = setup();
+    const a = join('Ana');
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    expect(a.last('queued')).toMatchObject({ mode: '1v1', since: 0 });
+    a.conn.receive({ t: 'unqueue' });
+    expect(a.last('unqueued')).toBeDefined();
+    a.conn.receive({ t: 'queue', mode: 'nope' });
+    expect(a.last('error')?.code).toBe('unknown-mode');
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    a.conn.closed();
+    const b = join('Bia');
+    b.conn.receive({ t: 'queue', mode: '1v1' });
+    hub.tick();
+    expect(b.last('match')).toBeUndefined();
+  });
+
+  it('parties: join by code, queue together through the leader, same-shape opponents only', () => {
+    const { hub, join, advance } = setup({ '1v1': { teamSize: 1 }, '2v2': { teamSize: 2 } });
+    const [a, b, c, d, e] = ['A', 'B', 'C', 'D', 'E'].map((n) => join(n)) as ReturnType<
+      ReturnType<typeof setup>['join']
+    >[];
+    if (!a || !b || !c || !d || !e) throw new Error('setup');
+    a.conn.receive({ t: 'party-create' });
+    const code = a.last('party')?.code ?? '';
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    b.conn.receive({ t: 'party-join', code: code.toLowerCase() });
+    expect(a.last('party')?.members.map((m) => m.name)).toEqual(['A', 'B']);
+    c.conn.receive({ t: 'party-join', code });
+    expect(c.last('error')?.code).toBe('party-full');
+    b.conn.receive({ t: 'queue', mode: '2v2' });
+    expect(b.last('error')?.code).toBe('not-leader');
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    expect(a.last('error')?.code).toBe('party-too-big');
+    a.conn.receive({ t: 'queue', mode: '2v2' });
+    expect(b.last('queued')?.mode).toBe('2v2');
+    advance(1);
+
+    for (const p of [c, d]) p.conn.receive({ t: 'queue', mode: '2v2' });
+    hub.tick();
+    expect(a.last('match')).toBeUndefined(); // two solos are not a duo
+
+    d.conn.receive({ t: 'unqueue' });
+    d.conn.receive({ t: 'party-create' });
+    e.conn.receive({ t: 'party-join', code: d.last('party')?.code ?? '' });
+    d.conn.receive({ t: 'queue', mode: '2v2' });
+    hub.tick();
+    const m = a.last('match');
+    expect(m?.players.map((p) => p.name)).toEqual(['A', 'B', 'D', 'E']);
+    expect(e.last('match')?.you).toBe(3);
+
+    // Leaving the party: the leader passes on, the queue entry goes away.
+    hub.endMatch(
+      hub.matchById(m?.match ?? '') as NonNullable<ReturnType<typeof hub.matchById>>,
+      'void',
+    );
+    a.conn.receive({ t: 'queue', mode: '2v2' });
+    a.conn.receive({ t: 'party-leave' });
+    expect(b.last('unqueued')).toBeDefined();
+    expect(b.last('party')).toMatchObject({ leader: b.id });
+    expect(a.last('party-left')).toBeDefined();
+  });
+
+  it('signing in again replaces the old connection', () => {
+    const { join } = setup();
+    const a = join('Ana');
+    const again = join('Ana', { token: a.token });
+    expect(a.last('error')?.code).toBe('replaced');
+    expect(a.closes).toEqual([4001]);
+    expect(again.id).toBe(a.id);
+  });
+
+  it('times out matches that never finish', () => {
+    const { hub, join, advance } = setup();
+    const a = join('Ana');
+    const b = join('Bia');
+    a.conn.receive({ t: 'queue', mode: '1v1' });
+    b.conn.receive({ t: 'queue', mode: '1v1' });
+    hub.tick();
+    advance(31 * 60_000);
+    hub.tick();
+    expect(a.last('match-ended')?.reason).toBe('timeout');
+  });
+});
