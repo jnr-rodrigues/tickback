@@ -1,19 +1,41 @@
 /** Bumped on any wire-incompatible change. Peers refuse mismatched versions. */
-export const PROTOCOL_VERSION = 2 as const;
+export const PROTOCOL_VERSION = 3 as const;
 
 export type PeerMessage =
-  | { readonly t: 'hello'; readonly version: number; readonly player: number }
+  /** First message on a new connection, from both sides. */
+  | { readonly t: 'hello'; readonly version: number; readonly fingerprint: number }
+  /** Host → guest: accepted; here are your slot and the match settings. */
+  | {
+      readonly t: 'welcome';
+      readonly player: number;
+      readonly players: number;
+      readonly seed: number;
+      readonly inputDelay: number;
+    }
+  /** Either side: the match cannot start (or goes on no longer). */
+  | { readonly t: 'refuse'; readonly reason: RefuseReason }
   /** Inputs of `player` for frames start, start+1, ... (sent redundantly to survive loss). */
   | {
       readonly t: 'inputs';
       readonly player: number;
       readonly start: number;
       readonly bits: readonly number[];
+      /** Sender's frame advantage over the receiver, for time sync. */
+      readonly advantage?: number;
     }
   /** Hash of the confirmed state at the start of `frame`. */
   | { readonly t: 'checksum'; readonly frame: number; readonly hash: number }
   | { readonly t: 'ping'; readonly time: number }
   | { readonly t: 'pong'; readonly time: number };
+
+export type RefuseReason = 'protocol-mismatch' | 'content-mismatch' | 'match-full' | 'left';
+
+const REFUSE_REASONS: readonly string[] = [
+  'protocol-mismatch',
+  'content-mismatch',
+  'match-full',
+  'left',
+];
 
 const isUint = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const isUint32 = (v: unknown): v is number => isUint(v) && (v as number) <= 0xffffffff;
@@ -24,7 +46,19 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
   const m = value as Record<string, unknown>;
   switch (m.t) {
     case 'hello':
-      return isUint(m.version) && isUint(m.player);
+      return isUint(m.version) && isUint32(m.fingerprint);
+    case 'welcome':
+      return (
+        isUint(m.player) &&
+        isUint(m.players) &&
+        m.players >= 2 &&
+        m.player < m.players &&
+        Number.isInteger(m.seed) &&
+        isUint(m.inputDelay) &&
+        m.inputDelay <= 16
+      );
+    case 'refuse':
+      return typeof m.reason === 'string' && REFUSE_REASONS.includes(m.reason);
     case 'inputs':
       return (
         isUint(m.player) &&
@@ -32,7 +66,9 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
         Array.isArray(m.bits) &&
         m.bits.length > 0 &&
         m.bits.length <= MAX_INPUTS_PER_MESSAGE &&
-        m.bits.every(isUint32)
+        m.bits.every(isUint32) &&
+        (m.advantage === undefined ||
+          (Number.isInteger(m.advantage) && Math.abs(m.advantage as number) < 1024))
       );
     case 'checksum':
       return isUint(m.frame) && isUint32(m.hash);
