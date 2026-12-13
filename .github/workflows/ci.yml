@@ -33,6 +33,8 @@ jobs:
         run: pnpm test:coverage
       - name: Build
         run: pnpm build
+      - name: Public API matches the committed reports (etc/*.api.md)
+        run: pnpm api:check
       - name: Validate content
         run: pnpm content:validate
       - name: Size budgets

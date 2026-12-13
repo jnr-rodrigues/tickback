@@ -8,20 +8,29 @@ export const SERVER_PROTOCOL_VERSION = 1 as const;
 /** Biggest message either side accepts, in bytes of JSON. */
 export const MAX_SERVER_MESSAGE = 256 * 1024;
 
+/** A player as other players and the dashboard see them. */
 export interface PlayerInfo {
+  /** Stable player id. */
   readonly id: string;
+  /** Display name. */
   readonly name: string;
+  /** Rating, rounded (Glicko-2, 1500 for a new player). */
   readonly rating: number;
+  /** Rating deviation, rounded: how unsure the rating still is. */
   readonly rd: number;
 }
 
 /** A STUN or TURN server for WebRTC, as `RTCIceServer` expects it. */
 export interface IceServer {
+  /** One or more `stun:`, `turn:` or `turns:` URLs. */
   readonly urls: string | readonly string[];
+  /** TURN user name (may embed an expiry). */
   readonly username?: string;
+  /** TURN password or HMAC credential. */
   readonly credential?: string;
 }
 
+/** Messages a game client sends to the matchmaker. */
 export type ClientMessage =
   | {
       readonly t: 'hello';
@@ -45,6 +54,7 @@ export type ClientMessage =
   | { readonly t: 'leave-match'; readonly match: string }
   | { readonly t: 'ping' };
 
+/** Why the matchmaker refused a message. */
 export type ServerErrorCode =
   | 'bad-message'
   | 'version-mismatch'
@@ -59,8 +69,10 @@ export type ServerErrorCode =
   | 'unknown-match'
   | 'replaced';
 
+/** How a match ended: `verified` result, `forfeit`, `void` (no rating change), a player `left`, or `timeout`. */
 export type MatchEndReason = 'verified' | 'void' | 'forfeit' | 'left' | 'timeout';
 
+/** Messages the matchmaker sends to a game client. */
 export type ServerMessage =
   | { readonly t: 'welcome'; readonly v: number; readonly token: string; readonly you: PlayerInfo }
   | { readonly t: 'error'; readonly code: ServerErrorCode; readonly message: string }

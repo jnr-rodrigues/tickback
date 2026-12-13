@@ -1,6 +1,8 @@
 import { isOptions, PROTOCOL_VERSION } from './index.js';
 
+/** Marks a JSON file as a tickback replay. */
 export const REPLAY_FORMAT = 'tickback-replay' as const;
+/** Version of the replay format; older files are refused with a clear message. */
 export const REPLAY_VERSION = 1 as const;
 
 /** One input value repeated `count` frames in a row. */
@@ -12,11 +14,15 @@ export type InputRun = readonly [bits: number, count: number];
  * and periodic checksums to prove the playback matches the original.
  */
 export interface Replay {
+  /** Always {@link REPLAY_FORMAT}. */
   readonly format: typeof REPLAY_FORMAT;
+  /** Always {@link REPLAY_VERSION}. */
   readonly version: typeof REPLAY_VERSION;
+  /** Peer protocol version of the build that recorded it. */
   readonly protocol: number;
   /** Content + rules fingerprint of the build that recorded it. */
   readonly fingerprint: number;
+  /** The match settings agreed in the handshake. */
   readonly settings: {
     readonly players: number;
     readonly seed: number;
@@ -30,10 +36,13 @@ export interface Replay {
   readonly inputs: readonly (readonly InputRun[])[];
   /** [frame, hash of the state at the start of that frame]. */
   readonly checksums: readonly (readonly [number, number])[];
+  /** Free information about the recording (when, which app). */
   readonly meta?: { readonly recordedAt?: string; readonly app?: string };
 }
 
+/** A replay file that cannot be used, with a readable reason. */
 export class ReplayError extends Error {
+  /** Always `'ReplayError'`. */
   override readonly name = 'ReplayError';
 }
 
@@ -48,6 +57,7 @@ export function encodeRuns(values: readonly number[]): InputRun[] {
   return runs;
 }
 
+/** Expands run-length encoded inputs (see {@link encodeRuns}). */
 export function decodeRuns(runs: readonly InputRun[]): number[] {
   const out: number[] = [];
   for (const [bits, count] of runs) for (let i = 0; i < count; i++) out.push(bits);

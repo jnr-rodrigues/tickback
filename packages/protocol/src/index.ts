@@ -1,6 +1,7 @@
 /** Bumped on any wire-incompatible change. Peers refuse mismatched versions. */
 export const PROTOCOL_VERSION = 5 as const;
 
+/** Messages between peers during a match (handshake, inputs, pings). */
 export type PeerMessage =
   /** First message on a new connection, from both sides. */
   | {
@@ -38,6 +39,7 @@ export type PeerMessage =
   | { readonly t: 'ping'; readonly time: number }
   | { readonly t: 'pong'; readonly time: number };
 
+/** Why a peer refused the handshake. */
 export type RefuseReason =
   'protocol-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
 
@@ -61,6 +63,7 @@ export const isOptions = (v: unknown): boolean =>
     v.length <= MAX_OPTIONS &&
     v.every((x) => Number.isInteger(x) && Math.abs(x) <= 0x7fffffff));
 
+/** Validates a decoded value as a {@link PeerMessage}; the peer on the other side is never trusted. */
 export function isPeerMessage(value: unknown): value is PeerMessage {
   if (typeof value !== 'object' || value === null) return false;
   const m = value as Record<string, unknown>;
@@ -109,6 +112,7 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+/** Encodes a peer message as bytes for a data channel. */
 export const encodePeerMessage = (message: PeerMessage): Uint8Array =>
   encoder.encode(JSON.stringify(message));
 

@@ -10,11 +10,15 @@ import type { RollbackGame } from './game.js';
 import type { MatchSettings } from './handshake.js';
 import type { RollbackSession } from './session.js';
 
+/** What a {@link ReplayRecorder} writes into the replay besides the inputs. */
 export interface RecorderOptions {
+  /** Content and rules fingerprint of this build. */
   readonly fingerprint: number;
+  /** The settings of the match. */
   readonly settings: MatchSettings;
   /** Keep a checksum every N frames. Default 60 (once a second). */
   readonly checksumEvery?: number;
+  /** Name of the app, stored in the replay's metadata. */
   readonly app?: string;
 }
 
@@ -46,6 +50,7 @@ export class ReplayRecorder<S> {
     return this.#frames;
   }
 
+  /** Records every newly confirmed frame. Call once per tick. */
   update(): void {
     while (this.#frames <= this.#session.confirmedFrame) {
       const inputs = this.#session.confirmedInputs(this.#frames);
@@ -57,10 +62,12 @@ export class ReplayRecorder<S> {
     }
   }
 
+  /** Stops listening to the session's checksums. */
   stop(): void {
     this.#unsubscribe();
   }
 
+  /** The replay so far: confirmed frames only, so it never contains a guess. */
   toReplay(): Replay {
     this.update();
     return {
@@ -85,9 +92,13 @@ export class ReplayRecorder<S> {
   }
 }
 
+/** A recorded checksum that playback did not reproduce. */
 export interface ReplayMismatch {
+  /** The frame whose state differed. */
   readonly frame: number;
+  /** The hash stored in the replay. */
   readonly expected: number;
+  /** The hash playback produced. */
   readonly actual: number;
 }
 
@@ -96,6 +107,7 @@ export interface ReplayMismatch {
  * checking every recorded checksum on the way.
  */
 export class ReplayPlayer<S> {
+  /** The replay being played. */
   readonly replay: Replay;
   readonly #game: RollbackGame<S>;
   readonly #inputs: number[][];
@@ -103,6 +115,7 @@ export class ReplayPlayer<S> {
   #state: S;
   #frame = 0;
   #verified = 0;
+  /** The first checksum that did not match, if any. */
   mismatch: ReplayMismatch | null = null;
 
   constructor(game: RollbackGame<S>, initial: S, replay: Replay) {
@@ -119,14 +132,17 @@ export class ReplayPlayer<S> {
     this.#check();
   }
 
+  /** The next frame to play. */
   get frame(): number {
     return this.#frame;
   }
 
+  /** The state at {@link ReplayPlayer.frame}. */
   get state(): Readonly<S> {
     return this.#state;
   }
 
+  /** Whether every recorded frame was played. */
   get done(): boolean {
     return this.#frame >= this.replay.frames;
   }

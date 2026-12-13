@@ -1,6 +1,7 @@
 import { FrameBuffer } from './frame-buffer.js';
 import type { RollbackGame } from './game.js';
 
+/** Options for {@link RollbackSession}. */
 export interface SessionOptions {
   /** The player controlled on this machine. */
   readonly localPlayer: number;
@@ -13,6 +14,7 @@ export interface SessionOptions {
   readonly maxRollback?: number;
 }
 
+/** Counters for debugging overlays and benchmarks. They never affect the simulation. */
 export interface SessionStats {
   /** Number of rollbacks performed. */
   rollbacks: number;
@@ -26,9 +28,13 @@ export interface SessionStats {
   stalls: number;
 }
 
+/** The first frame where two peers' final states differed. */
 export interface Desync {
+  /** The frame whose state differed. */
   readonly frame: number;
+  /** This peer's state hash at that frame. */
   readonly local: number;
+  /** The other peer's state hash at that frame. */
   readonly remote: number;
 }
 
@@ -69,6 +75,7 @@ export class RollbackSession<S> {
   #checksummedUpTo = -1;
   #desync: Desync | null = null;
 
+  /** Rollbacks, stalls and resimulated frames so far. */
   readonly stats: SessionStats = {
     rollbacks: 0,
     resimulatedFrames: 0,
@@ -124,10 +131,12 @@ export class RollbackSession<S> {
     return this.#state;
   }
 
+  /** The player this session controls. */
   get localPlayer(): number {
     return this.#localPlayer;
   }
 
+  /** Frames between reading a local input and applying it. */
   get inputDelay(): number {
     return this.#inputDelay;
   }
@@ -183,6 +192,7 @@ export class RollbackSession<S> {
     return out;
   }
 
+  /** Adds a confirmed input of another player. If it differs from what was predicted, the next `advance()` rolls back and resimulates. Inputs for this session's own player, out-of-range players or frames already confirmed are ignored. */
   addRemoteInput(player: number, frame: number, bits: number): void {
     if (player === this.#localPlayer || player < 0 || player >= this.#game.players) return;
     if (frame < this.#frame - INPUT_HISTORY / 2) return; // too old to matter

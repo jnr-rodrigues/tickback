@@ -22,6 +22,7 @@ export function randomInt(state: number, max: number): { value: number; state: n
  * state object, a per-system substate. The helpers below advance it in place.
  */
 export interface RngHolder {
+  /** The generator state (Mulberry32), an int32. */
   rng: number;
 }
 

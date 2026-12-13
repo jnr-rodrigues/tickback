@@ -1,18 +1,24 @@
 import type { Rating } from './glicko2.js';
 
+/** A player inside a {@link Ticket}. */
 export interface Member {
+  /** Stable player id (the server's, not a name). */
   readonly id: string;
+  /** Rating used for matching; it is not changed by the queue. */
   readonly rating: Rating;
 }
 
 /** A solo player or a party, queued together and always kept on the same team. */
 export interface Ticket {
+  /** Unique while queued; dequeue with it. */
   readonly id: string;
+  /** Everyone in the ticket; they always end up on the same team. */
   readonly members: readonly Member[];
   /** When it joined the queue (ms, from the queue's clock). */
   readonly since: number;
 }
 
+/** How a {@link MatchQueue} forms teams and how fast it relaxes the rating gap. */
 export interface QueueOptions {
   /** Players per team (1 for 1v1). */
   readonly teamSize?: number;
@@ -24,6 +30,7 @@ export interface QueueOptions {
   readonly anyoneAfterMs?: number;
 }
 
+/** A match formed by {@link MatchQueue.tick}. */
 export interface Match {
   /** Two teams; each is a list of tickets whose members add up to `teamSize`. */
   readonly teams: readonly [readonly Ticket[], readonly Ticket[]];
@@ -43,6 +50,7 @@ const size = (t: Ticket) => t.members.length;
  * Pure: it never reads the clock itself, so tests drive time.
  */
 export class MatchQueue {
+  /** Players per team. */
   readonly teamSize: number;
   readonly #base: number;
   readonly #widen: number;
@@ -56,10 +64,12 @@ export class MatchQueue {
     this.#anyoneAfter = options.anyoneAfterMs ?? 60_000;
   }
 
+  /** Tickets waiting. */
   get size(): number {
     return this.#tickets.size;
   }
 
+  /** Whether a ticket with this id is waiting. */
   has(id: string): boolean {
     return this.#tickets.has(id);
   }
