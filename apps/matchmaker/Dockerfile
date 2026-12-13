@@ -19,6 +19,8 @@ ENV NODE_ENV=production PORT=8080 VERIFIER_MODULE=/app/verifiers/arena.js
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 COPY --from=build /out .
+# Ratings live here when DATA_FILE points inside (a volume in deploy/compose.yml).
+RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

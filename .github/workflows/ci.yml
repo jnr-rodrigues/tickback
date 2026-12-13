@@ -107,6 +107,12 @@ jobs:
           push: false
           cache-from: type=gha,scope=matchmaker
           cache-to: type=gha,scope=matchmaker,mode=max
+      - name: Self-hosting compose file is valid
+        run: |
+          sed -e 's/^MATCHMAKER_SECRET=$/MATCHMAKER_SECRET=ci-check-0123456789/' \
+              -e 's/^TURN_SECRET=$/TURN_SECRET=ci-check/' \
+              -e 's/^METRICS_TOKEN=$/METRICS_TOKEN=ci-check/' deploy/.env.example > deploy/.env
+          docker compose -f deploy/compose.yml --env-file deploy/.env config --quiet
 
   report:
     name: pr-report
