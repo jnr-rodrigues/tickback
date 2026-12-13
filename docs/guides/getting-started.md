@@ -110,4 +110,5 @@ Rendering is yours: any engine works. Draw `session.state` every animation frame
 
 - **Replays**: `ReplayRecorder` records the confirmed inputs of a session, and `ReplayPlayer` plays them back while checking every checksum.
 - **Desyncs**: `session.desync` reports the first frame where peers disagreed. The example arena turns it into a downloadable report.
+- **Deflect** ([play it](https://jnr-rodrigues.github.io/tickback/deflect/), [source](https://github.com/jnr-rodrigues/tickback/tree/develop/examples/deflect)) is a complete small game built only on what this guide shows. Read it next.
 - **The example arena** ([play it](https://jnr-rodrigues.github.io/tickback/), [source](https://github.com/jnr-rodrigues/tickback/tree/develop/examples/arena)) uses every package: content files, abilities, teams, the matchmaker and verified results.
