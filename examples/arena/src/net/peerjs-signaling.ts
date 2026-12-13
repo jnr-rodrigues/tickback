@@ -1,0 +1,95 @@
+import type { DataChannelLike } from '@tickback/netcode';
+import { type DataConnection, Peer, type PeerOptions } from 'peerjs';
+import { type Signaling, SignalingError } from './signaling.js';
+
+export interface BrokerConfig {
+  readonly host: string;
+  readonly port: number;
+  readonly path: string;
+  readonly secure: boolean;
+}
+
+/** Parses `host:port[/path]` (e.g. from `?broker=localhost:9000`) for a self-hosted PeerJS server. */
+export function parseBroker(value: string | null): BrokerConfig | null {
+  const m = value?.match(/^([\w.-]+):(\d{1,5})(\/[\w/-]*)?$/);
+  if (!m) return null;
+  const host = m[1] as string;
+  return {
+    host,
+    port: Number(m[2]),
+    path: m[3] ?? '/',
+    secure: !['localhost', '127.0.0.1'].includes(host),
+  };
+}
+
+const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
+
+const ERRORS: Record<string, string> = {
+  'peer-unavailable': 'This match does not exist anymore. Ask for a new link.',
+  network: 'Lost the connection to the signaling service.',
+  'server-error': 'The signaling service is unavailable right now. Try again in a moment.',
+  'socket-error': 'Could not reach the signaling service.',
+  'browser-incompatible': 'This browser does not support WebRTC data channels.',
+  'unavailable-id': 'Could not create a match id. Try again.',
+};
+
+function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return `tickback-${[...bytes].map((b) => b.toString(36).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Signaling through a PeerJS broker: the public one by default, or a
+ * self-hosted server. PeerJS only brokers the WebRTC offer/answer; after
+ * that the browsers talk directly. Without a TURN server, peers behind
+ * symmetric NATs cannot connect (documented limitation until v0.6).
+ */
+export function peerJsSignaling(broker: BrokerConfig | null): Signaling {
+  const options: PeerOptions = { config: { iceServers: ICE_SERVERS }, debug: 0, ...broker };
+  const peers: Peer[] = [];
+
+  const open = (id?: string) =>
+    new Promise<Peer>((resolve, reject) => {
+      const peer = id ? new Peer(id, options) : new Peer(options);
+      peers.push(peer);
+      peer.once('open', () => resolve(peer));
+      peer.once('error', (e) => reject(new SignalingError(ERRORS[e.type] ?? e.message)));
+    });
+
+  const channelOf = (conn: DataConnection) =>
+    new Promise<DataChannelLike>((resolve, reject) => {
+      conn.once('open', () => resolve(conn.dataChannel as unknown as DataChannelLike));
+      conn.once('error', (e) => reject(new SignalingError(e.message)));
+    });
+
+  return {
+    async host() {
+      const peer = await open(randomId());
+      const guest = new Promise<DataChannelLike>((resolve, reject) => {
+        let taken = false;
+        peer.on('connection', (conn) => {
+          if (taken) {
+            conn.once('open', () => conn.close()); // 1v1: the match is full
+            return;
+          }
+          taken = true;
+          channelOf(conn).then(resolve, reject);
+        });
+        peer.on('error', (e) => reject(new SignalingError(ERRORS[e.type] ?? e.message)));
+      });
+      return { id: peer.id, guest };
+    },
+    async join(id) {
+      const peer = await open();
+      const failed = new Promise<never>((_, reject) => {
+        peer.on('error', (e) => reject(new SignalingError(ERRORS[e.type] ?? e.message)));
+      });
+      // PeerJS maps reliable: false to an unordered channel; we send raw bytes on it ourselves.
+      const conn = peer.connect(id, { reliable: false, serialization: 'raw' });
+      return Promise.race([channelOf(conn), failed]);
+    },
+    close() {
+      for (const p of peers) p.destroy();
+    },
+  };
+}

@@ -14,9 +14,11 @@
 
 </div>
 
-> **Status: in development.** The deterministic simulation, the rollback core and a playable local demo are in (v0.1). Real peer-to-peer play over WebRTC comes next (v0.2). Follow the [roadmap](https://github.com/jnr-rodrigues/tickback/issues?q=label%3Aepic).
+> **Status: in development.** v0.1 (deterministic simulation, rollback core, local demo) is released; v0.2 brings online play between two browsers. Follow the [roadmap](https://github.com/jnr-rodrigues/tickback/issues?q=label%3Aepic).
 
-**Try it:** the [demo](https://jnr-rodrigues.github.io/tickback/dev/) runs two peers side by side in one page, connected by a simulated network. Move the latency, jitter and loss sliders and watch rollbacks happen (and the checksums keep agreeing).
+**Try it:** the [demo](https://jnr-rodrigues.github.io/tickback/dev/) opens with two peers side by side in one page, connected by a simulated network: move the latency, jitter and loss sliders and watch rollbacks happen while the checksums keep agreeing. Press **Play online** to get an invite link and play against someone on another machine.
+
+> Online play connects the two browsers directly (WebRTC). Signaling goes through the public PeerJS broker and there is no TURN relay yet, so some networks (symmetric NATs, strict corporate firewalls) cannot connect. A relay comes with the hosting work in v0.6.
 
 ## What is this?
 
