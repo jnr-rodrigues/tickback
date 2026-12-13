@@ -1,0 +1,10 @@
+{
+  "id": "tar-pit",
+  "name": "Tar pit",
+  "kind": "slow-field",
+  "cooldownTicks": 540,
+  "durationTicks": 300,
+  "radius": 80,
+  "speed": 0.5,
+  "amount": 150
+}

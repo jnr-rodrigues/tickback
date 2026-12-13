@@ -65,7 +65,7 @@ For bigger games, `@tickback/sim` gives you the pieces to build that `step`:
 - `Registry` and `Pipeline`: register weapons, abilities, terrain and systems from your game, and let games built on yours insert their own systems around them;
 - fixed-point math and trigonometry, an RNG that lives in the state (`rngInt`, `rngSpread`, `rngPick`...), and swept collision that fast bullets cannot tunnel through.
 
-Content is data: see the guides to [add a map](docs/guides/adding-a-map.md) or [add a weapon](docs/guides/adding-a-weapon.md).
+Content is data: see the guides to [add a map](docs/guides/adding-a-map.md) or [add a weapon](docs/guides/adding-a-weapon.md) or [add a character or ability](docs/guides/adding-a-character.md).
 
 ## Packages
 

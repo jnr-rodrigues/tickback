@@ -3,13 +3,13 @@ import { runSmoke } from '@tickback/sim';
 import { Application } from 'pixi.js';
 import { fingerprint } from './build.js';
 import { desyncReport } from './debug/desync-report.js';
-import { arenaFor, DEFAULT_MAP, maps } from './game/content.js';
+import { arenaFor, characters, DEFAULT_MAP, maps } from './game/content.js';
 import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
 import { ReplayViewer } from './modes/replay.js';
 import { downloadJson, stamp } from './ui/files.js';
-import { listenToInput } from './ui/input.js';
+import { listenToInput, setCharacter } from './ui/input.js';
 import { type Peer, peerFrame } from './ui/peer.js';
 import { ArenaView, COLORS, HEADER } from './ui/view.js';
 
@@ -47,6 +47,17 @@ const ui = {
 for (const [i, m] of maps.entries())
   ui.map.add(new Option(m.name, String(i), i === DEFAULT_MAP, i === DEFAULT_MAP));
 const mapIndex = () => Number(ui.map.value);
+
+// Character pickers (local and online stay in step). The choice travels as input, so it works
+// the same online and in replays; the rules apply it during warm-up or at the next respawn.
+const pickers = [...document.querySelectorAll<HTMLSelectElement>('select.character')];
+for (const picker of pickers) {
+  for (const [i, c] of characters.entries()) picker.add(new Option(c.name, String(i)));
+  picker.addEventListener('change', () => {
+    for (const other of pickers) other.value = picker.value;
+    setCharacter(Number(picker.value));
+  });
+}
 
 const params = new URLSearchParams(location.search);
 const brokerParam = params.get('broker');
@@ -200,6 +211,7 @@ async function main(): Promise<void> {
   for (const el of [ui.latency, ui.jitter, ui.loss]) el.addEventListener('input', outputs);
   ui.delay.addEventListener('change', startLocal);
   ui.map.addEventListener('change', startLocal);
+  document.getElementById('character')?.addEventListener('change', startLocal);
   ui.restart.addEventListener('click', startLocal);
   ui.playOnline.addEventListener('click', () => void startOnline(null));
   ui.copy.addEventListener('click', async () => {

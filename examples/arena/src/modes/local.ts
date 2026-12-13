@@ -51,7 +51,7 @@ export class LocalMatch {
           ? wasdInput(state, 0, views[0] as object)
           : opponent === 'bot'
             ? botInput(state, 1, this.config)
-            : arrowsInput(),
+            : arrowsInput(this.config.characters.length > 1 ? 1 : 0),
       );
     });
     this.net.pump();

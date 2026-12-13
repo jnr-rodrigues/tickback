@@ -19,6 +19,9 @@ export function scenarioInput(player: number, frame: number): number {
     aim: (frame * 397 + player * 20000) & 0xffff,
     // Cycle through the weapon slots now and then.
     ...(frame % 300 === 150 ? { weapon: ((frame / 300) | 0) + player } : {}),
+    // Player 2 picks the second character during warm-up; both use abilities.
+    character: player === 1 && frame >= 10 ? 1 : 0,
+    abilities: [(frame + player * 40) % 120 < 3, (frame + player * 55) % 170 < 3],
   });
 }
 

@@ -7,6 +7,12 @@ const keys = new Set<string>();
 let firing = false;
 let pointer: { owner: object; x: number; y: number } | null = null;
 let arrowsAim = radiansToAngle(Math.PI);
+let character = 0;
+
+/** The character the local player wants; sent with every input and applied by the rules when allowed. */
+export function setCharacter(index: number): void {
+  character = index;
+}
 
 const PREVENT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
@@ -48,7 +54,7 @@ const slotKey = (): number | undefined => {
   return i >= 0 ? i : undefined;
 };
 
-/** WASD + mouse aim + click/Space to fire + R to reload + 1–9 to switch weapon. */
+/** WASD + mouse aim + click/Space to fire + R to reload + 1–9 to switch weapon + Q/E abilities. */
 export function wasdInput(state: Readonly<ArenaState>, me: number, view: object): number {
   const self = state.players[me];
   let aim = self?.aim ?? 0;
@@ -63,12 +69,14 @@ export function wasdInput(state: Readonly<ArenaState>, me: number, view: object)
     fire: firing || keys.has('Space'),
     reload: keys.has('KeyR'),
     aim,
+    abilities: [keys.has('KeyQ'), keys.has('KeyE')],
+    character,
     ...(slotKey() !== undefined ? { weapon: slotKey() as number } : {}),
   });
 }
 
-/** Second local player: arrows move and aim, Enter fires, right Shift reloads. */
-export function arrowsInput(): number {
+/** Second local player: arrows move and aim, Enter fires, right Shift reloads, . and / abilities. */
+export function arrowsInput(pick: number): number {
   const up = keys.has('ArrowUp');
   const down = keys.has('ArrowDown');
   const left = keys.has('ArrowLeft');
@@ -84,5 +92,7 @@ export function arrowsInput(): number {
     fire: keys.has('Enter'),
     reload: keys.has('ShiftRight'),
     aim: arrowsAim,
+    abilities: [keys.has('Period'), keys.has('Slash')],
+    character: pick,
   });
 }

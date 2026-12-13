@@ -47,4 +47,4 @@ Use the _Map proposal_ or _Weapon / ability proposal_ issue templates to discuss
 
 ## Adding content
 
-Maps and weapons are JSON files, no code needed: follow [adding a map](docs/guides/adding-a-map.md) or [adding a weapon](docs/guides/adding-a-weapon.md) and run `pnpm content:validate` before opening the pull request. Content must be original.
+Maps and weapons are JSON files, no code needed: follow [adding a map](docs/guides/adding-a-map.md) or [adding a weapon](docs/guides/adding-a-weapon.md) or [adding a character](docs/guides/adding-a-character.md) and run `pnpm content:validate` before opening the pull request. Content must be original.
