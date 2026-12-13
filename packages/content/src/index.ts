@@ -51,11 +51,83 @@ export const MapSchema = v.object({
   ),
 });
 
+/**
+ * An ability. `kind` names a behaviour the game registers (the content
+ * system knows none); the optional parameters mean what that kind says.
+ */
+export const AbilitySchema = v.object({
+  id,
+  name: v.pipe(v.string(), v.minLength(1)),
+  kind: id,
+  /** Ticks to regain one charge. */
+  cooldownTicks: positive,
+  /** Uses stored at once. */
+  charges: v.optional(v.pipe(int, v.minValue(1), v.maxValue(5)), 1),
+  /** How long the effect lasts (0 = instant). */
+  durationTicks: v.optional(v.pipe(ticks, v.maxValue(1200)), 0),
+  radius: v.optional(v.pipe(positive, v.maxValue(400))),
+  speed: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(40))),
+  amount: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(1000))),
+});
+
+/** A playable character: base stats and abilities (keys Q, E, ... in order). */
+export const CharacterSchema = v.object({
+  id,
+  name: v.pipe(v.string(), v.minLength(1)),
+  /** Position in the character list. Ties are broken by id. */
+  slot: v.optional(v.pipe(int, v.minValue(1), v.maxValue(99)), 99),
+  maxHp: v.optional(v.pipe(positive, v.maxValue(500)), 100),
+  /** Movement speed multiplier. */
+  speed: v.optional(v.pipe(v.number(), v.minValue(0.5), v.maxValue(1.5)), 1),
+  abilities: v.pipe(v.array(id), v.minLength(1), v.maxLength(4)),
+  /** Looks only (renderer). */
+  look: v.optional(v.object({ accent: v.optional(v.pipe(v.string(), v.hexColor())) }), {}),
+});
+
+/** How a weapon looks. Renderer only: never part of the simulation or the fingerprint. */
+export const LookSchema = v.object({
+  id,
+  /** The weapon this look applies to. */
+  weapon: id,
+  tracer: v.optional(
+    v.object({
+      color: v.optional(v.pipe(v.string(), v.hexColor())),
+      width: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(10))),
+      length: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(5))),
+    }),
+    {},
+  ),
+  muzzleFlash: v.optional(
+    v.object({
+      color: v.optional(v.pipe(v.string(), v.hexColor())),
+      size: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(40))),
+    }),
+    {},
+  ),
+});
+
 export type Weapon = v.InferOutput<typeof WeaponSchema>;
 export type GameMap = v.InferOutput<typeof MapSchema>;
+export type Ability = v.InferOutput<typeof AbilitySchema>;
+export type Character = v.InferOutput<typeof CharacterSchema>;
+export type Look = v.InferOutput<typeof LookSchema>;
 
-export const schemas = { weapons: WeaponSchema, maps: MapSchema } as const;
+export const schemas = {
+  weapons: WeaponSchema,
+  maps: MapSchema,
+  abilities: AbilitySchema,
+  characters: CharacterSchema,
+  looks: LookSchema,
+} as const;
 export type ContentKind = keyof typeof schemas;
+
+const SINGULAR: Record<ContentKind, string> = {
+  weapons: 'weapon',
+  maps: 'map',
+  abilities: 'ability',
+  characters: 'character',
+  looks: 'look',
+};
 
 export type ValidationResult = { ok: true } | { ok: false; issues: string[] };
 
@@ -73,6 +145,10 @@ export const parseWeapon = (data: unknown): Weapon => v.parse(WeaponSchema, data
 
 /** Validates and returns a map, with defaults applied. Throws on invalid data. */
 export const parseMap = (data: unknown): GameMap => v.parse(MapSchema, data);
+
+export const parseAbility = (data: unknown): Ability => v.parse(AbilitySchema, data);
+export const parseCharacter = (data: unknown): Character => v.parse(CharacterSchema, data);
+export const parseLook = (data: unknown): Look => v.parse(LookSchema, data);
 
 /** A content file as found on disk. */
 export interface ContentFile {
@@ -103,8 +179,11 @@ export function checkContent(
   files: { readonly [K in ContentKind]?: readonly ContentFile[] },
 ): ContentIssue[] {
   const issues: ContentIssue[] = [];
+  const ids: { [K in ContentKind]?: Set<string> } = {};
+  const refs: { path: string; at: string; kind: ContentKind; id: string }[] = [];
   for (const kind of Object.keys(schemas) as ContentKind[]) {
     const seen = new Map<string, string>();
+    ids[kind] = new Set();
     for (const file of files[kind] ?? []) {
       const result = v.safeParse(schemas[kind], file.data);
       if (!result.success) {
@@ -122,6 +201,14 @@ export function checkContent(
           message: `"${item.id}" is already used by ${other}`,
         });
       seen.set(item.id, file.path);
+      ids[kind]?.add(item.id);
+      if (kind === 'characters') {
+        (item as Character).abilities.forEach((a, i) => {
+          refs.push({ path: file.path, at: `abilities.${i}`, kind: 'abilities', id: a });
+        });
+      }
+      if (kind === 'looks')
+        refs.push({ path: file.path, at: 'weapon', kind: 'weapons', id: (item as Look).weapon });
       if (baseName(file.path) !== item.id) {
         issues.push({
           path: file.path,
@@ -130,6 +217,11 @@ export function checkContent(
         });
       }
       if (kind === 'maps') issues.push(...checkMap(file.path, item as GameMap));
+    }
+  }
+  for (const r of refs) {
+    if (!ids[r.kind]?.has(r.id)) {
+      issues.push({ path: r.path, at: r.at, message: `unknown ${SINGULAR[r.kind]} "${r.id}"` });
     }
   }
   return issues;

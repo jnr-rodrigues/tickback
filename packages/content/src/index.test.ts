@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { checkContent, parseMap, parseWeapon, validateContent } from './index.js';
+import {
+  checkContent,
+  parseAbility,
+  parseCharacter,
+  parseLook,
+  parseMap,
+  parseWeapon,
+  validateContent,
+} from './index.js';
 
 const weapon = {
   id: 'sidearm-basic',
@@ -169,5 +177,52 @@ describe('checkContent', () => {
       ]),
     );
     expect(text.some((t) => t.startsWith('w/bad.json pellets:'))).toBe(true);
+  });
+});
+
+describe('characters, abilities and looks', () => {
+  const dash = {
+    id: 'quick-step',
+    name: 'Quick step',
+    kind: 'dash',
+    cooldownTicks: 240,
+    durationTicks: 8,
+    speed: 9,
+  };
+  const hero = { id: 'kestrel', name: 'Kestrel', abilities: ['quick-step'] };
+  const look = {
+    id: 'sidearm-basic-default',
+    weapon: 'sidearm-basic',
+    tracer: { color: '#ffd166' },
+  };
+  const files = (extra: Record<string, unknown> = {}) => ({
+    abilities: [{ path: 'a/quick-step.json', data: dash }],
+    characters: [{ path: 'c/kestrel.json', data: { ...hero, ...extra } }],
+    weapons: [{ path: 'w/sidearm-basic.json', data: weapon }],
+    looks: [{ path: 'l/sidearm-basic-default.json', data: look }],
+  });
+
+  it('accepts a consistent set and fills defaults', () => {
+    expect(checkContent(files())).toEqual([]);
+    expect(parseCharacter(hero)).toMatchObject({ slot: 99, maxHp: 100, speed: 1, look: {} });
+    expect(parseAbility(dash)).toMatchObject({ charges: 1 });
+    expect(parseLook(look).muzzleFlash).toEqual({});
+  });
+
+  it('reports references to missing abilities and weapons', () => {
+    const issues = checkContent({
+      ...files({ abilities: ['quick-step', 'nope'] }),
+      looks: [{ path: 'l/x.json', data: { ...look, id: 'x', weapon: 'ghost-gun' } }],
+    });
+    expect(issues).toEqual([
+      { path: 'c/kestrel.json', at: 'abilities.1', message: 'unknown ability "nope"' },
+      { path: 'l/x.json', at: 'weapon', message: 'unknown weapon "ghost-gun"' },
+    ]);
+  });
+
+  it('validates colors and limits', () => {
+    expect(validateContent('characters', { ...hero, look: { accent: 'red' } }).ok).toBe(false);
+    expect(validateContent('characters', { ...hero, speed: 3 }).ok).toBe(false);
+    expect(validateContent('abilities', { ...dash, charges: 9 }).ok).toBe(false);
   });
 });
