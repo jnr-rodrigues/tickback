@@ -5,6 +5,7 @@ import {
   PROTOCOL_VERSION,
   type RefuseReason,
 } from '@tickback/protocol';
+import { fnv1aWords } from '@tickback/sim';
 import type { Transport } from './transport.js';
 
 export interface MatchSettings {
@@ -28,6 +29,8 @@ const MESSAGES: Record<HandshakeFailure, string> = {
   'protocol-mismatch':
     'The other player runs a different version of the game. Both need to reload the page.',
   'content-mismatch': 'The other player has different game content (maps, weapons or rules).',
+  'settings-mismatch':
+    'The other player was given different match settings. Try finding a match again.',
   'match-full': 'This match already has all its players.',
   left: 'The other player left.',
   timeout: 'Could not reach the other player.',
@@ -53,6 +56,8 @@ interface CommonOptions {
   readonly retryMs?: number;
   /** Protocol version to announce (tests use it to simulate old clients). */
   readonly version?: number;
+  /** Pre-arranged settings digest to announce and check (see `settingsDigest`). */
+  readonly settingsDigest?: number;
 }
 
 export interface HostOptions extends CommonOptions {
@@ -77,7 +82,13 @@ function run(
   const send = (m: PeerMessage) => transport.send(remotePeer, encodePeerMessage(m));
   return new Promise((resolve, reject) => {
     let settled = false;
-    const hello = () => send({ t: 'hello', version, fingerprint: options.fingerprint >>> 0 });
+    const hello = () =>
+      send({
+        t: 'hello',
+        version,
+        fingerprint: options.fingerprint >>> 0,
+        ...(options.settingsDigest === undefined ? {} : { settings: options.settingsDigest >>> 0 }),
+      });
     const retry = setInterval(hello, options.retryMs ?? 250);
     const timeout = setTimeout(
       () => done(new HandshakeError('timeout', false)),
@@ -108,12 +119,70 @@ function run(
 }
 
 function check(
-  m: { version: number; fingerprint: number },
+  m: { version: number; fingerprint: number; settings?: number },
   options: CommonOptions,
 ): RefuseReason | null {
   if (m.version !== (options.version ?? PROTOCOL_VERSION)) return 'protocol-mismatch';
   if (m.fingerprint !== options.fingerprint >>> 0) return 'content-mismatch';
+  if (options.settingsDigest !== undefined && m.settings !== options.settingsDigest >>> 0) {
+    return 'settings-mismatch';
+  }
   return null;
+}
+
+/** A digest of match settings, for peers that were each told the settings by a matchmaker. */
+export function settingsDigest(settings: MatchSettings): number {
+  return fnv1aWords(
+    Int32Array.from([
+      settings.players,
+      settings.seed,
+      settings.inputDelay,
+      ...(settings.options ?? []),
+    ]),
+  );
+}
+
+export interface PeerOptions extends Omit<CommonOptions, 'settingsDigest'> {
+  /** The settings every player was given, and this player's slot in them. */
+  readonly settings: MatchSettings;
+  readonly localPlayer: number;
+}
+
+/**
+ * Symmetric handshake for a match arranged elsewhere (a matchmaker already
+ * told everyone the players, seed and options). Each pair of players runs
+ * it over their link: both announce version, content and a digest of the
+ * settings, and both refuse on any difference. After resolving it keeps
+ * answering hellos until `dispose()`, so a lost hello never strands the
+ * other side.
+ */
+export function peerHandshake(
+  transport: Transport,
+  remotePeer: number,
+  options: PeerOptions,
+): Promise<HandshakeResult> {
+  const digest = settingsDigest(options.settings);
+  const common: CommonOptions = { ...options, settingsDigest: digest };
+  return run(transport, remotePeer, common, (m, send, done) => {
+    if (m.t === 'refuse') return done(new HandshakeError(m.reason, true));
+    if (m.t !== 'hello') return;
+    const problem = check(m, common);
+    if (problem) {
+      send({ t: 'refuse', reason: problem });
+      return done(new HandshakeError(problem, false));
+    }
+    // The remote may not have heard us yet: answer its hello (but never an answer).
+    if (!m.ack) {
+      send({
+        t: 'hello',
+        version: options.version ?? PROTOCOL_VERSION,
+        fingerprint: options.fingerprint >>> 0,
+        settings: digest,
+        ack: true,
+      });
+    }
+    done({ localPlayer: options.localPlayer, settings: options.settings });
+  });
 }
 
 /**

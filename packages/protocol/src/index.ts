@@ -1,9 +1,17 @@
 /** Bumped on any wire-incompatible change. Peers refuse mismatched versions. */
-export const PROTOCOL_VERSION = 4 as const;
+export const PROTOCOL_VERSION = 5 as const;
 
 export type PeerMessage =
   /** First message on a new connection, from both sides. */
-  | { readonly t: 'hello'; readonly version: number; readonly fingerprint: number }
+  | {
+      readonly t: 'hello';
+      readonly version: number;
+      readonly fingerprint: number;
+      /** Digest of pre-arranged match settings (matchmaker matches only). */
+      readonly settings?: number;
+      /** This hello answers another one: never answer it back. */
+      readonly ack?: boolean;
+    }
   /** Host → guest: accepted; here are your slot and the match settings. */
   | {
       readonly t: 'welcome';
@@ -30,11 +38,13 @@ export type PeerMessage =
   | { readonly t: 'ping'; readonly time: number }
   | { readonly t: 'pong'; readonly time: number };
 
-export type RefuseReason = 'protocol-mismatch' | 'content-mismatch' | 'match-full' | 'left';
+export type RefuseReason =
+  'protocol-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
 
 const REFUSE_REASONS: readonly string[] = [
   'protocol-mismatch',
   'content-mismatch',
+  'settings-mismatch',
   'match-full',
   'left',
 ];
@@ -56,7 +66,12 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
   const m = value as Record<string, unknown>;
   switch (m.t) {
     case 'hello':
-      return isUint(m.version) && isUint32(m.fingerprint);
+      return (
+        isUint(m.version) &&
+        isUint32(m.fingerprint) &&
+        (m.settings === undefined || isUint32(m.settings)) &&
+        (m.ack === undefined || typeof m.ack === 'boolean')
+      );
     case 'welcome':
       return (
         isUint(m.player) &&
