@@ -1,6 +1,6 @@
 # Self-hosting the matchmaker
 
-This runs the matchmaker, a TURN relay and HTTPS on one small Linux server (1 vCPU and 1 GB of RAM is plenty to start). Everything comes from [`deploy/`](../../deploy).
+This runs the matchmaker, a TURN relay and HTTPS on one small Linux server (1 vCPU and 1 GB of RAM is plenty to start). Everything comes from [`deploy/`](https://github.com/jnr-rodrigues/tickback/tree/develop/deploy).
 
 | Service      | What it does                                                                              | Ports                         |
 | ------------ | ----------------------------------------------------------------------------------------- | ----------------------------- |

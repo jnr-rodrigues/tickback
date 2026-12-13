@@ -50,3 +50,7 @@ Contribuições são bem-vindas (issues e PRs podem ser em português ou inglês
 ## Conteúdo
 
 Mapas e armas são arquivos JSON, sem código: veja os guias (em inglês) para [adicionar um mapa](docs/guides/adding-a-map.md) ou [adicionar uma arma](docs/guides/adding-a-weapon.md) ou [adicionar um personagem ou habilidade](docs/guides/adding-a-character.md).
+
+## Documentação
+
+Guias e referência completa da API (em inglês): [jnr-rodrigues.github.io/tickback/docs](https://jnr-rodrigues.github.io/tickback/docs/).

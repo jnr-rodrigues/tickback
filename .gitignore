@@ -11,3 +11,7 @@ bench*.json
 !.env.example
 dist-verify/
 temp/
+docs/api/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+apps/docs/.api-input/

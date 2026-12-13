@@ -6,7 +6,7 @@ Reproduce with one command, after `pnpm install && pnpm build`:
 pnpm load:matchmaker 10000 4000   # players in-process, WebSocket clients
 ```
 
-The script is [`apps/matchmaker/load/load.ts`](../../apps/matchmaker/load/load.ts). Results from 13 December 2026, on a 16-thread desktop CPU under WSL2, with 15 GB of RAM:
+The script is [`apps/matchmaker/load/load.ts`](https://github.com/jnr-rodrigues/tickback/blob/develop/apps/matchmaker/load/load.ts). Results from 13 December 2026, on a 16-thread desktop CPU under WSL2, with 15 GB of RAM:
 
 ```text
 Node v24.22.3 on linux/x64
