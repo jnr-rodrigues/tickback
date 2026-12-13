@@ -1,0 +1,40 @@
+{
+  "name": "@tickback/matchmaking",
+  "version": "0.0.0",
+  "description": "Glicko-2 ratings and a matchmaking queue with widening search and parties. No I/O: bring your own server.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.bench.*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jnr-rodrigues/tickback.git",
+    "directory": "packages/matchmaking"
+  },
+  "homepage": "https://github.com/jnr-rodrigues/tickback#readme",
+  "bugs": "https://github.com/jnr-rodrigues/tickback/issues",
+  "keywords": [
+    "matchmaking",
+    "glicko-2",
+    "rating",
+    "multiplayer",
+    "game"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

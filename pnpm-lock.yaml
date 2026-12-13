@@ -103,6 +103,8 @@ importers:
         specifier: 1.6.0
         version: 1.6.0(typescript@7.0.2)
 
+  packages/matchmaking: {}
+
   packages/netcode:
     dependencies:
       '@tickback/protocol':
