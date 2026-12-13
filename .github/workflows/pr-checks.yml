@@ -48,6 +48,7 @@ jobs:
             content
             protocol
             matchmaker
+            matchmaking
             arena
             ci
             deps

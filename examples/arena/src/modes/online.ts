@@ -40,14 +40,15 @@ export class OnlineMatch {
   phase: OnlinePhase = 'connecting';
   /** Recent final-state checksums (frame → hash), for the e2e check and desync reports. */
   readonly checksums = new Map<number, number>();
-  readonly #signaling: Signaling;
+  /** Whatever opened the connection; closed with the match. */
+  readonly #signaling: { close(): void };
   readonly #events: OnlineEvents;
   #transport: DataChannelTransport | null = null;
   #handshake: HandshakeResult | null = null;
   #lastHeard = 0;
   #lastRemoteFrame = -1;
 
-  private constructor(signaling: Signaling, events: OnlineEvents, fingerprint: number) {
+  private constructor(signaling: { close(): void }, events: OnlineEvents, fingerprint: number) {
     this.fingerprint = fingerprint;
     this.#signaling = signaling;
     this.#events = events;
@@ -89,6 +90,44 @@ export class OnlineMatch {
       match.#set('handshake', 'Connected. Checking versions…');
       const transport = match.#connect(channel, 1, 0);
       return joinHandshake(transport, 0, { fingerprint: options.fingerprint });
+    });
+    return match;
+  }
+
+  /**
+   * A match the matchmaker arranged: the channel comes from its signaling,
+   * the seed and map from the server, so both sides agree before talking.
+   */
+  static matched(
+    connection: { channel: Promise<DataChannelLike>; close(): void },
+    events: OnlineEvents,
+    options: {
+      fingerprint: number;
+      inputDelay: number;
+      you: number;
+      seed: number;
+      mapIndex: number;
+    },
+  ): OnlineMatch {
+    const match = new OnlineMatch(connection, events, options.fingerprint);
+    void match.#run(async () => {
+      match.#set('connecting', 'Opponent found. Connecting…');
+      const channel = await connection.channel;
+      match.#set('handshake', 'Connected. Checking versions…');
+      const other = 1 - options.you;
+      const transport = match.#connect(channel, options.you, other);
+      if (options.you === 0) {
+        return hostHandshake(transport, other, {
+          fingerprint: options.fingerprint,
+          settings: {
+            players: 2,
+            seed: options.seed,
+            inputDelay: options.inputDelay,
+            options: [options.mapIndex],
+          },
+        });
+      }
+      return joinHandshake(transport, other, { fingerprint: options.fingerprint });
     });
     return match;
   }

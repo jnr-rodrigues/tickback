@@ -9,6 +9,8 @@ import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
 import { ReplayViewer } from './modes/replay.js';
+import { MatchmakerClient, matchmakerUrl } from './net/matchmaker.js';
+import { matchChannel } from './net/webrtc.js';
 import { downloadJson, stamp } from './ui/files.js';
 import { listenToInput, setCharacter } from './ui/input.js';
 import { type Peer, peerFrame } from './ui/peer.js';
@@ -43,6 +45,8 @@ const ui = {
   replayPause: $<HTMLButtonElement>('replay-pause'),
   replaySpeed: $<HTMLSelectElement>('replay-speed'),
   map: $<HTMLSelectElement>('map'),
+  findMatch: $<HTMLButtonElement>('find-match'),
+  cancelSearch: $<HTMLButtonElement>('cancel-search'),
 };
 
 for (const [i, m] of maps.entries())
@@ -75,6 +79,9 @@ const brokerParam = params.get('broker');
 
 let local: LocalMatch | null = null;
 let online: OnlineMatch | null = null;
+/** Matchmaker to queue on: a local one via `?mm=localhost:port`, or the one set at build time. */
+const mmUrl = matchmakerUrl(params.get('mm'), import.meta.env.VITE_MATCHMAKER_URL);
+let mm: MatchmakerClient | null = null;
 let viewer: ReplayViewer | null = null;
 
 /** The peer whose match is on screen as "you" (local demo: player 1). */
@@ -134,6 +141,7 @@ async function main(): Promise<void> {
   app.renderer.on('resize', layout);
 
   const startLocal = () => {
+    leaveMatchmaker();
     local?.close();
     local = new LocalMatch(readConditions(), Number(ui.delay.value), mapIndex());
     setViews([
@@ -212,6 +220,93 @@ async function main(): Promise<void> {
         });
   };
 
+  const leaveMatchmaker = () => {
+    mm?.close();
+    mm = null;
+    online?.close();
+    online = null;
+    ui.cancelSearch.hidden = true;
+    ui.controls.hidden = false;
+    ui.online.hidden = true;
+  };
+
+  const findMatch = async () => {
+    if (!mmUrl) return;
+    local?.close();
+    local = null;
+    ui.controls.hidden = true;
+    ui.online.hidden = false;
+    ui.inviteBox.hidden = true;
+    ui.cancelSearch.hidden = false;
+    let view = new ArenaView('Find match', 0xf1edf5, arenaFor(DEFAULT_MAP));
+    setViews([view]);
+    const say = (message: string, kind: 'info' | 'ok' | 'error' = 'info') => {
+      ui.status.textContent = message;
+      ui.status.dataset.kind = kind;
+      view.banner = kind === 'ok' ? '' : message;
+    };
+    say('Connecting to the matchmaker…');
+    let client: MatchmakerClient;
+    try {
+      client = await MatchmakerClient.connect(mmUrl, {
+        game: 'tickback-arena',
+        build: fingerprint,
+      });
+    } catch (error) {
+      say((error as Error).message, 'error');
+      return;
+    }
+    mm = client;
+    const me = client.you;
+    let since = 0;
+    const timer = setInterval(() => {
+      if (!since || online) return;
+      const s = Math.floor((Date.now() - since) / 1000);
+      say(
+        `Searching for an opponent… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · your rating ${me.rating} ±${me.rd}`,
+      );
+    }, 1000);
+    client.on((m) => {
+      if (m.t === 'queued') {
+        since = Date.now();
+        say(`Searching for an opponent… · your rating ${me.rating} ±${me.rd}`);
+      } else if (m.t === 'error') {
+        clearInterval(timer);
+        if (!online || online.phase !== 'playing') say(m.message, 'error');
+      } else if (m.t === 'match') {
+        clearInterval(timer);
+        ui.cancelSearch.hidden = true;
+        const opponent = m.players[1 - m.you];
+        const mapIndex = m.seed % maps.length;
+        view = new ArenaView(
+          `vs ${opponent?.name ?? '?'} (${opponent?.rating ?? '?'})`,
+          0xf1edf5,
+          arenaFor(mapIndex),
+        );
+        setViews([view]);
+        const connection = matchChannel(client, m.match, m.you);
+        online = OnlineMatch.matched(
+          {
+            channel: connection.channel,
+            close() {
+              connection.close();
+              client.send({ t: 'leave-match', match: m.match });
+            },
+          },
+          {
+            phase(phase, message, isError) {
+              say(message, isError ? 'error' : phase === 'playing' ? 'ok' : 'info');
+              if (phase === 'playing')
+                view.title = `You · player ${m.you + 1} vs ${opponent?.name ?? '?'} · ${view.config.mapName}`;
+            },
+          },
+          { fingerprint, inputDelay: Number(ui.delay.value), you: m.you, seed: m.seed, mapIndex },
+        );
+      }
+    });
+    client.send({ t: 'queue', mode: '1v1' });
+  };
+
   const outputs = () => {
     const c = readConditions();
     $('latency-out').textContent = `${c.latencyMs} ms`;
@@ -225,6 +320,9 @@ async function main(): Promise<void> {
   document.getElementById('character')?.addEventListener('change', startLocal);
   ui.restart.addEventListener('click', startLocal);
   ui.playOnline.addEventListener('click', () => void startOnline(null));
+  ui.findMatch.hidden = !mmUrl;
+  ui.findMatch.addEventListener('click', () => void findMatch());
+  ui.cancelSearch.addEventListener('click', startLocal);
   ui.copy.addEventListener('click', async () => {
     await navigator.clipboard.writeText(ui.invite.value).catch(() => ui.invite.select());
     ui.copy.textContent = 'Copied';
@@ -232,7 +330,10 @@ async function main(): Promise<void> {
       ui.copy.textContent = 'Copy link';
     }, 1500);
   });
-  addEventListener('beforeunload', () => online?.close());
+  addEventListener('beforeunload', () => {
+    online?.close();
+    mm?.close();
+  });
 
   for (const button of ui.downloadReplay) {
     button.addEventListener('click', () => {
@@ -266,7 +367,8 @@ async function main(): Promise<void> {
   });
 
   // Buttons start disabled in the HTML: clicks before this point would be lost.
-  for (const b of [ui.playOnline, ui.watchReplay, ...ui.downloadReplay]) b.disabled = false;
+  for (const b of [ui.playOnline, ui.findMatch, ui.watchReplay, ...ui.downloadReplay])
+    b.disabled = false;
 
   const joinId = params.get('join');
   if (joinId) void startOnline(joinId);
