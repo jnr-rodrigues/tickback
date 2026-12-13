@@ -337,7 +337,11 @@ describe('Matchmaker', () => {
       return { conn, inbox };
     });
     clients[0]?.conn.receive({ t: 'queue', mode: '1v1' });
-    expect(hub.live().queues).toEqual([{ mode: '1v1', size: 1 }]);
+    expect(hub.live().queues).toEqual([
+      { mode: '1v1', size: 1 },
+      { mode: '2v2', size: 0 },
+      { mode: '3v3', size: 0 },
+    ]);
     now = 4000;
     clients[1]?.conn.receive({ t: 'queue', mode: '1v1' });
     clients[1]?.conn.receive({ t: 'queue', mode: 'nope' });

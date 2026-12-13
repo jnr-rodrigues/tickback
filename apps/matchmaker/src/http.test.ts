@@ -30,7 +30,11 @@ describe('matchmaker HTTP routes', () => {
     expect(await (await fetch(`${base}/stats`, auth)).json()).toMatchObject({
       version: 'test',
       online: 0,
-      queues: [{ mode: '1v1', size: 0 }],
+      queues: [
+        { mode: '1v1', size: 0 },
+        { mode: '2v2', size: 0 },
+        { mode: '3v3', size: 0 },
+      ],
       recent: [],
     });
   });
