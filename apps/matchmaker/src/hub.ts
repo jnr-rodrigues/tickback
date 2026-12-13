@@ -34,7 +34,7 @@ export interface Connection {
 export interface MatchmakerOptions {
   readonly secret: string;
   readonly store?: RatingStore;
-  /** Queue modes by name. Default: `1v1`. */
+  /** Queue modes by name. Default: `1v1`, `2v2` and `3v3`. */
   readonly modes?: Readonly<Record<string, QueueOptions & { teamSize: number }>>;
   /** Matches still open after this long end with `timeout`. */
   readonly matchTimeoutMs?: number;
@@ -90,7 +90,11 @@ export interface Match {
   deadline: number | null;
 }
 
-const DEFAULT_MODES = { '1v1': { teamSize: 1 } } as const;
+const DEFAULT_MODES = {
+  '1v1': { teamSize: 1 },
+  '2v2': { teamSize: 2 },
+  '3v3': { teamSize: 3 },
+} as const;
 
 /**
  * The matchmaker without any network: sessions, parties, queues, matches and

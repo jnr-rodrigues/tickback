@@ -71,7 +71,10 @@
       <button id="watch-replay" type="button" disabled>Watch replay…</button>
       <input id="replay-file" type="file" accept=".json,application/json" hidden />
       <button id="play-online" type="button" disabled class="primary">Play online ▸</button>
-      <button id="find-match" type="button" disabled hidden class="primary">Find match ▸</button>
+      <span id="mm-controls" hidden>
+        <label>Ranked <select id="mm-mode"><option value="1v1">1v1</option><option value="2v2">2v2</option><option value="3v3">3v3</option></select></label>
+        <button id="find-match" type="button" disabled class="primary">Find match ▸</button>
+      </span>
     </section>
     <section id="online" aria-label="Online match" hidden>
       <span id="online-status" role="status" aria-live="polite"></span>
