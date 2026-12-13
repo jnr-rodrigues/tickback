@@ -47,7 +47,10 @@ export function attachWebSocket(
     let last = Date.now();
     let strikes = 0;
     const strike = () => {
-      if (++strikes >= STRIKES) socket.close(1008, 'too many bad messages');
+      if (++strikes >= STRIKES) {
+        hub.telemetry.log('warn', 'connection-dropped', { reason: 'too many bad messages' });
+        socket.close(1008, 'too many bad messages');
+      }
     };
 
     socket.on('message', (data, isBinary) => {
@@ -55,12 +58,14 @@ export function attachWebSocket(
       tokens = Math.min(burst, tokens + ((now - last) / 1000) * rate);
       last = now;
       if (tokens < 1) {
+        hub.telemetry.error('rate-limited');
         send({ t: 'error', code: 'rate-limited', message: 'slow down' });
         return strike();
       }
       tokens--;
       const message = isBinary ? null : parseClientMessage(data.toString());
       if (!message) {
+        hub.telemetry.error('bad-message');
         send({ t: 'error', code: 'bad-message', message: 'not a valid message' });
         return strike();
       }

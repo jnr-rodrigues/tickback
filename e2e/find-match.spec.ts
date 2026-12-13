@@ -53,6 +53,31 @@ test('two players find each other through the matchmaker and play in sync', asyn
   await Promise.all(contexts.map((c) => c.close()));
 });
 
+test('a player who leaves loses by forfeit, verified on the server', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const contexts = await Promise.all([0, 1].map(() => browser.newContext()));
+  const pages = await Promise.all(contexts.map((c) => c.newPage()));
+  for (const page of pages) {
+    await page.goto(`/?mm=localhost:${matchmakerPort}`);
+    await page.getByRole('button', { name: /find match/i }).click();
+  }
+  for (const page of pages) {
+    await expect(page.locator('#online-status')).toContainText('Playing online', {
+      timeout: 25_000,
+    });
+  }
+  await pages[0]?.waitForTimeout(1500);
+  await contexts[1]?.close();
+  // The one who stayed sends their replay; the server re-simulates it with the arena's verifier.
+  await expect(pages[0]?.locator('#online-status') ?? null).toContainText('win by forfeit', {
+    timeout: 40_000,
+  });
+  await expect(pages[0]?.locator('#online-status') ?? null).toContainText(
+    /Rating 1\d{3} \(\+\d+\)/,
+  );
+  await contexts[0]?.close();
+});
+
 test('the search can be cancelled', async ({ page }) => {
   await page.goto(`/?mm=localhost:${matchmakerPort}`);
   await page.getByRole('button', { name: /find match/i }).click();

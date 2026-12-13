@@ -15,6 +15,7 @@ import {
 } from '@tickback/protocol';
 import { Identity, newPlayerId, randomCode } from './identity.js';
 import { MemoryStore, type RatingStore } from './store.js';
+import { type Logger, Telemetry } from './telemetry.js';
 import { crossCheck, type Verifier } from './verify.js';
 
 /** One connected client, whatever the transport. */
@@ -45,6 +46,8 @@ export interface MatchmakerOptions {
   readonly verifier?: Verifier;
   /** After the first result (or a player leaving), how long to wait for the others. */
   readonly resultTimeoutMs?: number;
+  /** Where log events go (default: nowhere). */
+  readonly log?: Logger;
 }
 
 interface Session {
@@ -107,6 +110,8 @@ export class Matchmaker {
   readonly #maxParty: number;
   readonly #verifier: Verifier | null;
   readonly #resultTimeout: number;
+  /** Metrics, logs and recent outcomes. */
+  readonly telemetry: Telemetry;
 
   constructor(options: MatchmakerOptions) {
     this.#identity = new Identity(options.secret);
@@ -117,7 +122,26 @@ export class Matchmaker {
     this.#random = options.random ?? Math.random;
     this.#verifier = options.verifier ?? null;
     this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
+    this.telemetry = new Telemetry(() => this.live(), options.log);
     this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
+  }
+
+  /** Live numbers for metrics and the dashboard. */
+  live(): {
+    online: number;
+    parties: number;
+    matches: number;
+    queues: { mode: string; size: number }[];
+  } {
+    const byMode = new Map<string, number>(Object.keys(this.#modes).map((m) => [m, 0]));
+    for (const q of this.#queues.values())
+      byMode.set(q.mode, (byMode.get(q.mode) ?? 0) + q.queue.size);
+    return {
+      online: this.#sessions.size,
+      parties: this.#parties.size,
+      matches: this.#matches.size,
+      queues: [...byMode].map(([mode, size]) => ({ mode, size })),
+    };
   }
 
   stats(): { online: number; queued: number; parties: number; matches: number } {
@@ -138,8 +162,10 @@ export class Matchmaker {
   /** A client connected; nothing is allowed until its `hello`. */
   connect(client: Client): Connection {
     let session: Session | null = null;
+    this.telemetry.connections.inc();
     return {
       receive: (m) => {
+        this.telemetry.messages.inc({ type: m.t });
         if (m.t === 'ping') return client.send({ t: 'pong', time: this.#now() });
         if (m.t === 'hello') {
           if (session) return this.#error(client, 'bad-message', 'already said hello');
@@ -158,6 +184,7 @@ export class Matchmaker {
 
   /** Forms matches and expires old ones. Call a few times per second. */
   tick(): void {
+    const started = performance.now();
     const now = this.#now();
     for (const q of this.#queues.values()) {
       for (const formed of q.queue.tick(now)) this.#startMatch(q.mode, formed.teams, q.tickets);
@@ -166,6 +193,7 @@ export class Matchmaker {
       if (match.deadline !== null && now >= match.deadline) this.#settle(match);
       else if (now - match.started > this.#matchTimeout) this.endMatch(match, 'timeout');
     }
+    this.telemetry.tickSeconds.observe((performance.now() - started) / 1000);
   }
 
   #hello(client: Client, m: Extract<ClientMessage, { t: 'hello' }>): Session | null {
@@ -262,7 +290,9 @@ export class Matchmaker {
     if (shared.replay.fingerprint !== match.build) {
       return this.endMatch(match, 'void', undefined, 'replay from another build');
     }
+    const verifyStarted = performance.now();
     const verdict = verifier(shared.replay, { seed: match.seed, players: match.players.length });
+    this.telemetry.verifySeconds.observe((performance.now() - verifyStarted) / 1000);
     if (!verdict.ok) return this.endMatch(match, 'void', undefined, verdict.reason);
 
     const teamOf = (player: Session) => (match.teams[0].includes(player.id) ? 0 : 1);
@@ -410,6 +440,25 @@ export class Matchmaker {
     ];
     for (const team of teams) for (const t of team) tickets.delete(t.id);
     const players = [...sides[0], ...sides[1]];
+    const now = this.#now();
+    for (const team of teams) {
+      for (const t of team) {
+        for (let i = 0; i < t.members.length; i++)
+          this.telemetry.queueWait.observe((now - t.since) / 1000);
+      }
+    }
+    const mean = (team: readonly Ticket[]) => {
+      const members = team.flatMap((t) => t.members);
+      return members.reduce((sum, m) => sum + m.rating.rating, 0) / Math.max(1, members.length);
+    };
+    const gap = Math.abs(mean(teams[0]) - mean(teams[1]));
+    this.telemetry.ratingGap.observe(gap);
+    this.telemetry.matchesStarted.inc({ mode });
+    this.telemetry.log('info', 'match-started', {
+      mode,
+      players: players.length,
+      gap: Math.round(gap),
+    });
     const first = players[0] as Session;
     const match: Match = {
       id: `m_${randomCode(10, this.#random)}`,
@@ -446,6 +495,12 @@ export class Matchmaker {
   /** Ends a match for everyone still in it. `ratings` maps player id → new info, when ratings changed. */
   endMatch(match: Match, reason: MatchEndReason, by?: Session, detail?: string): void {
     if (!this.#matches.delete(match.id)) return;
+    this.telemetry.matchEnded(
+      match.mode,
+      reason,
+      Math.round((this.#now() - match.started) / 1000),
+      detail,
+    );
     for (const p of match.players) {
       if (p.match !== match) continue;
       p.match = null;
@@ -489,6 +544,7 @@ export class Matchmaker {
   }
 
   #error(client: Client, code: ServerErrorCode, message: string) {
+    this.telemetry.error(code);
     client.send({ t: 'error', code, message });
   }
 }
