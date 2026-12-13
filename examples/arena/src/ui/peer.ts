@@ -1,6 +1,7 @@
 import type { PeerLink, RollbackSession } from '@tickback/netcode';
 import { fxToFloat } from '@tickback/sim';
 import type { ArenaState } from '../game/rules.js';
+import type { ViewFrame } from './view.js';
 
 /** One peer's session plus what the debug overlay shows about it. */
 export interface Peer {
@@ -41,4 +42,23 @@ export function tickPeer(peer: Peer, readInput: () => number): void {
     if (jump > 6) peer.ghost = { ...before, ttl: 24 };
   }
   if (peer.ghost && --peer.ghost.ttl <= 0) peer.ghost = null;
+}
+
+/** What the view draws for a live peer. */
+export function peerFrame(peer: Peer): ViewFrame {
+  const s = peer.session;
+  const st = s.stats;
+  const rtt = Number.isNaN(peer.link.rttMs) ? '…' : `${Math.round(peer.link.rttMs)} ms`;
+  return {
+    state: s.state,
+    me: s.localPlayer,
+    depths: peer.depths,
+    ghost: peer.ghost,
+    desync: s.desync !== null,
+    debug: [
+      `frame ${s.frame} · rtt ${rtt} · input delay ${s.inputDelay}f · sync waits ${peer.waits}`,
+      `rollbacks ${st.rollbacks} (last ${st.lastRollbackDepth}f, max ${st.maxRollbackDepth}f) · stalls ${st.stalls}`,
+      s.desync ? `DESYNC at frame ${s.desync.frame}` : 'in sync: checksums agree',
+    ],
+  };
 }

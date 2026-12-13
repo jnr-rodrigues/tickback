@@ -7,10 +7,12 @@ import {
   hostHandshake,
   joinHandshake,
   PeerLink,
+  ReplayRecorder,
   RollbackSession,
 } from '@tickback/netcode';
+import { APP } from '../build.js';
 import { trainingYard as config } from '../game/content.js';
-import { arenaGame, createArenaState } from '../game/rules.js';
+import { type ArenaState, arenaGame, createArenaState } from '../game/rules.js';
 import type { Signaling } from '../net/signaling.js';
 import { wasdInput } from '../ui/input.js';
 import { createPeer, type Peer, tickPeer } from '../ui/peer.js';
@@ -30,6 +32,8 @@ const SILENCE_MS = 8000;
 /** A match against another browser, over WebRTC. */
 export class OnlineMatch {
   peer: Peer | null = null;
+  recorder: ReplayRecorder<ArenaState> | null = null;
+  readonly fingerprint: number;
   phase: OnlinePhase = 'connecting';
   /** Recent final-state checksums (frame → hash), for the e2e check and desync reports. */
   readonly checksums = new Map<number, number>();
@@ -40,7 +44,8 @@ export class OnlineMatch {
   #lastHeard = 0;
   #lastRemoteFrame = -1;
 
-  private constructor(signaling: Signaling, events: OnlineEvents) {
+  private constructor(signaling: Signaling, events: OnlineEvents, fingerprint: number) {
+    this.fingerprint = fingerprint;
     this.#signaling = signaling;
     this.#events = events;
   }
@@ -50,7 +55,7 @@ export class OnlineMatch {
     events: OnlineEvents,
     options: { fingerprint: number; inputDelay: number },
   ): OnlineMatch {
-    const match = new OnlineMatch(signaling, events);
+    const match = new OnlineMatch(signaling, events, options.fingerprint);
     void match.#run(async () => {
       match.#set('connecting', 'Opening a match…');
       const { id, guest } = await signaling.host();
@@ -74,7 +79,7 @@ export class OnlineMatch {
     id: string,
     options: { fingerprint: number },
   ): OnlineMatch {
-    const match = new OnlineMatch(signaling, events);
+    const match = new OnlineMatch(signaling, events, options.fingerprint);
     void match.#run(async () => {
       match.#set('connecting', 'Joining the match…');
       const channel = await signaling.join(id);
@@ -90,6 +95,7 @@ export class OnlineMatch {
     const peer = this.peer;
     if (!peer || this.phase !== 'playing') return;
     tickPeer(peer, () => wasdInput(peer.session.state, peer.session.localPlayer, view));
+    this.recorder?.update();
     const remote = peer.link.remoteFrame.get(1 - peer.session.localPlayer) ?? -1;
     if (remote !== this.#lastRemoteFrame) {
       this.#lastRemoteFrame = remote;
@@ -123,12 +129,15 @@ export class OnlineMatch {
         },
       );
       const link = new PeerLink(session, this.#transport as DataChannelTransport, [0, 1]);
-      const broadcast = session.onChecksum;
-      session.onChecksum = (frame, hash) => {
+      session.subscribeChecksums((frame, hash) => {
         this.checksums.set(frame, hash);
         if (this.checksums.size > 600) this.checksums.delete(frame - 600);
-        broadcast?.(frame, hash);
-      };
+      });
+      this.recorder = new ReplayRecorder(session, {
+        fingerprint: this.fingerprint,
+        settings: result.settings,
+        app: APP,
+      });
       this.peer = createPeer(session, link);
       this.#lastHeard = performance.now();
       this.#set('playing', `Playing online as player ${result.localPlayer + 1}.`);

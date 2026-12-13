@@ -17,6 +17,12 @@ export {
 } from './handshake.js';
 export { PeerLink, type PeerLinkOptions } from './peer-link.js';
 export {
+  type RecorderOptions,
+  type ReplayMismatch,
+  ReplayPlayer,
+  ReplayRecorder,
+} from './replay.js';
+export {
   type Desync,
   RollbackSession,
   type SessionOptions,
