@@ -47,6 +47,45 @@ export const ticketRating = (t: Ticket): number =>
 
 const size = (t: Ticket) => t.members.length;
 
+/** How many of the closest candidates the team search considers per anchor. */
+const SEARCH_POOL = 16;
+
+/**
+ * Every way to pick tickets from `pool` (from index `start`, skipping `used`)
+ * whose sizes add up to `free`, in pool order; with `want`, only picks whose
+ * sizes are exactly that multiset. Picked ids stay in `used` while a result
+ * is being looked at.
+ */
+function* fills(
+  free: number,
+  pool: readonly Ticket[],
+  start: number,
+  used: Set<string>,
+  want: readonly number[] | null,
+): Generator<Ticket[]> {
+  if (free === 0) {
+    if (!want || want.length === 0) yield [];
+    return;
+  }
+  for (let i = start; i < pool.length; i++) {
+    const t = pool[i] as Ticket;
+    const n = size(t);
+    if (used.has(t.id) || n > free) continue;
+    let rest = want;
+    if (want) {
+      const k = want.indexOf(n);
+      if (k < 0) continue;
+      rest = [...want.slice(0, k), ...want.slice(k + 1)];
+    }
+    used.add(t.id);
+    try {
+      for (const tail of fills(free - n, pool, i + 1, used, rest)) yield [t, ...tail];
+    } finally {
+      used.delete(t.id);
+    }
+  }
+}
+
 /**
  * Pairs tickets into fair matches. The accepted rating gap widens with
  * waiting time, so strong matches come first and nobody waits forever.
@@ -157,38 +196,25 @@ export class MatchQueue {
   }
 
   /**
-   * Fills the anchor's team, then an opponent team of the same shape from
-   * `near` (closest first); with `mixed`, any opponents that fill a team.
+   * Builds the anchor's team and an opponent team from `near` (closest first).
+   * Same-shape opponents are searched first over every way to fill the
+   * anchor's team; with `mixed`, any opponents that fill a team will do.
+   * The search backtracks, so a valid split is never missed because the
+   * closest tickets were taken first (only the closest `SEARCH_POOL` count).
    */
   #build(anchor: Ticket, near: readonly Ticket[], mixed: boolean): Match | null {
-    const taken = new Set<string>();
-    const fill = (team: Ticket[], shape: number[] | null): boolean => {
-      let free = this.teamSize - team.reduce((s, t) => s + size(t), 0);
-      const want = shape ? [...shape] : null;
-      for (const t of near) {
-        if (free === 0) break;
-        if (taken.has(t.id) || size(t) > free) continue;
-        if (want) {
-          const i = want.indexOf(size(t));
-          if (i < 0) continue;
-          want.splice(i, 1);
-        }
-        team.push(t);
-        taken.add(t.id);
-        free -= size(t);
+    const pool = near.slice(0, SEARCH_POOL);
+    const used = new Set<string>([anchor.id]);
+    const attempt = (sameShape: boolean): Match | null => {
+      for (const rest of fills(this.teamSize - size(anchor), pool, 0, used, null)) {
+        // `fills` keeps `rest` in `used` while suspended here.
+        const mine = [anchor, ...rest];
+        const shape = sameShape ? mine.map(size) : null;
+        const theirs = fills(this.teamSize, pool, 0, used, shape).next();
+        if (!theirs.done) return { teams: [mine, theirs.value] };
       }
-      return free === 0;
+      return null;
     };
-
-    const mine: Ticket[] = [anchor];
-    taken.add(anchor.id);
-    if (!fill(mine, null)) return null;
-    const shape = mine.map(size).sort((a, b) => a - b);
-    const theirs: Ticket[] = [];
-    if (fill(theirs, shape)) return { teams: [mine, theirs] };
-    if (!mixed) return null;
-    for (const t of theirs) taken.delete(t.id);
-    theirs.length = 0;
-    return fill(theirs, null) ? { teams: [mine, theirs] } : null;
+    return attempt(true) ?? (mixed ? attempt(false) : null);
   }
 }
