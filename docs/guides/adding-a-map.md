@@ -68,7 +68,11 @@ Maps can also describe what the game does with them and what stands on them:
 ```json
 {
   "areas": [
-    { "id": "site-a", "kind": "bomb-site", "polygon": [[820, 300], [1040, 300], [1040, 520], [820, 520]] }
+    {
+      "id": "site-a",
+      "kind": "bomb-site",
+      "polygon": [[820, 300], [1040, 300], [1040, 520], [820, 520]]
+    }
   ],
   "props": [
     { "kind": "barrel", "x": 600, "y": 410, "w": 28, "h": 28, "solid": true },
