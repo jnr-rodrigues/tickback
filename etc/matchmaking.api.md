@@ -52,6 +52,7 @@ export const NEW_PLAYER: Rating;
 export interface QueueOptions {
     readonly anyoneAfterMs?: number;
     readonly baseWindow?: number;
+    readonly mixedShapesAfterMs?: number;
     readonly teamSize?: number;
     readonly widenPerSecond?: number;
 }

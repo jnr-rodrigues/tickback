@@ -45,12 +45,12 @@ describe('MatchQueue', () => {
     expect(q.tick(5000).map(ids)).toEqual([[['old'], ['new']]]);
   });
 
-  it('matches parties only against teams of the same shape', () => {
+  it('matches parties against teams of the same shape first', () => {
     const q = new MatchQueue({ teamSize: 2, baseWindow: 200 });
     q.enqueue(party('duo', [1500, 1500], 0));
     q.enqueue(solo('s1', 1500, 1));
     q.enqueue(solo('s2', 1500, 2));
-    expect(q.tick(10)).toEqual([]); // a duo never meets two solos
+    expect(q.tick(10)).toEqual([]); // early on, a duo does not meet two solos
     q.enqueue(solo('s3', 1500, 3));
     q.enqueue(party('duo2', [1490, 1510], 4));
     expect(q.tick(10).map(ids)).toEqual([[['duo'], ['duo2']]]); // three solos: not enough for 2v2
@@ -61,6 +61,16 @@ describe('MatchQueue', () => {
         ['s3', 's4'],
       ],
     ]);
+  });
+
+  it('lets a party meet a team of another shape after waiting', () => {
+    const q = new MatchQueue({ teamSize: 2, baseWindow: 200, mixedShapesAfterMs: 30_000 });
+    q.enqueue(party('duo', [1500, 1500], 0));
+    q.enqueue(solo('s1', 1500, 1000));
+    q.enqueue(solo('s2', 1500, 2000));
+    expect(q.tick(29_999)).toEqual([]);
+    expect(q.tick(30_000).map(ids)).toEqual([[['duo'], ['s1', 's2']]]);
+    expect(q.size).toBe(0);
   });
 
   it('rejects tickets that can never fit and duplicates', () => {
@@ -87,7 +97,11 @@ describe('MatchQueue', () => {
           },
         ),
         (teamSize, raw) => {
-          const q = new MatchQueue({ teamSize, anyoneAfterMs: 60_000 });
+          const q = new MatchQueue({
+            teamSize,
+            anyoneAfterMs: 60_000,
+            mixedShapesAfterMs: Number.POSITIVE_INFINITY,
+          });
           raw.forEach((r, i) => {
             if (r.size <= teamSize)
               q.enqueue(party(`t${i}`, Array(r.size).fill(r.rating), r.since));
