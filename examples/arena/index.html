@@ -40,8 +40,10 @@
   <body>
     <header>
       <strong>tickback</strong>
-      <span>rollback netcode demo: a top-down 1v1 arena</span>
+      <span>rollback netcode demo: a top-down arena, 1v1 to 3v3</span>
       <span class="help"><kbd>WASD</kbd> move · <kbd>mouse</kbd> aim · <kbd>click</kbd>/<kbd>Space</kbd> fire · <kbd>R</kbd> reload · <kbd>1</kbd>–<kbd>4</kbd> weapons · <kbd>Q</kbd> <kbd>E</kbd> abilities · sand and water slow you down</span>
+      <a href="./docs/">Docs</a>
+      <a href="./deflect/">Deflect (2nd example)</a>
       <a href="https://github.com/jnr-rodrigues/tickback">GitHub</a>
     </header>
     <section id="controls" aria-label="Local demo settings">
@@ -51,6 +53,8 @@
         <select id="opponent">
           <option value="bot">Bot</option>
           <option value="human">2nd player (arrows, Enter, Right Shift)</option>
+          <option value="2v2">2v2 with bots</option>
+          <option value="3v3">3v3 with bots</option>
         </select>
       </label>
       <label>Latency <input id="latency" type="range" min="0" max="200" step="5" value="50" /><output id="latency-out"></output></label>
@@ -69,7 +73,10 @@
       <button id="watch-replay" type="button" disabled>Watch replay…</button>
       <input id="replay-file" type="file" accept=".json,application/json" hidden />
       <button id="play-online" type="button" disabled class="primary">Play online ▸</button>
-      <button id="find-match" type="button" disabled hidden class="primary">Find match ▸</button>
+      <span id="mm-controls" hidden>
+        <label>Ranked <select id="mm-mode"><option value="1v1">1v1</option><option value="2v2">2v2</option><option value="3v3">3v3</option></select></label>
+        <button id="find-match" type="button" disabled class="primary">Find match ▸</button>
+      </span>
     </section>
     <section id="online" aria-label="Online match" hidden>
       <span id="online-status" role="status" aria-live="polite"></span>

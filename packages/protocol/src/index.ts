@@ -1,9 +1,18 @@
 /** Bumped on any wire-incompatible change. Peers refuse mismatched versions. */
-export const PROTOCOL_VERSION = 4 as const;
+export const PROTOCOL_VERSION = 5 as const;
 
+/** Messages between peers during a match (handshake, inputs, pings). */
 export type PeerMessage =
   /** First message on a new connection, from both sides. */
-  | { readonly t: 'hello'; readonly version: number; readonly fingerprint: number }
+  | {
+      readonly t: 'hello';
+      readonly version: number;
+      readonly fingerprint: number;
+      /** Digest of pre-arranged match settings (matchmaker matches only). */
+      readonly settings?: number;
+      /** This hello answers another one: never answer it back. */
+      readonly ack?: boolean;
+    }
   /** Host → guest: accepted; here are your slot and the match settings. */
   | {
       readonly t: 'welcome';
@@ -30,11 +39,14 @@ export type PeerMessage =
   | { readonly t: 'ping'; readonly time: number }
   | { readonly t: 'pong'; readonly time: number };
 
-export type RefuseReason = 'protocol-mismatch' | 'content-mismatch' | 'match-full' | 'left';
+/** Why a peer refused the handshake. */
+export type RefuseReason =
+  'protocol-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
 
 const REFUSE_REASONS: readonly string[] = [
   'protocol-mismatch',
   'content-mismatch',
+  'settings-mismatch',
   'match-full',
   'left',
 ];
@@ -51,12 +63,18 @@ export const isOptions = (v: unknown): boolean =>
     v.length <= MAX_OPTIONS &&
     v.every((x) => Number.isInteger(x) && Math.abs(x) <= 0x7fffffff));
 
+/** Validates a decoded value as a {@link PeerMessage}; the peer on the other side is never trusted. */
 export function isPeerMessage(value: unknown): value is PeerMessage {
   if (typeof value !== 'object' || value === null) return false;
   const m = value as Record<string, unknown>;
   switch (m.t) {
     case 'hello':
-      return isUint(m.version) && isUint32(m.fingerprint);
+      return (
+        isUint(m.version) &&
+        isUint32(m.fingerprint) &&
+        (m.settings === undefined || isUint32(m.settings)) &&
+        (m.ack === undefined || typeof m.ack === 'boolean')
+      );
     case 'welcome':
       return (
         isUint(m.player) &&
@@ -94,6 +112,7 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+/** Encodes a peer message as bytes for a data channel. */
 export const encodePeerMessage = (message: PeerMessage): Uint8Array =>
   encoder.encode(JSON.stringify(message));
 

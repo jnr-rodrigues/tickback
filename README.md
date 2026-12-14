@@ -30,9 +30,12 @@ That only works if the simulation is **perfectly deterministic**: the same input
 - a **deterministic, extensible simulation core** (fixed-point math, seeded RNG kept in state, cheap state hashing) where games register their own weapons, abilities, effects and terrain;
 - a **data-driven content system** that separates gameplay (simulated) from looks (rendered only);
 - a **matchmaker** with Glicko-2 ratings, parties, WebRTC signaling and server-side replay verification;
-- an **example game**: a top-down 1v1 arena, played peer-to-peer in the browser.
+- an **example game**: a top-down arena, from 1v1 to 3v3, played peer-to-peer in the browser.
+- a **second example**, [Deflect](examples/deflect): a paddle duel drawn with plain Canvas 2D. It uses only the documented API, and a test enforces that.
 
 ## Using it
+
+**Documentation: [jnr-rodrigues.github.io/tickback/docs](https://jnr-rodrigues.github.io/tickback/docs/)**. It has a getting-started guide and the full API reference.
 
 A game only has to describe how one frame advances. Everything else (prediction, snapshots, rollback, desync detection) comes from the session.
 

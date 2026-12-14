@@ -64,6 +64,13 @@ jobs:
           VITE_BASE: ${{ needs.target.outputs.base }}
           # Per-environment variable (Settings → Environments). Empty = no Find match button.
           VITE_MATCHMAKER_URL: ${{ vars.MATCHMAKER_URL }}
+      - name: Docs site, published next to the demo (<demo>/docs/)
+        run: |
+          pnpm --filter @tickback/docs build
+          cp -r docs/.vitepress/dist examples/arena/dist/docs
+        env:
+          DOCS_BASE: ${{ needs.target.outputs.base }}docs/
+          DEMO_URL: ${{ needs.target.outputs.url }}
       - id: publish
         continue-on-error: true # a push racing another environment's deploy is retried below
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0

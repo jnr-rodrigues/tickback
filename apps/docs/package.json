@@ -1,0 +1,17 @@
+{
+  "name": "@tickback/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The tickback documentation site: guides and the generated API reference.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "api": "node scripts/api-markdown.mjs",
+    "dev": "pnpm api && vitepress dev ../../docs",
+    "build": "pnpm api && vitepress build ../../docs"
+  },
+  "devDependencies": {
+    "@microsoft/api-documenter": "7.30.22",
+    "vitepress": "1.6.4"
+  }
+}

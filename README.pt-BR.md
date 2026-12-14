@@ -24,7 +24,8 @@ Isso só funciona se a simulação for **perfeitamente determinística**: os mes
 - um **núcleo de simulação determinístico e extensível**: matemática de ponto fixo, RNG guardado no estado, hash barato do estado; cada jogo registra suas armas, habilidades, efeitos e terrenos;
 - um **sistema de conteúdo por dados** que separa jogabilidade (simulada) de aparência (só renderizada);
 - um **matchmaker** com rating Glicko-2, grupos, signaling WebRTC e verificação de replay no servidor;
-- um **jogo de exemplo**: arena top-down 1x1, P2P no navegador.
+- um **jogo de exemplo**: arena top-down, de 1x1 a 3x3, P2P no navegador.
+- um **segundo exemplo**, [Deflect](examples/deflect): duelo de raquetes em Canvas 2D puro, que usa só a API documentada (um teste garante isso).
 
 ## Começando
 
@@ -49,3 +50,7 @@ Contribuições são bem-vindas (issues e PRs podem ser em português ou inglês
 ## Conteúdo
 
 Mapas e armas são arquivos JSON, sem código: veja os guias (em inglês) para [adicionar um mapa](docs/guides/adding-a-map.md) ou [adicionar uma arma](docs/guides/adding-a-weapon.md) ou [adicionar um personagem ou habilidade](docs/guides/adding-a-character.md).
+
+## Documentação
+
+Guias e referência completa da API (em inglês): [jnr-rodrigues.github.io/tickback/docs](https://jnr-rodrigues.github.io/tickback/docs/).

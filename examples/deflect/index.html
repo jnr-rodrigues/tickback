@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deflect · a tickback example</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #16141c; color: #f1edf5; display: grid; justify-items: center; gap: 12px; padding: 20px; }
+      header { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; justify-content: center; }
+      header strong { font-size: 20px; }
+      kbd { background: #2a2633; border-radius: 4px; padding: 0 5px; font-size: 13px; }
+      a { color: #2fc9d6; }
+      canvas { max-width: 100%; border: 2px solid #34303f; border-radius: 6px; }
+      .controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+      #stats { color: #a59fb1; font: 13px ui-monospace, monospace; }
+      button, select { font: inherit; background: #2a2633; color: inherit; border: 1px solid #45404f; border-radius: 6px; padding: 4px 10px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Deflect</strong>
+      <span>a second tickback example: Canvas 2D, rollback, first to 5</span>
+      <span><kbd>W</kbd> <kbd>S</kbd> move</span>
+      <a href="../">the arena</a>
+      <a href="../docs/">docs</a>
+    </header>
+    <div class="controls">
+      <label>Opponent <select id="opponent"><option value="bot">Bot</option><option value="human">2nd player (↑ ↓)</option></select></label>
+      <label>Latency <input id="latency" type="range" min="0" max="200" step="10" value="80" /> <output id="latency-out"></output></label>
+      <button id="restart" type="button">Restart</button>
+    </div>
+    <canvas id="field" aria-label="The playing field"></canvas>
+    <div id="stats" role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

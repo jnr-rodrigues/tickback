@@ -1,5 +1,6 @@
 import type { Transport } from './transport.js';
 
+/** Latency, jitter and loss applied to every message. */
 export interface NetworkConditions {
   /** One-way delay in milliseconds. */
   latencyMs: number;
@@ -23,13 +24,16 @@ interface Packet {
  * game loop to deliver every packet whose time has come.
  */
 export class SimulatedNetwork {
+  /** Current conditions; change them at any time. */
   conditions: NetworkConditions;
   readonly #now: () => number;
   readonly #handlers = new Map<number, Set<(from: number, payload: Uint8Array) => void>>();
   #queue: Packet[] = [];
   #rng: number;
   #seq = 0;
+  /** Messages sent so far. */
   sent = 0;
+  /** Messages dropped by the simulated loss. */
   dropped = 0;
 
   constructor(
@@ -41,6 +45,7 @@ export class SimulatedNetwork {
     this.#now = options.now ?? (() => performance.now());
   }
 
+  /** A transport for one player on this network. */
   createTransport(localPeer: number): Transport {
     const handlers = new Set<(from: number, payload: Uint8Array) => void>();
     this.#handlers.set(localPeer, handlers);
@@ -70,6 +75,7 @@ export class SimulatedNetwork {
     }
   }
 
+  /** Messages sent but not delivered yet. */
   get inFlight(): number {
     return this.#queue.length;
   }

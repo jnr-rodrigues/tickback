@@ -6,9 +6,12 @@ import {
   type HandshakeResult,
   hostHandshake,
   joinHandshake,
+  meshTransport,
   PeerLink,
+  peerHandshake,
   ReplayRecorder,
   RollbackSession,
+  type Transport,
 } from '@tickback/netcode';
 import type { Replay } from '@tickback/protocol';
 import { APP } from '../build.js';
@@ -48,7 +51,7 @@ export class OnlineMatch {
   /** Whatever opened the connection; closed with the match. */
   readonly #signaling: { close(): void };
   readonly #events: OnlineEvents;
-  #transport: DataChannelTransport | null = null;
+  #transport: Transport | null = null;
   #handshake: HandshakeResult | null = null;
   #lastHeard = 0;
   #lastRemoteFrame = -1;
@@ -101,39 +104,63 @@ export class OnlineMatch {
   }
 
   /**
-   * A match the matchmaker arranged: the channel comes from its signaling,
-   * the seed and map from the server, so both sides agree before talking.
+   * A match the matchmaker arranged, with any number of players: one data
+   * channel per other player (a mesh), the seed and map from the server, and
+   * a symmetric handshake on every link so all players agree before playing.
    */
   static matched(
-    connection: { channel: Promise<DataChannelLike>; close(): void },
+    connection: { channels: ReadonlyMap<number, Promise<DataChannelLike>>; close(): void },
     events: OnlineEvents,
     options: {
       fingerprint: number;
       inputDelay: number;
       you: number;
+      players: number;
       seed: number;
       mapIndex: number;
     },
   ): OnlineMatch {
     const match = new OnlineMatch(connection, events, options.fingerprint);
     void match.#run(async () => {
-      match.#set('connecting', 'Opponent found. Connecting…');
-      const channel = await connection.channel;
+      match.#set(
+        'connecting',
+        options.players > 2
+          ? 'Match found. Connecting to everyone…'
+          : 'Opponent found. Connecting…',
+      );
+      const entries = await Promise.all(
+        [...connection.channels].map(async ([player, channel]) => [player, await channel] as const),
+      );
       match.#set('handshake', 'Connected. Checking versions…');
-      const other = 1 - options.you;
-      const transport = match.#connect(channel, options.you, other);
-      if (options.you === 0) {
-        return hostHandshake(transport, other, {
-          fingerprint: options.fingerprint,
-          settings: {
-            players: 2,
-            seed: options.seed,
-            inputDelay: options.inputDelay,
-            options: [options.mapIndex, RANKED_SCORE],
-          },
-        });
+      const links = new Map<number, Transport>();
+      for (const [player, channel] of entries) {
+        const link = dataChannelTransport(channel, options.you, player);
+        link.onClose(() => match.#opponentGone('A player left the match.'));
+        links.set(player, link);
       }
-      return joinHandshake(transport, other, { fingerprint: options.fingerprint });
+      match.#transport = meshTransport(options.you, links);
+      const settings = {
+        players: options.players,
+        seed: options.seed,
+        inputDelay: options.inputDelay,
+        options: [options.mapIndex, RANKED_SCORE],
+      };
+      const results = await Promise.all(
+        [...links].map(([player, link]) =>
+          peerHandshake(link, player, {
+            fingerprint: options.fingerprint,
+            settings,
+            localPlayer: options.you,
+          }),
+        ),
+      );
+      return {
+        localPlayer: options.you,
+        settings,
+        dispose: () => {
+          for (const r of results) r.dispose();
+        },
+      };
     });
     return match;
   }
@@ -155,7 +182,12 @@ export class OnlineMatch {
       const replay = this.recorder?.toReplay();
       if (replay) this.#events.finished?.(session.state.winner, replay);
     }
-    const remote = peer.link.remoteFrame.get(1 - peer.session.localPlayer) ?? -1;
+    // The least advanced remote player: silence from anyone stalls the match.
+    let remote = Number.POSITIVE_INFINITY;
+    for (let p = 0; p < peer.session.state.players.length; p++) {
+      if (p !== peer.session.localPlayer)
+        remote = Math.min(remote, peer.link.remoteFrame.get(p) ?? -1);
+    }
     if (remote !== this.#lastRemoteFrame) {
       this.#lastRemoteFrame = remote;
       this.#lastHeard = now;
@@ -189,7 +221,8 @@ export class OnlineMatch {
           maxRollback: 12,
         },
       );
-      const link = new PeerLink(session, this.#transport as DataChannelTransport, [0, 1]);
+      const ids = Array.from({ length: result.settings.players }, (_, p) => p);
+      const link = new PeerLink(session, this.#transport as Transport, ids);
       session.subscribeChecksums((frame, hash) => {
         this.checksums.set(frame, hash);
         if (this.checksums.size > 600) this.checksums.delete(frame - 600);

@@ -5,8 +5,11 @@ import type { Fixed } from './fixed.js';
  * for free with `& 0xffff` and never involve floating point.
  */
 export type Angle = number;
+/** A full turn in binary angle units (an `Angle` is an integer, 65536 per turn). */
 export const ANGLE_FULL = 65536;
+/** Half a turn (180°) in binary angle units. */
 export const ANGLE_HALF = 32768;
+/** A quarter turn (90°) in binary angle units. */
 export const ANGLE_QUARTER = 16384;
 
 const STEPS = 1024; // table entries per quarter turn (+1 for the end point)
@@ -49,6 +52,7 @@ function quarter(idx: number): Fixed {
   return a + ((((t[i + 1] as number) - a) * f) >> 4);
 }
 
+/** Sine of a binary angle, in Q16.16, from a table: identical in every engine. */
 export function fxSin(angle: Angle): Fixed {
   const a = angle & 0xffff;
   const idx = a & 0x3fff;
@@ -64,6 +68,7 @@ export function fxSin(angle: Angle): Fixed {
   }
 }
 
+/** Cosine of a binary angle, in Q16.16 (see {@link fxSin}). */
 export const fxCos = (angle: Angle): Fixed => fxSin(angle + ANGLE_QUARTER);
 
 // atan(2^-i) in binary-angle units.

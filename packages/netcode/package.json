@@ -1,6 +1,6 @@
 {
   "name": "@tickback/netcode",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Game-agnostic rollback netcode for browser multiplayer games.",
   "license": "MIT",
   "type": "module",
@@ -38,9 +38,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@tickback/protocol": "workspace:*"
-  },
-  "devDependencies": {
+    "@tickback/protocol": "workspace:*",
     "@tickback/sim": "workspace:*"
   }
 }

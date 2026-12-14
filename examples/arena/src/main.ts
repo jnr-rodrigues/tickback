@@ -6,6 +6,7 @@ import { fingerprint } from './build.js';
 import { desyncReport } from './debug/desync-report.js';
 import { type Quality, quality, setQuality } from './fx/quality.js';
 import { arenaFor, characters, DEFAULT_MAP, maps } from './game/content.js';
+import { teamOf } from './game/rules.js';
 import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
@@ -48,6 +49,7 @@ const ui = {
   map: $<HTMLSelectElement>('map'),
   findMatch: $<HTMLButtonElement>('find-match'),
   cancelSearch: $<HTMLButtonElement>('cancel-search'),
+  mmMode: $<HTMLSelectElement>('mm-mode'),
 };
 
 for (const [i, m] of maps.entries())
@@ -83,6 +85,8 @@ let online: OnlineMatch | null = null;
 /** Matchmaker to queue on: a local one via `?mm=localhost:port`, or the one set at build time. */
 const mmUrl = matchmakerUrl(params.get('mm'), import.meta.env.VITE_MATCHMAKER_URL);
 let mm: MatchmakerClient | null = null;
+/** Every player of a matchmaker match must use the same input delay: it is part of the agreed settings. */
+const RANKED_DELAY = 2;
 let viewer: ReplayViewer | null = null;
 
 /** The peer whose match is on screen as "you" (local demo: player 1). */
@@ -145,10 +149,22 @@ async function main(): Promise<void> {
   const startLocal = () => {
     leaveMatchmaker();
     local?.close();
-    local = new LocalMatch(readConditions(), Number(ui.delay.value), mapIndex());
+    const team = ui.opponent.value === '3v3' ? 3 : ui.opponent.value === '2v2' ? 2 : 1;
+    local = new LocalMatch(readConditions(), Number(ui.delay.value), mapIndex(), team * 2);
+    const other = Math.ceil(local.players / 2) + 1;
     setViews([
-      new ArenaView('Your screen · player 1', COLORS[0] as number, local.config),
-      new ArenaView("Opponent's screen · player 2", COLORS[1] as number, local.config),
+      new ArenaView(
+        local.players > 2 ? 'Your screen · team A' : 'Your screen · player 1',
+        COLORS[0] as number,
+        local.config,
+      ),
+      new ArenaView(
+        local.players > 2
+          ? `An opponent's screen · team B, player ${other}`
+          : "Opponent's screen · player 2",
+        COLORS[1] as number,
+        local.config,
+      ),
     ]);
   };
 
@@ -278,18 +294,27 @@ async function main(): Promise<void> {
       } else if (m.t === 'match') {
         clearInterval(timer);
         ui.cancelSearch.hidden = true;
-        const opponent = m.players[1 - m.you];
+        const players = m.players.length;
+        const myTeam = teamOf(m.you, players);
+        const rivals = m.players.filter((_, i) => teamOf(i, players) !== myTeam);
+        const versus = rivals.map((p) => `${p.name} (${p.rating})`).join(', ');
         const mapIndex = m.seed % maps.length;
-        view = new ArenaView(
-          `vs ${opponent?.name ?? '?'} (${opponent?.rating ?? '?'})`,
-          0xf1edf5,
-          arenaFor(mapIndex),
-        );
+        view = new ArenaView(`vs ${versus}`, 0xf1edf5, arenaFor(mapIndex));
         setViews([view]);
-        const connection = matchChannel(client, m.match, m.you, {
-          ...(m.iceServers ? { iceServers: m.iceServers } : {}),
-          relay: params.get('relay') === '1',
-        });
+        // One WebRTC channel per other player (a mesh); the lower index offers.
+        const links = m.players
+          .map((_, other) => other)
+          .filter((other) => other !== m.you)
+          .map(
+            (other) =>
+              [
+                other,
+                matchChannel(client, m.match, m.you, other, {
+                  ...(m.iceServers ? { iceServers: m.iceServers } : {}),
+                  relay: params.get('relay') === '1',
+                }),
+              ] as const,
+          );
         let reported = false;
         const report = (replay: Replay | null) => {
           if (reported || !replay) return;
@@ -298,9 +323,9 @@ async function main(): Promise<void> {
         };
         online = OnlineMatch.matched(
           {
-            channel: connection.channel,
+            channels: new Map(links.map(([other, link]) => [other, link.channel])),
             close() {
-              connection.close();
+              for (const [, link] of links) link.close();
               if (!reported) client.send({ t: 'leave-match', match: m.match });
             },
           },
@@ -308,19 +333,21 @@ async function main(): Promise<void> {
             phase(phase, message, isError) {
               say(message, isError ? 'error' : phase === 'playing' ? 'ok' : 'info');
               if (phase === 'playing') {
-                view.title = `You · player ${m.you + 1} vs ${opponent?.name ?? '?'} · ${view.config.mapName}`;
+                const side =
+                  players > 2 ? `team ${myTeam === 0 ? 'A' : 'B'}` : `player ${m.you + 1}`;
+                view.title = `You · ${side} vs ${rivals.map((p) => p.name).join(', ')} · ${view.config.mapName}`;
               }
             },
             finished(winner, replay) {
               report(replay);
               view.banner =
-                winner === m.you
+                winner === myTeam
                   ? 'You win! Checking the result…'
                   : 'You lose. Checking the result…';
             },
             opponentLeft: report,
           },
-          { fingerprint, inputDelay: Number(ui.delay.value), you: m.you, seed: m.seed, mapIndex },
+          { fingerprint, inputDelay: RANKED_DELAY, you: m.you, players, seed: m.seed, mapIndex },
         );
       } else if (m.t === 'match-ended') {
         const before = me.rating;
@@ -339,7 +366,7 @@ async function main(): Promise<void> {
         say(text[m.reason] ?? 'The match ended.', m.reason === 'void' ? 'error' : 'info');
       }
     });
-    client.send({ t: 'queue', mode: '1v1' });
+    client.send({ t: 'queue', mode: ui.mmMode.value });
   };
 
   const outputs = () => {
@@ -352,10 +379,11 @@ async function main(): Promise<void> {
   for (const el of [ui.latency, ui.jitter, ui.loss]) el.addEventListener('input', outputs);
   ui.delay.addEventListener('change', startLocal);
   ui.map.addEventListener('change', startLocal);
+  ui.opponent.addEventListener('change', startLocal);
   document.getElementById('character')?.addEventListener('change', startLocal);
   ui.restart.addEventListener('click', startLocal);
   ui.playOnline.addEventListener('click', () => void startOnline(null));
-  ui.findMatch.hidden = !mmUrl;
+  $('mm-controls').hidden = !mmUrl;
   ui.findMatch.addEventListener('click', () => void findMatch());
   ui.cancelSearch.addEventListener('click', startLocal);
   ui.copy.addEventListener('click', async () => {
@@ -412,7 +440,7 @@ async function main(): Promise<void> {
 
   let acc = 0;
   let last = performance.now();
-  app.ticker.add(() => {
+  const simulate = () => {
     const now = performance.now();
     acc += Math.min(250, now - last);
     last = now;
@@ -422,9 +450,19 @@ async function main(): Promise<void> {
       if (views[0]) online?.tick(views[0], now);
       viewer?.tick();
     }
+  };
+  // `?render=0`: simulation and network only, nothing drawn. For automated tests on
+  // machines without a GPU, where drawing several pages at once would starve the game.
+  if (params.get('render') === '0') {
+    app.stop();
+    setInterval(simulate, TICK_MS / 2);
+    return;
+  }
+  app.ticker.add(() => {
+    simulate();
     if (local) {
       views.forEach((v, i) => {
-        const peer = local?.peers[i];
+        const peer = local?.shown[i];
         v.draw(peer ? peerFrame(peer) : null, ui.debug.checked);
       });
     } else if (viewer) {

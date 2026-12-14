@@ -3,10 +3,13 @@ import type { RngHolder } from './random.js';
 
 /** A component: a named set of int32 fields (use Fixed for fractional values). */
 export interface Component<F extends string = string> {
+  /** Unique name, used in errors and snapshots. */
   readonly name: string;
+  /** The component's fields, in storage order. */
   readonly fields: readonly F[];
 }
 
+/** Declares a component and its fields. Register the same components, in the same order, on every peer. */
 export const defineComponent = <const F extends readonly string[]>(
   name: string,
   fields: F,
@@ -15,11 +18,13 @@ export const defineComponent = <const F extends readonly string[]>(
 /** Entity handle: slot index in the low 16 bits, slot generation above it. */
 export type Entity = number;
 
+/** Options for {@link World}. */
 export interface WorldOptions {
   /** Maximum simultaneous entities (fixed, so the state has a fixed size). */
   readonly capacity: number;
   /** Up to 31 components. Order matters: every peer must register the same list. */
   readonly components: readonly Component[];
+  /** Seed of the world's random number generator (default 1). */
   readonly seed?: number;
 }
 
@@ -31,11 +36,20 @@ const H_HIGH_WATER = 2;
 const H_FREE = 3;
 const HEADER = 4;
 
-interface Layout {
+/**
+ * How a world's components are laid out in memory. Built from `WorldOptions`.
+ * @internal
+ */
+export interface Layout {
+  /** Maximum simultaneous entities. */
   readonly capacity: number;
+  /** Registered components, in order. */
   readonly components: readonly Component[];
+  /** Each component's bit in an entity's mask. */
   readonly bit: ReadonlyMap<Component, number>;
+  /** Where each component's fields start in the data. */
   readonly fieldOffset: ReadonlyMap<Component, readonly number[]>;
+  /** Total size of the state, in int32 words. */
   readonly words: number;
 }
 
@@ -83,6 +97,7 @@ export class World implements RngHolder {
   readonly #free: Int32Array;
 
   constructor(options: WorldOptions);
+  /** @internal Used by `clone()`: wraps existing data with a known layout. */
   constructor(layout: Layout, data: Int32Array);
   constructor(a: WorldOptions | Layout, data?: Int32Array) {
     this.#layout = 'words' in a ? a : makeLayout(a);
@@ -94,10 +109,12 @@ export class World implements RngHolder {
     if (!data) this.rng = ('seed' in a ? (a.seed ?? 1) : 1) | 0;
   }
 
+  /** Maximum simultaneous entities. */
   get capacity(): number {
     return this.#layout.capacity;
   }
 
+  /** Frame counter, stored in the state so it rolls back with it. */
   get frame(): number {
     return this.#data[H_FRAME] as number;
   }
@@ -105,6 +122,7 @@ export class World implements RngHolder {
     this.#data[H_FRAME] = value;
   }
 
+  /** Random number generator state (see `RngHolder`). */
   get rng(): number {
     return this.#data[H_RNG] as number;
   }
@@ -117,6 +135,7 @@ export class World implements RngHolder {
     return (this.#data[H_HIGH_WATER] as number) - (this.#data[H_FREE] as number);
   }
 
+  /** Creates an entity. Throws when the world is full. */
   create(): Entity {
     const d = this.#data;
     let index: number;
@@ -133,6 +152,7 @@ export class World implements RngHolder {
     return ((this.#generation[index] as number) << 16) | index;
   }
 
+  /** Destroys an entity; its handle becomes stale (a later entity in the same slot gets a new generation). */
   destroy(e: Entity): void {
     if (!this.isAlive(e)) return;
     const index = e & 0xffff;
@@ -146,6 +166,7 @@ export class World implements RngHolder {
     this.#data[H_FREE] = free + 1;
   }
 
+  /** Whether the handle still points at a live entity. */
   isAlive(e: Entity): boolean {
     const index = e & 0xffff;
     return (
@@ -156,6 +177,7 @@ export class World implements RngHolder {
     );
   }
 
+  /** Adds a component to an entity, with optional initial values (others start at 0). */
   add<F extends string>(e: Entity, c: Component<F>, values?: Partial<Record<F, number>>): void {
     this.#assertAlive(e);
     const index = e & 0xffff;
@@ -169,6 +191,7 @@ export class World implements RngHolder {
     }
   }
 
+  /** Removes a component from an entity, if it has it. */
   remove(e: Entity, c: Component): void {
     if (!this.has(e, c)) return;
     const index = e & 0xffff;
@@ -176,15 +199,18 @@ export class World implements RngHolder {
     this.#clear(index, c);
   }
 
+  /** Whether an entity has a component. */
   has(e: Entity, c: Component): boolean {
     return this.isAlive(e) && ((this.#mask[e & 0xffff] as number) & this.#bit(c)) !== 0;
   }
 
+  /** Reads a field. Throws if the entity lacks the component. */
   get<F extends string>(e: Entity, c: Component<F>, field: F): number {
     if (!this.has(e, c)) throw new Error(`entity ${e} has no ${c.name}`);
     return this.#data[this.#offset(c, field) + (e & 0xffff)] as number;
   }
 
+  /** Writes a field. Throws if the entity lacks the component. */
   set<F extends string>(e: Entity, c: Component<F>, field: F, value: number): void {
     if (!this.has(e, c)) throw new Error(`entity ${e} has no ${c.name}`);
     this.#data[this.#offset(c, field) + (e & 0xffff)] = value;
@@ -213,6 +239,7 @@ export class World implements RngHolder {
     return out;
   }
 
+  /** An independent copy, for rollback snapshots. */
   clone(): World {
     return new World(this.#layout, this.#data.slice());
   }
@@ -223,10 +250,12 @@ export class World implements RngHolder {
     this.#data.set(other.#data);
   }
 
+  /** Hash of the whole state, for checksums. */
   hash(): number {
     return fnv1aWords(this.#data);
   }
 
+  /** The whole state as bytes (little-endian), for saving or sending. */
   serialize(): Uint8Array {
     const out = new Uint8Array(this.#data.length * 4);
     const view = new DataView(out.buffer);

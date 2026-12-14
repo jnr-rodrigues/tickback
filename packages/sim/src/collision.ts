@@ -2,15 +2,21 @@ import { type Fixed, FX_ONE, fxClamp, fxMul, isqrt } from './fixed.js';
 
 /** Axis-aligned box in fixed units: top-left corner plus size. */
 export interface Aabb {
+  /** Left edge. */
   readonly x: Fixed;
+  /** Top edge. */
   readonly y: Fixed;
+  /** Width. */
   readonly w: Fixed;
+  /** Height. */
   readonly h: Fixed;
 }
 
+/** Whether a point lies inside a box (edges included). */
 export const pointInAabb = (px: Fixed, py: Fixed, b: Aabb): boolean =>
   px >= b.x && px < b.x + b.w && py >= b.y && py < b.y + b.h;
 
+/** Whether two circles overlap, with exact integer math. */
 export function circlesOverlap(
   ax: Fixed,
   ay: Fixed,

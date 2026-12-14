@@ -15,7 +15,8 @@
       "!**/test-results",
       "!**/*.tsbuildinfo",
       "!.changeset/*.md",
-      "!**/CHANGELOG.md"
+      "!**/CHANGELOG.md",
+      "!docs/index.md"
     ]
   },
   "formatter": {

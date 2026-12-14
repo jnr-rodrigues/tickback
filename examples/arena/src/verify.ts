@@ -11,7 +11,8 @@ export type Verdict =
 /**
  * Re-simulates a matchmaker match from its replay, as the server sees it:
  * same build, the agreed seed, the ranked rules (map from the seed, first
- * to RANKED_SCORE). Returns the winning player, or -1 if nobody won yet.
+ * to RANKED_SCORE, counted per team). Returns the winning team (in 1v1, the
+ * winning player), or -1 if nobody won yet.
  * Bundled for Node by `vite.verify.config.ts`; the matchmaker loads it.
  */
 export function verify(replay: Replay, match: { seed: number; players: number }): Verdict {
