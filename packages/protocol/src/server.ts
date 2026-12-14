@@ -47,6 +47,8 @@ export type ClientMessage =
   | { readonly t: 'party-create' }
   | { readonly t: 'party-join'; readonly code: string }
   | { readonly t: 'party-leave' }
+  /** Answer to a ready check: accept the found match, or decline it. */
+  | { readonly t: 'ready'; readonly check: string; readonly accept: boolean }
   /** Relayed to player `to` of the match (WebRTC offer, answer, candidates...). */
   | { readonly t: 'signal'; readonly match: string; readonly to: number; readonly data: unknown }
   /** The final replay of a match, for verification. */
@@ -96,6 +98,32 @@ export type ServerMessage =
       /** STUN/TURN servers for this match (TURN credentials expire with it). */
       readonly iceServers?: readonly IceServer[];
     }
+  /**
+   * A match was found and waits for everyone to accept (only when the server
+   * runs ready checks). `match` follows once all accept.
+   */
+  | {
+      readonly t: 'ready-check';
+      readonly check: string;
+      readonly mode: string;
+      readonly players: readonly PlayerInfo[];
+      /** Your index in `players`. */
+      readonly you: number;
+      /** Milliseconds left to answer. */
+      readonly expiresIn: number;
+    }
+  /** Who has accepted so far (indices in the check's `players`). */
+  | { readonly t: 'ready-update'; readonly check: string; readonly accepted: readonly number[] }
+  /**
+   * The check failed: someone declined or time ran out. `requeued` tells
+   * whether you are back in the queue (with your place kept) or out of it.
+   */
+  | {
+      readonly t: 'ready-check-ended';
+      readonly check: string;
+      readonly outcome: 'declined' | 'expired';
+      readonly requeued: boolean;
+    }
   | { readonly t: 'signal'; readonly match: string; readonly from: number; readonly data: unknown }
   | {
       readonly t: 'match-ended';
@@ -135,6 +163,8 @@ export function isClientMessage(m: unknown): m is ClientMessage {
       return isStr(m.match, 64) && 'replay' in m;
     case 'leave-match':
       return isStr(m.match, 64);
+    case 'ready':
+      return isStr(m.check, 64) && typeof m.accept === 'boolean';
     case 'unqueue':
     case 'party-create':
     case 'party-leave':
@@ -164,6 +194,9 @@ const SERVER_TYPES = new Set([
   'party',
   'party-left',
   'match',
+  'ready-check',
+  'ready-update',
+  'ready-check-ended',
   'signal',
   'match-ended',
   'pong',

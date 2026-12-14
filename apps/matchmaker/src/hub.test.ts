@@ -6,11 +6,16 @@ import { fakeReplay } from './verify.test.js';
 
 const SECRET = 'test-secret-0123456789';
 
-function setup(modes?: ConstructorParameters<typeof Matchmaker>[0]['modes'], verifier?: Verifier) {
+function setup(
+  modes?: ConstructorParameters<typeof Matchmaker>[0]['modes'],
+  verifier?: Verifier,
+  readyCheckMs?: number,
+) {
   let now = 0;
   const hub = new Matchmaker({
     secret: SECRET,
     now: () => now,
+    ...(readyCheckMs ? { readyCheckMs } : {}),
     ...(modes ? { modes } : {}),
     ...(verifier ? { verifier } : {}),
   });
@@ -172,6 +177,89 @@ describe('Matchmaker', () => {
     expect(b.last('unqueued')).toBeDefined();
     expect(b.last('party')).toMatchObject({ leader: b.id });
     expect(a.last('party-left')).toBeDefined();
+  });
+
+  describe('ready check', () => {
+    const modes = { '1v1': { teamSize: 1 }, '2v2': { teamSize: 2 } };
+
+    it('starts the match once everyone accepts', () => {
+      const { hub, join, advance } = setup(modes, undefined, 10_000);
+      const [a, b] = [join('Ana'), join('Bia')];
+      for (const p of [a, b]) {
+        p.conn.receive({ t: 'queue', mode: '1v1' });
+        advance(1); // the longest waiter comes first
+      }
+      hub.tick();
+      const check = a.last('ready-check');
+      expect(check).toMatchObject({ mode: '1v1', you: 0, expiresIn: 10_000 });
+      expect(a.last('match')).toBeUndefined();
+      a.conn.receive({ t: 'ready', check: check?.check ?? '', accept: true });
+      expect(b.last('ready-update')?.accepted).toEqual([0]);
+      b.conn.receive({ t: 'queue', mode: '1v1' });
+      expect(b.last('error')?.code).toBe('busy');
+      b.conn.receive({ t: 'ready', check: check?.check ?? '', accept: true });
+      expect(a.last('match')).toMatchObject({ mode: '1v1', you: 0 });
+      expect(hub.stats()).toMatchObject({ matches: 1, queued: 0 });
+    });
+
+    it('a decline sends the others back to the queue with their place, and the decliner out', () => {
+      const { hub, join, advance } = setup(modes, undefined, 10_000);
+      const [a, b] = [join('Ana'), join('Bia')];
+      a.conn.receive({ t: 'queue', mode: '1v1' });
+      advance(500);
+      b.conn.receive({ t: 'queue', mode: '1v1' });
+      hub.tick();
+      const id = a.last('ready-check')?.check ?? '';
+      a.conn.receive({ t: 'ready', check: id, accept: true });
+      b.conn.receive({ t: 'ready', check: id, accept: false });
+      expect(a.last('ready-check-ended')).toMatchObject({ outcome: 'declined', requeued: true });
+      expect(a.last('queued')).toMatchObject({ mode: '1v1', since: 0 });
+      expect(b.last('ready-check-ended')).toMatchObject({ requeued: false });
+      expect(hub.stats()).toMatchObject({ queued: 1, matches: 0 });
+      // Someone new comes: Ana (who kept her place) is matched again.
+      const c = join('Caio');
+      c.conn.receive({ t: 'queue', mode: '1v1' });
+      hub.tick();
+      expect(c.last('ready-check')?.players.map((p) => p.name)).toEqual(['Ana', 'Caio']);
+    });
+
+    it('when time runs out, only those who accepted go back; a party goes back only whole', () => {
+      const { hub, join, advance } = setup(modes, undefined, 10_000);
+      const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((n) => join(n)) as ReturnType<
+        ReturnType<typeof setup>['join']
+      >[];
+      if (!a || !b || !c || !d) throw new Error('setup');
+      a.conn.receive({ t: 'party-create' });
+      b.conn.receive({ t: 'party-join', code: a.last('party')?.code ?? '' });
+      a.conn.receive({ t: 'queue', mode: '2v2' });
+      c.conn.receive({ t: 'party-create' });
+      d.conn.receive({ t: 'party-join', code: c.last('party')?.code ?? '' });
+      c.conn.receive({ t: 'queue', mode: '2v2' });
+      hub.tick();
+      const id = a.last('ready-check')?.check ?? '';
+      for (const p of [a, c, d]) p.conn.receive({ t: 'ready', check: id, accept: true });
+      advance(10_000);
+      hub.tick();
+      expect(c.last('ready-check-ended')).toMatchObject({ outcome: 'expired', requeued: true });
+      expect(d.last('ready-check-ended')).toMatchObject({ requeued: true });
+      // B never answered: the whole party A+B is out of the queue.
+      expect(a.last('ready-check-ended')).toMatchObject({ requeued: false });
+      expect(b.last('ready-check-ended')).toMatchObject({ requeued: false });
+      expect(hub.stats()).toMatchObject({ queued: 1 });
+    });
+
+    it('leaving or disconnecting during the check counts as a decline', () => {
+      const { hub, join } = setup(modes, undefined, 10_000);
+      const [a, b] = [join('Ana'), join('Bia')];
+      for (const p of [a, b]) p.conn.receive({ t: 'queue', mode: '1v1' });
+      hub.tick();
+      const id = a.last('ready-check')?.check ?? '';
+      a.conn.receive({ t: 'ready', check: id, accept: true });
+      b.conn.closed();
+      expect(a.last('ready-check-ended')).toMatchObject({ outcome: 'declined', requeued: true });
+      a.conn.receive({ t: 'ready', check: id, accept: true });
+      expect(a.last('error')?.code).toBe('unknown-match');
+    });
   });
 
   it('signing in again replaces the old connection', () => {

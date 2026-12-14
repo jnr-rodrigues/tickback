@@ -18,6 +18,8 @@ describe('client messages', () => {
     { t: 'signal', match: 'm1', to: 1, data: { sdp: 'x' } },
     { t: 'result', match: 'm1', replay: {} },
     { t: 'leave-match', match: 'm1' },
+    { t: 'ready', check: 'c1', accept: true },
+    { t: 'ready', check: 'c1', accept: false },
     { t: 'ping' },
   ])('accepts $t', (m) => {
     expect(isClientMessage(m)).toBe(true);
@@ -35,6 +37,9 @@ describe('client messages', () => {
     { t: 'signal', match: 'm1', to: -1, data: 1 },
     { t: 'signal', match: 'm1', to: 0 },
     { t: 'result', match: 'm1' },
+    { t: 'ready', check: 'c1' },
+    { t: 'ready', check: '', accept: true },
+    { t: 'ready', check: 'c1', accept: 'yes' },
   ])('rejects %j', (m) => {
     expect(isClientMessage(m)).toBe(false);
   });
@@ -53,6 +58,11 @@ describe('server messages', () => {
   it('parses known types only', () => {
     expect(parseServerMessage('{"t":"pong","time":1}')).toEqual({ t: 'pong', time: 1 });
     expect(parseServerMessage('{"t":"weird"}')).toBeNull();
+    expect(parseServerMessage('{"t":"ready-update","check":"c","accepted":[0]}')).toEqual({
+      t: 'ready-update',
+      check: 'c',
+      accepted: [0],
+    });
     expect(parseServerMessage('nope')).toBeNull();
   });
 });
