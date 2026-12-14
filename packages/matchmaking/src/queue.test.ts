@@ -73,6 +73,23 @@ describe('MatchQueue', () => {
     expect(q.size).toBe(0);
   });
 
+  it('finds a valid split that taking the closest tickets first would miss', () => {
+    const q = new MatchQueue({
+      teamSize: 3,
+      baseWindow: 1000,
+      mixedShapesAfterMs: 30_000,
+      anyoneAfterMs: 60_000,
+    });
+    q.enqueue(solo('s1', 1500, 0));
+    q.enqueue(solo('s2', 1501, 0));
+    q.enqueue(party('duo', [1400, 1400], 0));
+    q.enqueue(party('trio', [1700, 1700, 1700], 0));
+    expect(q.tick(10)).toEqual([]);
+    const [match] = q.tick(31_000);
+    expect(match?.teams.map((t) => t.reduce((n, x) => n + x.members.length, 0))).toEqual([3, 3]);
+    expect(q.size).toBe(1);
+  });
+
   it('rejects tickets that can never fit and duplicates', () => {
     const q = new MatchQueue({ teamSize: 2 });
     expect(() => q.enqueue(party('big', [1, 2, 3]))).toThrow(RangeError);
@@ -102,9 +119,11 @@ describe('MatchQueue', () => {
             anyoneAfterMs: 60_000,
             mixedShapesAfterMs: Number.POSITIVE_INFINITY,
           });
+          const mixedQ = new MatchQueue({ teamSize, anyoneAfterMs: 60_000 });
           raw.forEach((r, i) => {
             if (r.size <= teamSize)
-              q.enqueue(party(`t${i}`, Array(r.size).fill(r.rating), r.since));
+              for (const queue of [q, mixedQ])
+                queue.enqueue(party(`t${i}`, Array(r.size).fill(r.rating), r.since));
           });
           const seen = new Set<string>();
           for (const now of [30_000, 200_000]) {
@@ -116,6 +135,18 @@ describe('MatchQueue', () => {
                 for (const t of team) {
                   expect(seen.has(t.id)).toBe(false);
                   seen.add(t.id);
+                }
+              }
+            }
+          }
+          const mixedSeen = new Set<string>();
+          for (const now of [30_000, 200_000]) {
+            for (const m of mixedQ.tick(now)) {
+              for (const team of m.teams) {
+                expect(team.reduce((s, t) => s + t.members.length, 0)).toBe(teamSize);
+                for (const t of team) {
+                  expect(mixedSeen.has(t.id)).toBe(false);
+                  mixedSeen.add(t.id);
                 }
               }
             }
