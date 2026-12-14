@@ -195,12 +195,9 @@ describe('Matchmaker', () => {
     d.conn.receive({ t: 'party-join', code: c.last('party')?.code ?? '' });
     c.conn.receive({ t: 'queue', mode: '2v2' });
     hub.tick();
-    expect(
-      c
-        .last('match')
-        ?.players.slice(0, 2)
-        .map((p) => p.look),
-    ).toEqual(['kunai', 'bigorna']);
+    // By name: which party comes first in the match depends on queue order.
+    const looks = Object.fromEntries((c.last('match')?.players ?? []).map((p) => [p.name, p.look]));
+    expect(looks).toMatchObject({ A: 'kunai', B: 'bigorna' });
   });
 
   describe('ready check', () => {
