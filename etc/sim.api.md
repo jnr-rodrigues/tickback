@@ -25,6 +25,15 @@ export const ANGLE_HALF = 32768;
 export const ANGLE_QUARTER = 16384;
 
 // @public
+export function arcBarrier(x: Fixed, y: Fixed, angle: Angle, radius: Fixed, spread: Angle, pieces: number): Segment[];
+
+// @public
+export function barrierAhead(x: Fixed, y: Fixed, angle: Angle, distance: Fixed, halfWidth: Fixed): Segment;
+
+// @public
+export function castSegment(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, occluders: Occluders): RayHit | null;
+
+// @public
 export function circlesOverlap(ax: Fixed, ay: Fixed, ar: Fixed, bx: Fixed, by: Fixed, br: Fixed): boolean;
 
 // @public
@@ -44,6 +53,16 @@ export function createSmokeWorld(seed: number, entities?: number): SmokeWorld;
 
 // @public
 export const defineComponent: <const F extends readonly string[]>(name: string, fields: F) => Component<F[number]>;
+
+// @public
+export interface Disc {
+    // (undocumented)
+    readonly r: Fixed;
+    // (undocumented)
+    readonly x: Fixed;
+    // (undocumented)
+    readonly y: Fixed;
+}
 
 // @public
 export type Entity = number;
@@ -145,10 +164,23 @@ export interface Layout {
 }
 
 // @public
+export function lineOfSight(ax: Fixed, ay: Fixed, bx: Fixed, by: Fixed, occluders: Occluders): boolean;
+
+// @public
 export function nextRandom(state: number): {
     value: number;
     state: number;
 };
+
+// @public
+export interface Occluders {
+    // (undocumented)
+    readonly boxes?: readonly Aabb[];
+    // (undocumented)
+    readonly discs?: readonly Disc[];
+    // (undocumented)
+    readonly segments?: readonly Segment[];
+}
 
 // @public
 export class Pipeline<S> {
@@ -170,6 +202,20 @@ export function randomInt(state: number, max: number): {
     value: number;
     state: number;
 };
+
+// @public
+export function raycast(ox: Fixed, oy: Fixed, angle: Angle, length: Fixed, occluders: Occluders): RayHit | null;
+
+// @public
+export interface RayHit {
+    // (undocumented)
+    readonly index: number;
+    readonly kind: 'box' | 'disc' | 'segment';
+    readonly t: Fixed;
+    readonly x: Fixed;
+    // (undocumented)
+    readonly y: Fixed;
+}
 
 // @public
 export class Registry<T extends {
@@ -224,10 +270,28 @@ export const rngSpread: (h: RngHolder, half: number) => number;
 export function runSmoke(seed: number, frames: number): number;
 
 // @public
+export interface Segment {
+    // (undocumented)
+    readonly ax: Fixed;
+    // (undocumented)
+    readonly ay: Fixed;
+    // (undocumented)
+    readonly bx: Fixed;
+    // (undocumented)
+    readonly by: Fixed;
+}
+
+// @public
 export function segmentAabb(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, b: Aabb): Fixed;
 
 // @public
 export function segmentCircle(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, cx: Fixed, cy: Fixed, r: Fixed): Fixed;
+
+// @public
+export function segmentDisc(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, d: Disc): Fixed;
+
+// @public
+export function segmentSegment(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, s: Segment): Fixed;
 
 // @internal
 export interface SmokeWorld {

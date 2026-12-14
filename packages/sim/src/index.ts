@@ -63,6 +63,19 @@ export {
   fxSin,
 } from './trig.js';
 export {
+  arcBarrier,
+  barrierAhead,
+  castSegment,
+  type Disc,
+  lineOfSight,
+  type Occluders,
+  type RayHit,
+  raycast,
+  type Segment,
+  segmentDisc,
+  segmentSegment,
+} from './visibility.js';
+export {
   type Component,
   defineComponent,
   type Entity,
