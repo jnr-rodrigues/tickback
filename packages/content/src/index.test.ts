@@ -6,8 +6,11 @@ import {
   parseLook,
   parseMap,
   parseWeapon,
+  solidBoxes,
   validateContent,
 } from './index.js';
+
+const file = (path: string, data: unknown) => ({ path, data });
 
 const weapon = {
   id: 'sidearm-basic',
@@ -124,7 +127,6 @@ describe('checkContent', () => {
       },
     ],
   };
-  const file = (path: string, data: unknown) => ({ path, data });
 
   it('accepts a consistent content set and fills weapon defaults', () => {
     expect(
@@ -177,6 +179,100 @@ describe('checkContent', () => {
       ]),
     );
     expect(text.some((t) => t.startsWith('w/bad.json pellets:'))).toBe(true);
+  });
+});
+
+describe('maps v2: areas, props and symmetry', () => {
+  const base = {
+    id: 'keep',
+    name: 'Keep',
+    size: { w: 200, h: 100 },
+    visual: { tileset: 'stone' },
+    spawns: [
+      [20, 50],
+      [180, 50],
+    ],
+    walls: [
+      { x: 40, y: 10, w: 20, h: 20 },
+      { x: 140, y: 70, w: 20, h: 20 },
+    ],
+    areas: [
+      {
+        id: 'site-a',
+        kind: 'bomb-site',
+        polygon: [
+          [80, 10],
+          [120, 10],
+          [100, 40],
+        ],
+      },
+    ],
+    props: [
+      { kind: 'barrel', x: 90, y: 45, w: 10, h: 10, solid: true },
+      { kind: 'torch', x: 5, y: 5, w: 4, h: 4 },
+    ],
+  };
+
+  it('keeps areas and props, with defaults, and lists solid boxes', () => {
+    const map = parseMap(base);
+    expect(map.areas[0]).toMatchObject({ id: 'site-a', kind: 'bomb-site' });
+    expect(map.props[1]).toMatchObject({ kind: 'torch', rotation: 0, solid: false });
+    expect(solidBoxes(map)).toEqual([...base.walls, { x: 90, y: 45, w: 10, h: 10 }]);
+    expect(parseMap({ ...base, areas: undefined, props: undefined })).toMatchObject({
+      areas: [],
+      props: [],
+    });
+  });
+
+  it('refuses huge maps', () => {
+    expect(validateContent('maps', { ...base, size: { w: 9000, h: 100 } }).ok).toBe(false);
+    expect(validateContent('maps', { ...base, size: { w: 8000, h: 8000 } }).ok).toBe(true);
+  });
+
+  it('checks areas, props and spawns against them', () => {
+    const broken = {
+      ...base,
+      spawns: [
+        [20, 50],
+        [95, 50],
+      ],
+      areas: [
+        ...base.areas,
+        {
+          id: 'site-a',
+          kind: 'bomb-site',
+          polygon: [
+            [0, 0],
+            [10, 0],
+            [210, 5],
+          ],
+        },
+      ],
+      props: [...base.props, { kind: 'crate', x: 195, y: 0, w: 10, h: 10 }],
+    };
+    const text = checkContent({ maps: [file('maps/keep.json', broken)] }).map(
+      (i) => `${i.at}: ${i.message}`,
+    );
+    expect(text).toEqual(
+      expect.arrayContaining([
+        'areas.1.id: "site-a" is already used by areas.0',
+        'areas.1.polygon.2: (210, 5) is outside the 200×100 map',
+        'props.2: prop (195, 0, 10×10) goes outside the 200×100 map',
+        'spawns.1: (95, 50) is inside props.0',
+      ]),
+    );
+  });
+
+  it('checks point symmetry when the map asks for it', () => {
+    const fair = {
+      ...base,
+      props: [{ kind: 'barrel', x: 95, y: 45, w: 10, h: 10, solid: true }],
+      symmetry: 'point',
+    };
+    expect(checkContent({ maps: [file('maps/keep.json', fair)] })).toEqual([]);
+    const lopsided = { ...fair, walls: [base.walls[0]] };
+    const text = checkContent({ maps: [file('maps/keep.json', lopsided)] }).map((i) => i.message);
+    expect(text).toEqual([expect.stringContaining('has no twin')]);
   });
 });
 

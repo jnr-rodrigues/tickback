@@ -1,4 +1,10 @@
-import type { Ability, Character, GameMap, Weapon } from '@tickback/content';
+import {
+  type Ability,
+  type Character,
+  type GameMap,
+  solidBoxes,
+  type Weapon,
+} from '@tickback/content';
 import { type Aabb, type Fixed, fx, fxFromFloat } from '@tickback/sim';
 
 /** A weapon as the rules use it: integers and Q16.16 only. */
@@ -140,7 +146,8 @@ export function createArenaConfig(map: GameMap, roster: Roster): ArenaConfig {
     weather: map.visual.weather,
     width: fx(map.size.w),
     height: fx(map.size.h),
-    walls: map.walls.map((w) => ({ x: fx(w.x), y: fx(w.y), w: fx(w.w), h: fx(w.h) })),
+    // Walls and solid props both block movement and shots.
+    walls: solidBoxes(map).map((w) => ({ x: fx(w.x), y: fx(w.y), w: fx(w.w), h: fx(w.h) })),
     spawns: map.spawns.map(([x, y]) => [fx(x), fx(y)] as const),
     zones: map.zones.map((z) => ({
       kind: z.kind,
