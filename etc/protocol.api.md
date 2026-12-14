@@ -25,6 +25,11 @@ export type ClientMessage = {
 } | {
     readonly t: 'party-leave';
 }
+/** What this player shows to others (party, ready checks, matches): a short game-defined id. */
+| {
+    readonly t: 'look';
+    readonly look: string;
+}
 /** Answer to a ready check: accept the found match, or decline it. */
 | {
     readonly t: 'ready';
@@ -144,6 +149,7 @@ export type PeerMessage =
 // @public
 export interface PlayerInfo {
     readonly id: string;
+    readonly look?: string;
     readonly name: string;
     readonly rating: number;
     readonly rd: number;

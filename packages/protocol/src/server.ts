@@ -18,6 +18,11 @@ export interface PlayerInfo {
   readonly rating: number;
   /** Rating deviation, rounded: how unsure the rating still is. */
   readonly rd: number;
+  /**
+   * What the player shows to others (a character id, a skin...), as the game
+   * sets it with `look`. Absent until set.
+   */
+  readonly look?: string;
 }
 
 /** A STUN or TURN server for WebRTC, as `RTCIceServer` expects it. */
@@ -47,6 +52,8 @@ export type ClientMessage =
   | { readonly t: 'party-create' }
   | { readonly t: 'party-join'; readonly code: string }
   | { readonly t: 'party-leave' }
+  /** What this player shows to others (party, ready checks, matches): a short game-defined id. */
+  | { readonly t: 'look'; readonly look: string }
   /** Answer to a ready check: accept the found match, or decline it. */
   | { readonly t: 'ready'; readonly check: string; readonly accept: boolean }
   /** Relayed to player `to` of the match (WebRTC offer, answer, candidates...). */
@@ -165,6 +172,8 @@ export function isClientMessage(m: unknown): m is ClientMessage {
       return isStr(m.match, 64);
     case 'ready':
       return isStr(m.check, 64) && typeof m.accept === 'boolean';
+    case 'look':
+      return isStr(m.look, 32);
     case 'unqueue':
     case 'party-create':
     case 'party-leave':

@@ -179,6 +179,30 @@ describe('Matchmaker', () => {
     expect(a.last('party-left')).toBeDefined();
   });
 
+  it('shares what each player shows (look) with the party and in matches', () => {
+    const { hub, join } = setup({ '1v1': { teamSize: 1 }, '2v2': { teamSize: 2 } });
+    const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((n) => join(n)) as ReturnType<
+      ReturnType<typeof setup>['join']
+    >[];
+    if (!a || !b || !c || !d) throw new Error('setup');
+    a.conn.receive({ t: 'party-create' });
+    b.conn.receive({ t: 'party-join', code: a.last('party')?.code ?? '' });
+    b.conn.receive({ t: 'look', look: 'bigorna' });
+    expect(a.last('party')?.members.map((m) => m.look)).toEqual([undefined, 'bigorna']);
+    a.conn.receive({ t: 'look', look: 'kunai' });
+    a.conn.receive({ t: 'queue', mode: '2v2' });
+    c.conn.receive({ t: 'party-create' });
+    d.conn.receive({ t: 'party-join', code: c.last('party')?.code ?? '' });
+    c.conn.receive({ t: 'queue', mode: '2v2' });
+    hub.tick();
+    expect(
+      c
+        .last('match')
+        ?.players.slice(0, 2)
+        .map((p) => p.look),
+    ).toEqual(['kunai', 'bigorna']);
+  });
+
   describe('ready check', () => {
     const modes = { '1v1': { teamSize: 1 }, '2v2': { teamSize: 2 } };
 

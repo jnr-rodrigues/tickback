@@ -19,6 +19,7 @@ describe('client messages', () => {
     { t: 'result', match: 'm1', replay: {} },
     { t: 'leave-match', match: 'm1' },
     { t: 'ready', check: 'c1', accept: true },
+    { t: 'look', look: 'kunai' },
     { t: 'ready', check: 'c1', accept: false },
     { t: 'ping' },
   ])('accepts $t', (m) => {
@@ -38,6 +39,8 @@ describe('client messages', () => {
     { t: 'signal', match: 'm1', to: 0 },
     { t: 'result', match: 'm1' },
     { t: 'ready', check: 'c1' },
+    { t: 'look', look: '' },
+    { t: 'look', look: 'x'.repeat(33) },
     { t: 'ready', check: '', accept: true },
     { t: 'ready', check: 'c1', accept: 'yes' },
   ])('rejects %j', (m) => {

@@ -71,6 +71,8 @@ interface Session {
   match: Match | null;
   /** The ready check this player is answering, if any. */
   checking: ReadyCheck | null;
+  /** What the player shows to others (`look`), if set. */
+  look: string | null;
 }
 
 /** A found match waiting for everyone to accept. */
@@ -261,6 +263,7 @@ export class Matchmaker {
       queued: null,
       match: null,
       checking: null,
+      look: null,
     };
     this.#sessions.set(id, session);
     client.send({
@@ -294,6 +297,11 @@ export class Matchmaker {
         return this.#result(s, m.match, m.replay);
       case 'ready':
         return this.#ready(s, m.check, m.accept);
+      case 'look':
+        s.look = m.look;
+        // The party sees it right away; matches and checks pick it up when they start.
+        if (s.party) this.#partyUpdate(s.party);
+        return;
       default:
         return this.#error(s.client, 'bad-message', 'unexpected message');
     }
@@ -697,7 +705,13 @@ export class Matchmaker {
 
   info(s: Session): PlayerInfo {
     const r = this.#store.get(this.#key(s));
-    return { id: s.id, name: s.name, rating: Math.round(r.rating), rd: Math.round(r.rd) };
+    return {
+      id: s.id,
+      name: s.name,
+      rating: Math.round(r.rating),
+      rd: Math.round(r.rd),
+      ...(s.look ? { look: s.look } : {}),
+    };
   }
 
   #error(client: Client, code: ServerErrorCode, message: string) {
