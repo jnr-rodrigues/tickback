@@ -5,6 +5,9 @@ const int = v.pipe(v.number(), v.integer());
 const ticks = v.pipe(int, v.minValue(0));
 const positive = v.pipe(int, v.minValue(1));
 const point = v.tuple([int, int]);
+const fraction = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
+/** A point inside a picture, as fractions of its width and height. */
+const fraction2 = v.tuple([fraction, fraction]);
 
 /** Gameplay stats of a weapon. Looks (skins) live elsewhere and never reach the simulation. */
 export const WeaponSchema = v.object({
@@ -141,6 +144,28 @@ export const LookSchema = v.object({
       size: v.optional(v.pipe(v.number(), v.gtValue(0), v.maxValue(40))),
     }),
     {},
+  ),
+  /**
+   * The weapon in the hands: a picture of it pointing up, drawn `length` map
+   * units long along the aim, held at `grip` and firing from `muzzle` (both
+   * fractions of the picture, 0–1 from its top-left). Swapping looks swaps
+   * skins: renderers attach the picture to the character's hands.
+   */
+  sprite: v.optional(
+    v.object({
+      image: v.pipe(
+        v.string(),
+        v.regex(
+          /^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*\.(?:png|webp)$/,
+          'must be a relative .png or .webp path',
+        ),
+      ),
+      length: v.pipe(v.number(), v.gtValue(0), v.maxValue(200)),
+      grip: fraction2,
+      muzzle: fraction2,
+      /** Held with one hand or two (how renderers pose the arms). */
+      hands: v.optional(v.picklist(['one', 'two']), 'two'),
+    }),
   ),
 });
 
