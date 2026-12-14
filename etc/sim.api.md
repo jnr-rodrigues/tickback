@@ -310,6 +310,66 @@ export const sweepCircleAabb: (x: Fixed, y: Fixed, r: Fixed, dx: Fixed, dy: Fixe
 export type System<S> = (state: S, inputs: readonly number[]) => void;
 
 // @public
+export interface ViewBox {
+    // (undocumented)
+    readonly h: number;
+    // (undocumented)
+    readonly w: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public
+export interface ViewDisc {
+    // (undocumented)
+    readonly r: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public
+export interface ViewOccluders {
+    // (undocumented)
+    readonly boxes?: readonly ViewBox[];
+    // (undocumented)
+    readonly discs?: readonly ViewDisc[];
+    // (undocumented)
+    readonly segments?: readonly ViewSegment[];
+}
+
+// @public
+export interface Viewpoint {
+    // (undocumented)
+    readonly facing: number;
+    readonly fov: number;
+    // (undocumented)
+    readonly range: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @public
+export interface ViewSegment {
+    // (undocumented)
+    readonly ax: number;
+    // (undocumented)
+    readonly ay: number;
+    // (undocumented)
+    readonly bx: number;
+    // (undocumented)
+    readonly by: number;
+}
+
+// @public
+export function visibilityPolygon(view: Viewpoint, occluders: ViewOccluders, rays?: number): [number, number][];
+
+// @public
 export class World implements RngHolder {
     constructor(options: WorldOptions);
     // @internal
