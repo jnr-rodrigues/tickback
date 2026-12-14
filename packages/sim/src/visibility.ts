@@ -122,9 +122,13 @@ export function castSegment(
   const consider = (t: Fixed, kind: RayHit['kind'], index: number) => {
     if (t >= 0 && (best === null || t < best.t)) best = { t, kind, index };
   };
-  occluders.boxes?.forEach((b, i) => consider(segmentAabb(ox, oy, dx, dy, b), 'box', i));
-  occluders.discs?.forEach((d, i) => consider(segmentDisc(ox, oy, dx, dy, d), 'disc', i));
-  occluders.segments?.forEach((s, i) => consider(segmentSegment(ox, oy, dx, dy, s), 'segment', i));
+  const { boxes = [], discs = [], segments = [] } = occluders;
+  for (let i = 0; i < boxes.length; i++)
+    consider(segmentAabb(ox, oy, dx, dy, boxes[i] as Aabb), 'box', i);
+  for (let i = 0; i < discs.length; i++)
+    consider(segmentDisc(ox, oy, dx, dy, discs[i] as Disc), 'disc', i);
+  for (let i = 0; i < segments.length; i++)
+    consider(segmentSegment(ox, oy, dx, dy, segments[i] as Segment), 'segment', i);
   if (best === null) return null;
   const hit: { t: Fixed; kind: RayHit['kind']; index: number } = best;
   return { ...hit, x: ox + fxMul(dx, hit.t), y: oy + fxMul(dy, hit.t) };
