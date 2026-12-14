@@ -36,6 +36,10 @@ export default {
           ],
         },
         {
+          text: 'Game design',
+          items: [{ text: 'Fog of war and shields', link: '/guides/fog-of-war' }],
+        },
+        {
           text: 'Running it',
           items: [
             { text: 'Self-hosting the matchmaker', link: '/guides/self-hosting' },
