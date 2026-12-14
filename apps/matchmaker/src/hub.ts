@@ -52,6 +52,11 @@ export interface MatchmakerOptions {
   readonly log?: Logger;
   /** STUN/TURN servers sent with each match. */
   readonly ice?: IceConfig;
+  /**
+   * Ready check: a found match waits this long for every player to accept
+   * before it starts. 0 or unset: matches start right away.
+   */
+  readonly readyCheckMs?: number;
 }
 
 interface Session {
@@ -64,6 +69,22 @@ interface Session {
   /** Queue key and ticket id while queued. */
   queued: { key: string; ticket: string } | null;
   match: Match | null;
+  /** The ready check this player is answering, if any. */
+  checking: ReadyCheck | null;
+}
+
+/** A found match waiting for everyone to accept. */
+interface ReadyCheck {
+  readonly id: string;
+  readonly mode: string;
+  /** The queue the tickets came from (they go back there if the check fails). */
+  readonly key: string;
+  readonly teams: readonly [readonly Ticket[], readonly Ticket[]];
+  /** Players of each ticket. */
+  readonly tickets: Map<string, Session[]>;
+  readonly players: readonly Session[];
+  readonly accepted: Set<string>;
+  readonly deadline: number;
 }
 
 interface Party {
@@ -115,6 +136,8 @@ export class Matchmaker {
     { mode: string; queue: MatchQueue; tickets: Map<string, Session[]> }
   >();
   readonly #matches = new Map<string, Match>();
+  readonly #checks = new Map<string, ReadyCheck>();
+  readonly #readyCheck: number;
   readonly #maxParty: number;
   readonly #verifier: Verifier | null;
   readonly #resultTimeout: number;
@@ -134,6 +157,7 @@ export class Matchmaker {
     this.#verifier = options.verifier ?? null;
     this.#resultTimeout = options.resultTimeoutMs ?? 30_000;
     this.#ice = options.ice ?? {};
+    this.#readyCheck = options.readyCheckMs ?? 0;
     this.telemetry = new Telemetry(() => this.live(), options.log);
     this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
   }
@@ -198,8 +222,14 @@ export class Matchmaker {
   tick(): void {
     const started = performance.now();
     const now = this.#now();
-    for (const q of this.#queues.values()) {
-      for (const formed of q.queue.tick(now)) this.#startMatch(q.mode, formed.teams, q.tickets);
+    for (const [key, q] of this.#queues) {
+      for (const formed of q.queue.tick(now)) {
+        if (this.#readyCheck > 0) this.#holdForCheck(key, q.mode, formed.teams, q.tickets);
+        else this.#startMatch(q.mode, formed.teams, q.tickets);
+      }
+    }
+    for (const check of this.#checks.values()) {
+      if (now >= check.deadline) this.#failCheck(check, 'expired');
     }
     for (const match of this.#matches.values()) {
       if (match.deadline !== null && now >= match.deadline) this.#settle(match);
@@ -230,6 +260,7 @@ export class Matchmaker {
       party: null,
       queued: null,
       match: null,
+      checking: null,
     };
     this.#sessions.set(id, session);
     client.send({
@@ -261,6 +292,8 @@ export class Matchmaker {
         return this.#quit(s, s.match);
       case 'result':
         return this.#result(s, m.match, m.replay);
+      case 'ready':
+        return this.#ready(s, m.check, m.accept);
       default:
         return this.#error(s.client, 'bad-message', 'unexpected message');
     }
@@ -339,6 +372,7 @@ export class Matchmaker {
   // Queue
 
   #queue(s: Session, mode: string) {
+    if (s.checking) return this.#error(s.client, 'busy', 'answer the ready check first');
     const options = this.#modes[mode];
     if (!options) return this.#error(s.client, 'unknown-mode', `no mode "${mode}"`);
     const members = s.party ? s.party.members : [s];
@@ -377,6 +411,8 @@ export class Matchmaker {
 
   /** Takes the session's ticket (and its party with it) out of the queue. */
   #unqueue(s: Session, notify = true) {
+    // Leaving the queue during a ready check declines it.
+    if (s.checking) return this.#ready(s, s.checking.id, false);
     if (!s.queued) return;
     const q = this.#queues.get(s.queued.key);
     const members = q?.tickets.get(s.queued.ticket) ?? [s];
@@ -391,7 +427,7 @@ export class Matchmaker {
   // Parties
 
   #partyCreate(s: Session) {
-    if (s.match) return this.#error(s.client, 'busy', 'finish the match first');
+    if (s.match || s.checking) return this.#error(s.client, 'busy', 'finish the match first');
     this.#partyLeave(s);
     let code = randomCode(6, this.#pick);
     while (this.#parties.has(code)) code = randomCode(6, this.#pick);
@@ -409,7 +445,9 @@ export class Matchmaker {
     if (party.members.includes(s)) return this.#partyUpdate(party);
     if (party.members.length >= this.#maxParty)
       return this.#error(s.client, 'party-full', 'the party is full');
-    if (s.match) return this.#error(s.client, 'busy', 'finish the match first');
+    if (s.match || s.checking) return this.#error(s.client, 'busy', 'finish the match first');
+    if (party.members.some((p) => p.checking))
+      return this.#error(s.client, 'busy', 'the party is answering a ready check');
     this.#partyLeave(s);
     this.#unqueue(party.members[0] as Session);
     party.members.push(s);
@@ -501,6 +539,99 @@ export class Matchmaker {
     });
   }
 
+  // Ready checks
+
+  #holdForCheck(
+    key: string,
+    mode: string,
+    teams: readonly [readonly Ticket[], readonly Ticket[]],
+    queued: Map<string, Session[]>,
+  ) {
+    const tickets = new Map<string, Session[]>();
+    for (const team of teams) {
+      for (const t of team) {
+        tickets.set(t.id, queued.get(t.id) ?? []);
+        queued.delete(t.id);
+      }
+    }
+    const players = teams.flatMap((team) => team.flatMap((t) => tickets.get(t.id) ?? []));
+    const check: ReadyCheck = {
+      id: `r_${randomCode(10, this.#pick)}`,
+      mode,
+      key,
+      teams,
+      tickets,
+      players,
+      accepted: new Set(),
+      deadline: this.#now() + this.#readyCheck,
+    };
+    this.#checks.set(check.id, check);
+    const infos = players.map((p) => this.info(p));
+    players.forEach((p, you) => {
+      p.queued = null;
+      p.checking = check;
+      p.client.send({
+        t: 'ready-check',
+        check: check.id,
+        mode,
+        players: infos,
+        you,
+        expiresIn: this.#readyCheck,
+      });
+    });
+  }
+
+  #ready(s: Session, id: string, accept: boolean) {
+    const check = s.checking;
+    if (!check || check.id !== id)
+      return this.#error(s.client, 'unknown-match', 'no such ready check');
+    if (!accept) return this.#failCheck(check, 'declined');
+    check.accepted.add(s.id);
+    const accepted = check.players.flatMap((p, i) => (check.accepted.has(p.id) ? [i] : []));
+    for (const p of check.players) p.client.send({ t: 'ready-update', check: check.id, accepted });
+    if (accepted.length < check.players.length) return;
+    this.#checks.delete(check.id);
+    for (const p of check.players) p.checking = null;
+    this.#startMatch(check.mode, check.teams, check.tickets);
+  }
+
+  /**
+   * The check failed. Tickets whose players all accepted go back to the
+   * queue with their original waiting time; the others leave the queue.
+   */
+  #failCheck(check: ReadyCheck, outcome: 'declined' | 'expired') {
+    if (!this.#checks.delete(check.id)) return;
+    const mode = this.#modes[check.mode];
+    let q = this.#queues.get(check.key);
+    if (!q && mode) {
+      q = { mode: check.mode, queue: new MatchQueue(mode), tickets: new Map() };
+      this.#queues.set(check.key, q);
+    }
+    for (const team of check.teams) {
+      for (const ticket of team) {
+        const members = (check.tickets.get(ticket.id) ?? []).filter(
+          (p) => this.#sessions.get(p.id) === p,
+        );
+        const back =
+          q !== undefined &&
+          members.length === ticket.members.length &&
+          members.every((p) => check.accepted.has(p.id));
+        if (back && q) {
+          q.queue.enqueue(ticket);
+          q.tickets.set(ticket.id, members);
+        }
+        for (const p of members) {
+          p.checking = null;
+          p.client.send({ t: 'ready-check-ended', check: check.id, outcome, requeued: back });
+          if (back) {
+            p.queued = { key: check.key, ticket: ticket.id };
+            p.client.send({ t: 'queued', mode: check.mode, since: ticket.since });
+          }
+        }
+      }
+    }
+  }
+
   #signal(s: Session, matchId: string, to: number, data: unknown) {
     const match = s.match;
     if (!match || match.id !== matchId)
@@ -543,6 +674,7 @@ export class Matchmaker {
   // Helpers
 
   #leave(s: Session) {
+    if (s.checking) this.#failCheck(s.checking, 'declined');
     this.#unqueue(s);
     this.#partyLeave(s);
     if (s.match) this.#quit(s, s.match);

@@ -25,6 +25,12 @@ export type ClientMessage = {
 } | {
     readonly t: 'party-leave';
 }
+/** Answer to a ready check: accept the found match, or decline it. */
+| {
+    readonly t: 'ready';
+    readonly check: string;
+    readonly accept: boolean;
+}
 /** Relayed to player `to` of the match (WebRTC offer, answer, candidates...). */
 | {
     readonly t: 'signal';
@@ -221,6 +227,34 @@ export type ServerMessage = {
     readonly players: readonly PlayerInfo[];
     readonly you: number;
     readonly iceServers?: readonly IceServer[];
+}
+/**
+* A match was found and waits for everyone to accept (only when the server
+* runs ready checks). `match` follows once all accept.
+*/
+| {
+    readonly t: 'ready-check';
+    readonly check: string;
+    readonly mode: string;
+    readonly players: readonly PlayerInfo[];
+    readonly you: number;
+    readonly expiresIn: number;
+}
+/** Who has accepted so far (indices in the check's `players`). */
+| {
+    readonly t: 'ready-update';
+    readonly check: string;
+    readonly accepted: readonly number[];
+}
+/**
+* The check failed: someone declined or time ran out. `requeued` tells
+* whether you are back in the queue (with your place kept) or out of it.
+*/
+| {
+    readonly t: 'ready-check-ended';
+    readonly check: string;
+    readonly outcome: 'declined' | 'expired';
+    readonly requeued: boolean;
 } | {
     readonly t: 'signal';
     readonly match: string;
