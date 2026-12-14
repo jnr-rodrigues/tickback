@@ -72,6 +72,18 @@ describe('segment against disc', () => {
     expect(segmentDisc(fx(10), fx(1), fx(20), fx(0), cloud)).toBe(0);
     expect(segmentDisc(fx(0), fx(0), fx(5), fx(0), cloud)).toBe(-1);
   });
+
+  it('catches near-tangent passes and rejects near misses exactly', () => {
+    // A long ray that grazes a small disc close to its start.
+    // Tangent at x = 1: 1/4000 of the way (16 in Q16.16).
+    expect(segmentDisc(fx(0), fx(0), fx(4000), fx(0), { x: fx(1), y: fx(1), r: fx(1) })).toBe(16);
+    expect(
+      segmentDisc(fx(0), fx(0), fx(4000), fx(0), { x: fx(20), y: fx(2), r: fx(2) }),
+    ).toBeGreaterThan(0);
+    expect(segmentDisc(fx(0), fx(0), fx(4000), fx(0), { x: fx(20), y: fx(3), r: fx(2) })).toBe(-1);
+    // A short cast that stops before a disc beyond its end does not hit it.
+    expect(segmentDisc(0, 0, 256, 256, { x: 512, y: 512, r: 256 })).toBe(-1);
+  });
 });
 
 describe('rays and line of sight', () => {
@@ -95,6 +107,9 @@ describe('rays and line of sight', () => {
     expect(lineOfSight(fx(0), fx(0), fx(30), fx(0), occluders)).toBe(false);
     expect(lineOfSight(fx(20), fx(1), fx(20), fx(50), occluders)).toBe(false);
     expect(lineOfSight(fx(55), fx(0), fx(70), fx(0), { segments: occluders.segments })).toBe(false);
+    // The same answer both ways, even off the 1/256 grid.
+    const barrier = { segments: [{ ax: -256, ay: -fx(1), bx: -256, by: fx(1) }] };
+    expect(lineOfSight(0, 0, 300, 0, barrier)).toBe(lineOfSight(300, 0, 0, 0, barrier));
   });
 });
 

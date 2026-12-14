@@ -1,5 +1,5 @@
 import { type Aabb, segmentAabb } from './collision.js';
-import { type Fixed, FX_ONE, fxMul, isqrt } from './fixed.js';
+import { type Fixed, FX_ONE, fxMul } from './fixed.js';
 import { type Angle, fxCos, fxSin } from './trig.js';
 
 /** A line segment from (ax, ay) to (bx, by), in fixed units. */
@@ -52,8 +52,9 @@ const ratio = (num: number, den: number): Fixed => Math.trunc((num * FX_ONE) / d
  * overlap is not a crossing). Touching an end counts as a hit.
  */
 export function segmentSegment(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, s: Segment): Fixed {
-  const rx = q(dx);
-  const ry = q(dy);
+  // Quantize the end points, not the displacement: a→b and b→a then see the same segment.
+  const rx = q(ox + dx) - q(ox);
+  const ry = q(oy + dy) - q(oy);
   const sx = q(s.bx) - q(s.ax);
   const sy = q(s.by) - q(s.ay);
   const denom = rx * sy - ry * sx;
@@ -79,20 +80,29 @@ export function segmentDisc(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, d: Disc)
   const fx = q(d.x) - q(ox);
   const fy = q(d.y) - q(oy);
   if (fx * fx + fy * fy <= r * r) return 0;
-  const rx = q(dx);
-  const ry = q(dy);
+  const rx = q(ox + dx) - q(ox);
+  const ry = q(oy + dy) - q(oy);
   const len2 = rx * rx + ry * ry;
   if (len2 === 0) return -1;
-  // Closest approach along the infinite line, then half the chord on each side of it.
-  const tc = ratio(fx * rx + fy * ry, len2);
-  const ex = Math.trunc((rx * tc) / FX_ONE) - fx;
-  const ey = Math.trunc((ry * tc) / FX_ONE) - fy;
-  const dist2 = ex * ex + ey * ey;
-  if (dist2 > r * r) return -1;
-  const half = ratio(isqrt(r * r - dist2), isqrt(len2));
-  const enter = tc - half;
-  if (enter > FX_ONE || tc + half < 0) return -1;
-  return Math.max(0, enter);
+  // Exact test with BigInt: distance² from the line × len² is cross², which can pass 2^53.
+  const cross = BigInt(fx * ry - fy * rx);
+  const reach = BigInt(r * r) * BigInt(len2) - cross * cross;
+  if (reach < 0n) return -1;
+  // Entry along the line, in units of the segment: (proj - √reach) / len².
+  const proj = fx * rx + fy * ry;
+  const half = Number(bigSqrt(reach));
+  const enter = proj - half;
+  if (enter > len2 || proj + half < 0) return -1;
+  return enter <= 0 ? 0 : ratio(enter, len2);
+}
+
+/** Integer square root of a non-negative BigInt (floor). */
+function bigSqrt(n: bigint): bigint {
+  if (n < 2n) return n;
+  let x = BigInt(Math.floor(Math.sqrt(Number(n))));
+  while (x * x > n) x--;
+  while ((x + 1n) * (x + 1n) <= n) x++;
+  return x;
 }
 
 /**
