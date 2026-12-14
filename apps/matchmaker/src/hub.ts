@@ -585,7 +585,13 @@ export class Matchmaker {
     const check = s.checking;
     if (!check || check.id !== id)
       return this.#error(s.client, 'unknown-match', 'no such ready check');
-    if (!accept) return this.#failCheck(check, 'declined');
+    // Too late: the check is over even if the tick has not noticed yet.
+    if (this.#now() >= check.deadline) return this.#failCheck(check, 'expired');
+    if (!accept) {
+      // A decline (or leaving the queue) withdraws an earlier accept.
+      check.accepted.delete(s.id);
+      return this.#failCheck(check, 'declined');
+    }
     check.accepted.add(s.id);
     const accepted = check.players.flatMap((p, i) => (check.accepted.has(p.id) ? [i] : []));
     for (const p of check.players) p.client.send({ t: 'ready-update', check: check.id, accepted });

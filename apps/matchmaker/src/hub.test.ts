@@ -248,6 +248,27 @@ describe('Matchmaker', () => {
       expect(hub.stats()).toMatchObject({ queued: 1 });
     });
 
+    it('an accept that comes late, or is taken back by leaving the queue, does not count', () => {
+      const { hub, join, advance } = setup(modes, undefined, 10_000);
+      const [a, b] = [join('Ana'), join('Bia')];
+      for (const p of [a, b]) p.conn.receive({ t: 'queue', mode: '1v1' });
+      hub.tick();
+      const id = a.last('ready-check')?.check ?? '';
+      a.conn.receive({ t: 'ready', check: id, accept: true });
+      a.conn.receive({ t: 'unqueue' });
+      expect(a.last('ready-check-ended')).toMatchObject({ outcome: 'declined', requeued: false });
+      expect(b.last('ready-check-ended')).toMatchObject({ requeued: false });
+      // Again, and Bia answers after the deadline: no match, the check just expires.
+      for (const p of [a, b]) p.conn.receive({ t: 'queue', mode: '1v1' });
+      hub.tick();
+      const again = a.last('ready-check')?.check ?? '';
+      a.conn.receive({ t: 'ready', check: again, accept: true });
+      advance(10_000);
+      b.conn.receive({ t: 'ready', check: again, accept: true });
+      expect(a.last('match')).toBeUndefined();
+      expect(a.last('ready-check-ended')).toMatchObject({ outcome: 'expired', requeued: true });
+    });
+
     it('leaving or disconnecting during the check counts as a decline', () => {
       const { hub, join } = setup(modes, undefined, 10_000);
       const [a, b] = [join('Ana'), join('Bia')];
