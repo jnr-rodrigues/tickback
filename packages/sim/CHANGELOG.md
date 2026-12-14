@@ -1,5 +1,16 @@
 # @tickback/sim
 
+## 0.7.0
+
+### Minor Changes
+
+- e8b1bfe: Line of sight and barriers: `raycast`, `castSegment` and `lineOfSight` against boxes, discs (clouds) and segments; `segmentSegment` and `segmentDisc`; `barrierAhead` and `arcBarrier` for shields that follow a player's facing. Deterministic fixed-point math that stays exact on maps thousands of units wide.
+- b31cff6: `visibilityPolygon(view, occluders)`: the area a viewer sees (a cone or a full circle), cut by walls, clouds and barriers, for renderers that hide what a player should not see. New guide: fog of war and shields.
+
+### Patch Changes
+
+- 359b267: Public API reviewed for 1.0: every export is documented, and API reports are committed in `etc/`. `@tickback/netcode` now exports `HandshakeOptions` (the options of `joinHandshake`, unnamed until now). The smoke-world helpers in `@tickback/sim` and the `World` layout constructor are marked `@internal`: they stay for this repository's own checks and are not part of the stable API.
+
 ## 0.6.0
 
 No changes in this release.
