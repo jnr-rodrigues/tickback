@@ -8,12 +8,15 @@
  * simulation bit-identical across Chromium, Firefox, WebKit and Node.
  *
  * World coordinates must stay within ±1024 units so that squared distances
- * of raw values (< 2^53) remain exact.
+ * of raw values (below `2^53`) remain exact.
  */
 export type Fixed = number;
 
+/** Fractional bits of a `Fixed` value (Q16.16). */
 export const FX_SHIFT = 16;
+/** 1.0 as a `Fixed`. */
 export const FX_ONE: Fixed = 1 << FX_SHIFT;
+/** 0.5 as a `Fixed`. */
 export const FX_HALF: Fixed = FX_ONE >> 1;
 
 /** Integer → fixed. `n` must be an integer in [-32768, 32767]. */
@@ -31,12 +34,19 @@ export const fxToFloat = (a: Fixed): number => a / FX_ONE;
 /** Fixed → integer, rounding toward negative infinity. */
 export const fxFloor = (a: Fixed): number => a >> FX_SHIFT;
 
+/** `a + b`, wrapped to int32 like every engine does. */
 export const fxAdd = (a: Fixed, b: Fixed): Fixed => (a + b) | 0;
+/** `a - b`, wrapped to int32. */
 export const fxSub = (a: Fixed, b: Fixed): Fixed => (a - b) | 0;
+/** `-a`, wrapped to int32. */
 export const fxNeg = (a: Fixed): Fixed => -a | 0;
+/** `|a|`, wrapped to int32. */
 export const fxAbs = (a: Fixed): Fixed => (a < 0 ? -a : a) | 0;
+/** The smaller of two values. */
 export const fxMin = (a: Fixed, b: Fixed): Fixed => (a < b ? a : b);
+/** The larger of two values. */
 export const fxMax = (a: Fixed, b: Fixed): Fixed => (a > b ? a : b);
+/** `a` limited to `[lo, hi]`. */
 export const fxClamp = (a: Fixed, lo: Fixed, hi: Fixed): Fixed => (a < lo ? lo : a > hi ? hi : a);
 
 /**
@@ -60,7 +70,7 @@ export function fxDiv(a: Fixed, b: Fixed): Fixed {
   return Math.trunc((a * FX_ONE) / b) | 0;
 }
 
-/** floor(sqrt(n)) for an integer 0 <= n < 2^53, exact in every engine. */
+/** `floor(sqrt(n))` for an integer `0 <= n < 2^53`, exact in every engine. */
 export function isqrt(n: number): number {
   if (n < 0 || !Number.isInteger(n))
     throw new RangeError(`isqrt: expected a non-negative integer, got ${n}`);

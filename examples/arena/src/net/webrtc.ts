@@ -11,7 +11,7 @@ type Signal =
 /**
  * Opens a WebRTC data channel to the other player of a matchmaker match,
  * using the matchmaker to relay the offer, answer and ICE candidates.
- * Player 0 makes the offer. The matchmaker sends the STUN/TURN servers with
+ * Of the two players, the one with the lower index makes the offer. The matchmaker sends the STUN/TURN servers with
  * the match; with TURN, players behind symmetric NATs connect through the
  * relay. `relay` forces that path (debugging, and the e2e proof).
  */
@@ -19,9 +19,9 @@ export function matchChannel(
   client: MatchmakerClient,
   match: string,
   you: number,
+  other: number,
   options: { iceServers?: readonly IceServer[]; relay?: boolean } = {},
 ): { channel: Promise<DataChannelLike>; close(): void } {
-  const other = 1 - you;
   const iceServers = (options.iceServers?.length ? options.iceServers : DEFAULT_ICE).map((s) => ({
     ...s,
     urls: typeof s.urls === 'string' ? s.urls : [...s.urls],
@@ -77,7 +77,7 @@ export function matchChannel(
       if (dc.readyState === 'open') done();
       else dc.addEventListener('open', done, { once: true });
     };
-    if (you === 0) {
+    if (you < other) {
       ready(pc.createDataChannel('tickback', { ...ROLLBACK_CHANNEL_OPTIONS }));
       void pc.createOffer().then(async (offer) => {
         await pc.setLocalDescription(offer);

@@ -7,6 +7,7 @@ import { fnv1aString } from './hash.js';
  * stays an integer and hashes the same on every peer.
  */
 export class Registry<T extends { readonly id: string }> {
+  /** What the registry holds, used in error messages (e.g. `weapon`). */
   readonly kind: string;
   readonly #items: T[] = [];
   readonly #index = new Map<string, number>();
@@ -31,20 +32,24 @@ export class Registry<T extends { readonly id: string }> {
     return this;
   }
 
+  /** Whether registration is closed. */
   get frozen(): boolean {
     return this.#frozen;
   }
 
+  /** How many definitions are registered. */
   get size(): number {
     return this.#items.length;
   }
 
+  /** The definition at an index. Throws if there is none. */
   at(index: number): T {
     const item = this.#items[index];
     if (item === undefined) throw new RangeError(`${this.kind} #${index} does not exist`);
     return item;
   }
 
+  /** The definition with this id, if registered. */
   find(id: string): T | undefined {
     const i = this.#index.get(id);
     return i === undefined ? undefined : this.#items[i];
@@ -57,6 +62,7 @@ export class Registry<T extends { readonly id: string }> {
     return i;
   }
 
+  /** Every definition, in registration order. */
   all(): readonly T[] {
     return this.#items;
   }
@@ -70,6 +76,7 @@ export class Registry<T extends { readonly id: string }> {
   }
 }
 
+/** One step of a simulation: reads the frame's inputs and changes the state in place. */
 export type System<S> = (state: S, inputs: readonly number[]) => void;
 
 /**
@@ -80,22 +87,27 @@ export type System<S> = (state: S, inputs: readonly number[]) => void;
 export class Pipeline<S> {
   readonly #systems: { name: string; run: System<S> }[] = [];
 
+  /** Appends a system at the end. */
   add(name: string, run: System<S>): this {
     return this.#insert(this.#systems.length, name, run);
   }
 
+  /** Inserts a system right before another one. */
   before(existing: string, name: string, run: System<S>): this {
     return this.#insert(this.#find(existing), name, run);
   }
 
+  /** Inserts a system right after another one. */
   after(existing: string, name: string, run: System<S>): this {
     return this.#insert(this.#find(existing) + 1, name, run);
   }
 
+  /** System names, in run order. */
   get names(): string[] {
     return this.#systems.map((s) => s.name);
   }
 
+  /** Runs every system, in order, on one frame. */
   run(state: S, inputs: readonly number[]): void {
     for (const s of this.#systems) s.run(state, inputs);
   }

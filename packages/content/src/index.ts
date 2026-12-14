@@ -106,12 +106,18 @@ export const LookSchema = v.object({
   ),
 });
 
+/** A weapon after validation, with defaults applied (see `WeaponSchema`). */
 export type Weapon = v.InferOutput<typeof WeaponSchema>;
+/** A map after validation: a visual layer for the renderer and a gameplay layer for the simulation. */
 export type GameMap = v.InferOutput<typeof MapSchema>;
+/** An ability after validation, with defaults applied. */
 export type Ability = v.InferOutput<typeof AbilitySchema>;
+/** A playable character after validation, with defaults applied. */
 export type Character = v.InferOutput<typeof CharacterSchema>;
+/** How a weapon looks, after validation. Renderer only. */
 export type Look = v.InferOutput<typeof LookSchema>;
 
+/** Every content kind and its schema. Folder names follow these keys (`maps/`, `weapons/`...). */
 export const schemas = {
   weapons: WeaponSchema,
   maps: MapSchema,
@@ -119,6 +125,7 @@ export const schemas = {
   characters: CharacterSchema,
   looks: LookSchema,
 } as const;
+/** A content kind: `weapons`, `maps`, `abilities`, `characters` or `looks`. */
 export type ContentKind = keyof typeof schemas;
 
 const SINGULAR: Record<ContentKind, string> = {
@@ -129,8 +136,10 @@ const SINGULAR: Record<ContentKind, string> = {
   looks: 'look',
 };
 
+/** Outcome of {@link validateContent}: ok, or readable issues (`path: message`). */
 export type ValidationResult = { ok: true } | { ok: false; issues: string[] };
 
+/** Checks one content item against its schema without throwing. */
 export function validateContent(kind: ContentKind, data: unknown): ValidationResult {
   const result = v.safeParse(schemas[kind], data);
   if (result.success) return { ok: true };
@@ -146,21 +155,28 @@ export const parseWeapon = (data: unknown): Weapon => v.parse(WeaponSchema, data
 /** Validates and returns a map, with defaults applied. Throws on invalid data. */
 export const parseMap = (data: unknown): GameMap => v.parse(MapSchema, data);
 
+/** Validates and returns an ability, with defaults applied. Throws on invalid data. */
 export const parseAbility = (data: unknown): Ability => v.parse(AbilitySchema, data);
+/** Validates and returns a character, with defaults applied. Throws on invalid data. */
 export const parseCharacter = (data: unknown): Character => v.parse(CharacterSchema, data);
+/** Validates and returns a weapon look, with defaults applied. Throws on invalid data. */
 export const parseLook = (data: unknown): Look => v.parse(LookSchema, data);
 
 /** A content file as found on disk. */
 export interface ContentFile {
   /** Path used in messages, e.g. `content/maps/dunes.json`. */
   readonly path: string;
+  /** The parsed JSON, not validated yet. */
   readonly data: unknown;
 }
 
+/** A problem found by {@link checkContent}, in a file and a place inside it. */
 export interface ContentIssue {
+  /** The file it was found in. */
   readonly path: string;
   /** Where in the file, e.g. `spawns[1]` (empty for the whole file). */
   readonly at: string;
+  /** What is wrong, for a person to read. */
   readonly message: string;
 }
 

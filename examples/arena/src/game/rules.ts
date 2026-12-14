@@ -83,7 +83,7 @@ export interface ArenaState {
   players: PlayerState[];
   bullets: BulletState[];
   fields: FieldState[];
-  /** Index of the player who won (-1 while the match goes on). The match freezes once set. */
+  /** The team that won (-1 while the match goes on; in 1v1, team = player). The match freezes once set. */
   winner: number;
 }
 
@@ -94,11 +94,29 @@ export function createArenaState(config: ArenaConfig, players: number, seed = 1)
   return {
     frame: 0,
     rng: seed | 0,
-    players: Array.from({ length: players }, (_, i) => spawnPlayer(config, i, 0, 0)),
+    players: Array.from({ length: players }, (_, i) => spawnPlayer(config, i, players, 0, 0)),
     bullets: [],
     fields: [],
     winner: -1,
   };
+}
+
+/** Team of a player: the first half of the players is team 0, the rest team 1 (the matchmaker's order too). */
+export const teamOf = (player: number, players: number): number => (player < players / 2 ? 0 : 1);
+
+/**
+ * Where a player spawns. Maps list spawns alternating sides (team 0, team 1,
+ * team 0...): the k-th member of team t takes spawn 2k + t. In 1v1 that is
+ * simply spawn 0 and spawn 1.
+ */
+function spawnPoint(
+  config: ArenaConfig,
+  player: number,
+  players: number,
+): readonly [number, number] {
+  const team = teamOf(player, players);
+  const member = team === 0 ? player : player - Math.ceil(players / 2);
+  return config.spawns[(2 * member + team) % config.spawns.length] as readonly [number, number];
 }
 
 const characterOfPlayer = (config: ArenaConfig, p: PlayerState) =>
@@ -107,10 +125,11 @@ const characterOfPlayer = (config: ArenaConfig, p: PlayerState) =>
 function spawnPlayer(
   config: ArenaConfig,
   index: number,
+  players: number,
   score: number,
   character: number,
 ): PlayerState {
-  const [x, y] = config.spawns[index % config.spawns.length] as readonly [number, number];
+  const [x, y] = spawnPoint(config, index, players);
   const c = config.characters[character] as CharacterConfig;
   return {
     x,
@@ -146,13 +165,14 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
     const canPick = s.frame < config.warmupTicks || p.respawn > 0;
     if (canPick && pick >= 0 && pick < config.characters.length && pick !== p.character) {
       if (p.respawn > 0) p.character = pick;
-      else s.players[i] = spawnPlayer(config, i, p.score, pick);
+      else s.players[i] = spawnPlayer(config, i, s.players.length, p.score, pick);
       continue;
     }
 
     if (p.respawn > 0) {
       p.respawn--;
-      if (p.respawn === 0) s.players[i] = spawnPlayer(config, i, p.score, p.character);
+      if (p.respawn === 0)
+        s.players[i] = spawnPlayer(config, i, s.players.length, p.score, p.character);
       continue;
     }
 
@@ -280,7 +300,9 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
     let targetT = -1;
     for (let j = 0; j < s.players.length; j++) {
       const p = s.players[j] as PlayerState;
-      if (j === b.owner || p.respawn > 0) continue;
+      // No friendly fire: bullets pass through teammates.
+      if (p.respawn > 0 || teamOf(j, s.players.length) === teamOf(b.owner, s.players.length))
+        continue;
       const t = segmentCircle(b.x, b.y, b.vx, b.vy, p.x, p.y, hitRadius);
       if (t >= 0 && (targetT < 0 || t < targetT)) {
         target = j;
@@ -301,8 +323,9 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
         victim.respawn = config.respawnTicks;
         const shooter = s.players[b.owner] as PlayerState;
         shooter.score++;
-        if (config.scoreToWin > 0 && shooter.score >= config.scoreToWin && s.winner < 0)
-          s.winner = b.owner;
+        const team = teamOf(b.owner, s.players.length);
+        if (config.scoreToWin > 0 && s.winner < 0 && teamScore(s, team) >= config.scoreToWin)
+          s.winner = team;
       }
       continue;
     }
@@ -315,6 +338,15 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
   }
   s.bullets = alive;
   s.frame++;
+}
+
+/** Kills of a whole team. */
+export function teamScore(s: Readonly<ArenaState>, team: number): number {
+  let total = 0;
+  s.players.forEach((p, i) => {
+    if (teamOf(i, s.players.length) === team) total += p.score;
+  });
+  return total;
 }
 
 function stepCharges(p: PlayerState, k: number, ability: AbilityConfig): void {

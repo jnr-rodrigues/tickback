@@ -48,3 +48,7 @@ Use the _Map proposal_ or _Weapon / ability proposal_ issue templates to discuss
 ## Adding content
 
 Maps and weapons are JSON files, no code needed: follow [adding a map](docs/guides/adding-a-map.md) or [adding a weapon](docs/guides/adding-a-weapon.md) or [adding a character](docs/guides/adding-a-character.md) and run `pnpm content:validate` before opening the pull request. Content must be original.
+
+## Changing a public API
+
+Exports of the published packages are tracked in `etc/*.api.md`. If your change adds, removes or changes one, document it, run `pnpm build && pnpm api`, and commit the updated report. See [API stability](docs/api-stability.md).

@@ -9,12 +9,17 @@ export type { RollbackGame } from './game.js';
 export {
   HandshakeError,
   type HandshakeFailure,
+  type HandshakeOptions,
   type HandshakeResult,
   type HostOptions,
   hostHandshake,
   joinHandshake,
   type MatchSettings,
+  type PeerOptions,
+  peerHandshake,
+  settingsDigest,
 } from './handshake.js';
+export { meshTransport } from './mesh.js';
 export { PeerLink, type PeerLinkOptions } from './peer-link.js';
 export {
   type RecorderOptions,

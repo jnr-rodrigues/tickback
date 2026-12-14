@@ -1,5 +1,6 @@
 import type { RollbackGame } from './game.js';
 
+/** Outcome of {@link runSyncTest}: ok, or the first frame where a rollback changed the result. */
 export type SyncTestResult =
   | { readonly ok: true; readonly frames: number; readonly finalHash: number }
   | {

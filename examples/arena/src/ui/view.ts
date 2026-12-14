@@ -4,7 +4,7 @@ import { Effects } from '../fx/effects.js';
 import { abilityKinds } from '../game/abilities.js';
 import type { ArenaConfig } from '../game/config.js';
 import { looks } from '../game/content.js';
-import type { ArenaState } from '../game/rules.js';
+import { type ArenaState, teamOf, teamScore } from '../game/rules.js';
 import { setPointer } from './input.js';
 
 /** What a view needs to draw one frame, from a live peer or a replay. */
@@ -21,6 +21,18 @@ export interface ViewFrame {
 
 export const HEADER = 34;
 export const COLORS = [0x2fc9d6, 0xff5a4e];
+/** Team colors; teammates get lighter and darker shades of their team's color. */
+const TEAM_SHADES = [
+  [0x2fc9d6, 0x8de6ee, 0x1b8f99],
+  [0xff5a4e, 0xffa199, 0xc23a30],
+];
+
+/** Color of a player: their team's, shaded by their place in the team. */
+export function colorOf(player: number, players: number): number {
+  const team = teamOf(player, players);
+  const member = team === 0 ? player : player - Math.ceil(players / 2);
+  return TEAM_SHADES[team]?.[member % 3] ?? 0xffffff;
+}
 
 /** Map looks per tileset. Visual only: never part of the simulation or the fingerprint. */
 interface Theme {
@@ -138,7 +150,7 @@ export class ArenaView {
     });
     this.#banner.anchor.set(0.5);
     this.#banner.position.set(ARENA_W / 2, ARENA_H / 2);
-    this.#effects = new Effects(config, looks, COLORS);
+    this.#effects = new Effects(config, looks, colorOf);
     world.addChild(
       drawFloor(config),
       this.#effects.under,
@@ -203,7 +215,7 @@ export class ArenaView {
       });
       g.circle(fxToFloat(f.x), fxToFloat(f.y), fxToFloat(f.radius)).stroke({
         width: 2,
-        color: COLORS[f.owner] ?? 0xffffff,
+        color: colorOf(f.owner, s.players.length),
         alpha: 0.6 * fade,
       });
     }
@@ -219,7 +231,7 @@ export class ArenaView {
       // Owner colour outside (who shot it matters), the weapon's look in the core.
       g.moveTo(tail.x, tail.y)
         .lineTo(x, y)
-        .stroke({ width, color: COLORS[b.owner] ?? 0xffffff, alpha: 0.9 });
+        .stroke({ width, color: colorOf(b.owner, s.players.length), alpha: 0.9 });
       if (tracer.color) {
         g.moveTo(tail.x, tail.y)
           .lineTo(x, y)
@@ -234,7 +246,7 @@ export class ArenaView {
       const x = fxToFloat(p.x);
       const y = fxToFloat(p.y);
       const a = (p.aim / 65536) * Math.PI * 2;
-      const color = COLORS[i] ?? 0xffffff;
+      const color = colorOf(i, s.players.length);
       g.moveTo(x, y)
         .lineTo(x + Math.cos(a) * (R + 10), y + Math.sin(a) * (R + 10))
         .stroke({ width: 5, color });
@@ -281,7 +293,7 @@ export class ArenaView {
     if (mine && mine.respawn === 0 && s.fields.length > 0) {
       g.circle(fxToFloat(mine.x), fxToFloat(mine.y), R + 4).stroke({
         width: 2,
-        color: COLORS[me] ?? 0xffffff,
+        color: colorOf(me, s.players.length),
         alpha: 0.9,
       });
     }
@@ -295,7 +307,6 @@ export class ArenaView {
     }
 
     const self = s.players[me];
-    const foe = s.players[1 - me];
     const weapon = self ? config.weapons[self.weapon] : undefined;
     const ammo =
       self && weapon
@@ -318,7 +329,9 @@ export class ArenaView {
             })
             .join('  ')
         : '';
-    this.#hud.text = `${self?.score ?? 0} : ${foe?.score ?? 0}   ·   ${ammo}`;
+    // Team scores: yours first.
+    const myTeam = teamOf(me, s.players.length);
+    this.#hud.text = `${teamScore(s, myTeam)} : ${teamScore(s, 1 - myTeam)}   ·   ${ammo}`;
     this.#kit.text = character ? `${character.name}   ${abilities}` : '';
     if (!debug) return;
 

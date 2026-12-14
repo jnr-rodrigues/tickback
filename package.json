@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc -b && pnpm --filter @tickback/example-arena build",
-    "typecheck": "tsc -b && tsc -p tsconfig.tooling.json && pnpm --filter @tickback/example-arena typecheck",
+    "build": "tsc -b && pnpm --filter @tickback/example-arena build && pnpm --filter @tickback/example-deflect build",
+    "typecheck": "tsc -b && tsc -p tsconfig.tooling.json && pnpm --filter @tickback/example-arena typecheck && pnpm --filter @tickback/example-deflect typecheck",
     "lint": "biome ci .",
     "format": "biome check --write .",
     "test": "vitest run",
@@ -18,13 +18,16 @@
     "content:validate": "tsx scripts/validate-content.ts",
     "size": "size-limit && pnpm --filter @tickback/example-arena size",
     "changeset": "changeset",
-    "load:matchmaker": "pnpm --filter @tickback/matchmaker load"
+    "load:matchmaker": "pnpm --filter @tickback/matchmaker load",
+    "api": "node scripts/api.mjs",
+    "api:check": "node scripts/api.mjs --check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@changesets/cli": "3.2.0",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@microsoft/api-extractor": "7.61.0",
     "@playwright/test": "1.66.0",
     "@size-limit/esbuild": "14.3.0",
     "@size-limit/file": "14.3.0",
@@ -37,11 +40,15 @@
     "size-limit": "14.3.0",
     "tsx": "4.23.16",
     "typescript": "7.0.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vue": "3.5.47"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "vite@<6.4.5": "6.4.6"
+    }
   }
 }
