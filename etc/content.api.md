@@ -85,8 +85,8 @@ export const MapSchema: v.ObjectSchema<{
     readonly id: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
     readonly name: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MinLengthAction<string, 1, undefined>]>;
     readonly size: v.ObjectSchema<{
-        readonly w: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
-        readonly h: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
+        readonly w: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>, v.MaxValueAction<number, 8000, undefined>]>;
+        readonly h: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>, v.MaxValueAction<number, 8000, undefined>]>;
     }, undefined>;
     readonly visual: v.ObjectSchema<{
         readonly tileset: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
@@ -107,6 +107,21 @@ export const MapSchema: v.ObjectSchema<{
         }, undefined>;
         readonly polygon: v.SchemaWithPipe<readonly [v.ArraySchema<v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>], undefined>, undefined>, v.MinLengthAction<[number, number][], 3, undefined>]>;
     }, undefined>, undefined>, readonly []>;
+    readonly areas: v.OptionalSchema<v.ArraySchema<v.ObjectSchema<{
+        readonly id: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
+        readonly kind: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
+        readonly polygon: v.SchemaWithPipe<readonly [v.ArraySchema<v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>], undefined>, undefined>, v.MinLengthAction<[number, number][], 3, undefined>]>;
+    }, undefined>, undefined>, readonly []>;
+    readonly props: v.OptionalSchema<v.ArraySchema<v.ObjectSchema<{
+        readonly kind: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
+        readonly x: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>;
+        readonly y: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>;
+        readonly w: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
+        readonly h: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
+        readonly rotation: v.OptionalSchema<v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, -360, undefined>, v.MaxValueAction<number, 360, undefined>]>, 0>;
+        readonly solid: v.OptionalSchema<v.BooleanSchema<undefined>, false>;
+    }, undefined>, undefined>, readonly []>;
+    readonly symmetry: v.OptionalSchema<v.PicklistSchema<["point"], undefined>, undefined>;
 }, undefined>;
 
 // @public
@@ -144,8 +159,8 @@ export const schemas: {
         readonly id: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
         readonly name: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MinLengthAction<string, 1, undefined>]>;
         readonly size: v.ObjectSchema<{
-            readonly w: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
-            readonly h: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
+            readonly w: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>, v.MaxValueAction<number, 8000, undefined>]>;
+            readonly h: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>, v.MaxValueAction<number, 8000, undefined>]>;
         }, undefined>;
         readonly visual: v.ObjectSchema<{
             readonly tileset: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
@@ -166,6 +181,21 @@ export const schemas: {
             }, undefined>;
             readonly polygon: v.SchemaWithPipe<readonly [v.ArraySchema<v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>], undefined>, undefined>, v.MinLengthAction<[number, number][], 3, undefined>]>;
         }, undefined>, undefined>, readonly []>;
+        readonly areas: v.OptionalSchema<v.ArraySchema<v.ObjectSchema<{
+            readonly id: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
+            readonly kind: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
+            readonly polygon: v.SchemaWithPipe<readonly [v.ArraySchema<v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>], undefined>, undefined>, v.MinLengthAction<[number, number][], 3, undefined>]>;
+        }, undefined>, undefined>, readonly []>;
+        readonly props: v.OptionalSchema<v.ArraySchema<v.ObjectSchema<{
+            readonly kind: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
+            readonly x: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>;
+            readonly y: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>;
+            readonly w: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
+            readonly h: v.SchemaWithPipe<readonly [v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.IntegerAction<number, undefined>]>, v.MinValueAction<number, 1, undefined>]>;
+            readonly rotation: v.OptionalSchema<v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, -360, undefined>, v.MaxValueAction<number, 360, undefined>]>, 0>;
+            readonly solid: v.OptionalSchema<v.BooleanSchema<undefined>, false>;
+        }, undefined>, undefined>, readonly []>;
+        readonly symmetry: v.OptionalSchema<v.PicklistSchema<["point"], undefined>, undefined>;
     }, undefined>;
     readonly abilities: v.ObjectSchema<{
         readonly id: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a kebab-case id">]>;
@@ -203,6 +233,14 @@ export const schemas: {
         }, undefined>, {}>;
     }, undefined>;
 };
+
+// @public
+export function solidBoxes(map: GameMap): {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}[];
 
 // @public
 export function validateContent(kind: ContentKind, data: unknown): ValidationResult;
