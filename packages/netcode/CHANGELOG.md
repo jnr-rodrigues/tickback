@@ -1,5 +1,22 @@
 # @tickback/netcode
 
+## 0.7.0
+
+### Minor Changes
+
+- 359b267: Public API reviewed for 1.0: every export is documented, and API reports are committed in `etc/`. `@tickback/netcode` now exports `HandshakeOptions` (the options of `joinHandshake`, unnamed until now). The smoke-world helpers in `@tickback/sim` and the `World` layout constructor are marked `@internal`: they stay for this repository's own checks and are not part of the stable API.
+- 184839a: Matches with more than two players over point-to-point links: `meshTransport` combines one transport per remote player into one, and `peerHandshake` is a symmetric handshake for matches arranged elsewhere (a matchmaker). Each pair checks protocol, content and a digest of the agreed settings (`settingsDigest`), and refuses with the new `settings-mismatch` reason on any difference. Protocol v5: `hello` may carry `settings` and `ack`.
+
+### Patch Changes
+
+- 30fcf3e: `@tickback/sim` is now a runtime dependency of `@tickback/netcode`: the handshake hashes the agreed settings with it. It was declared as a dev dependency only, so a strict package manager failed to resolve it in projects that install `@tickback/netcode` alone.
+- Updated dependencies [359b267]
+- Updated dependencies [184839a]
+- Updated dependencies [e8b1bfe]
+- Updated dependencies [b31cff6]
+  - @tickback/sim@0.7.0
+  - @tickback/protocol@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
