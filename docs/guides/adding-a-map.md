@@ -60,3 +60,25 @@ Pick the map in the **Map** list. The rollback sync test runs on every map (`pnp
 
 - A change to the gameplay part of a map changes the content fingerprint (the `visual` part does not): online players must run the same build, and replays recorded before the change will say they come from a different version.
 - Keep maps original. Do not copy layouts from existing games.
+
+## Areas, props and symmetry
+
+Maps can also describe what the game does with them and what stands on them:
+
+```json
+{
+  "areas": [
+    { "id": "site-a", "kind": "bomb-site", "polygon": [[820, 300], [1040, 300], [1040, 520], [820, 520]] }
+  ],
+  "props": [
+    { "kind": "barrel", "x": 600, "y": 410, "w": 28, "h": 28, "solid": true },
+    { "kind": "torch", "x": 410, "y": 120, "w": 12, "h": 12, "rotation": 90 }
+  ],
+  "symmetry": "point"
+}
+```
+
+- **Areas** are named regions with a `kind` the game gives meaning to: bomb sites, capture points, spawn rooms. Ids must be unique in the map.
+- **Props** are visual by default. A `solid` prop blocks like a wall: `solidBoxes(map)` returns walls and solid props together, which is what the arena's rules use.
+- **`symmetry: "point"`** asks the validator to check that the map looks the same turned 180° around its centre (walls, solid props, zones and spawns), so neither team gets the better side.
+- Maps can be up to 8000 units a side; the arena's camera follows the player on large ones.

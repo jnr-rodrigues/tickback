@@ -32,7 +32,8 @@ export const WeaponSchema = v.object({
 export const MapSchema = v.object({
   id,
   name: v.pipe(v.string(), v.minLength(1)),
-  size: v.object({ w: positive, h: positive }),
+  /** Up to 8000 units a side: large maps scroll with a camera. */
+  size: v.object({ w: v.pipe(positive, v.maxValue(8000)), h: v.pipe(positive, v.maxValue(8000)) }),
   visual: v.object({ tileset: id, weather: v.optional(id), lighting: v.optional(id) }),
   spawns: v.pipe(v.array(point), v.minLength(2)),
   /** Solid boxes that block movement and bullets. */
@@ -49,7 +50,44 @@ export const MapSchema = v.object({
     ),
     [],
   ),
+  /**
+   * Named regions the game gives meaning to (bomb sites, capture points,
+   * spawn rooms). The content system only checks them; rules read them.
+   */
+  areas: v.optional(
+    v.array(v.object({ id, kind: id, polygon: v.pipe(v.array(point), v.minLength(3)) })),
+    [],
+  ),
+  /**
+   * Things placed on the map: barrels, crates, torches, trees. Visual only,
+   * unless `solid`, then their footprint (x, y, w, h) blocks like a wall.
+   */
+  props: v.optional(
+    v.array(
+      v.object({
+        kind: id,
+        x: int,
+        y: int,
+        w: positive,
+        h: positive,
+        /** Degrees, for drawing. */
+        rotation: v.optional(v.pipe(v.number(), v.minValue(-360), v.maxValue(360)), 0),
+        solid: v.optional(v.boolean(), false),
+      }),
+    ),
+    [],
+  ),
+  /** `point`: the map must look the same turned 180° around its centre (fair for both teams). */
+  symmetry: v.optional(v.picklist(['point'])),
 });
+
+/** Walls plus the footprints of solid props: everything that blocks, as boxes. */
+export function solidBoxes(map: GameMap): { x: number; y: number; w: number; h: number }[] {
+  return [
+    ...map.walls,
+    ...map.props.filter((p) => p.solid).map(({ x, y, w, h }) => ({ x, y, w, h })),
+  ];
+}
 
 /**
  * An ability. `kind` names a behaviour the game registers (the content
@@ -272,6 +310,69 @@ function checkMap(path: string, map: GameMap): ContentIssue[] {
       if (!inside(x, y))
         issue(`zones.${i}.polygon.${k}`, `(${x}, ${y}) is outside the ${w}×${h} map`);
     });
+  });
+  const areaIds = new Map<string, number>();
+  map.areas.forEach((area, i) => {
+    const first = areaIds.get(area.id);
+    if (first !== undefined)
+      issue(`areas.${i}.id`, `"${area.id}" is already used by areas.${first}`);
+    else areaIds.set(area.id, i);
+    area.polygon.forEach(([x, y], k) => {
+      if (!inside(x, y))
+        issue(`areas.${i}.polygon.${k}`, `(${x}, ${y}) is outside the ${w}×${h} map`);
+    });
+  });
+  map.props.forEach((prop, i) => {
+    if (prop.x < 0 || prop.y < 0 || prop.x + prop.w > w || prop.y + prop.h > h)
+      issue(
+        `props.${i}`,
+        `prop (${prop.x}, ${prop.y}, ${prop.w}×${prop.h}) goes outside the ${w}×${h} map`,
+      );
+    if (!prop.solid) return;
+    map.spawns.forEach(([x, y], k) => {
+      if (x >= prop.x && x <= prop.x + prop.w && y >= prop.y && y <= prop.y + prop.h)
+        issue(`spawns.${k}`, `(${x}, ${y}) is inside props.${i}`);
+    });
+  });
+  if (map.symmetry === 'point') issues.push(...checkPointSymmetry(path, map));
+  return issues;
+}
+
+/**
+ * A point-symmetric map looks the same turned 180° around its centre: every
+ * wall, solid prop, zone, area and pair of spawns has a mirrored twin.
+ */
+function checkPointSymmetry(path: string, map: GameMap): ContentIssue[] {
+  const { w, h } = map.size;
+  const issues: ContentIssue[] = [];
+  const key = (b: { x: number; y: number; w: number; h: number }) => `${b.x},${b.y},${b.w},${b.h}`;
+  const boxes = solidBoxes(map);
+  const all = new Set(boxes.map(key));
+  boxes.forEach((b, i) => {
+    const twin = { x: w - b.x - b.w, y: h - b.y - b.h, w: b.w, h: b.h };
+    if (!all.has(key(twin)))
+      issues.push({
+        path,
+        at: `symmetry`,
+        message: `box ${i} (${key(b)}) has no twin at (${key(twin)})`,
+      });
+  });
+  const shape = (poly: readonly (readonly [number, number])[]) =>
+    poly
+      .map(([x, y]) => `${x},${y}`)
+      .sort()
+      .join(' ');
+  const mirror = (poly: readonly (readonly [number, number])[]) =>
+    shape(poly.map(([x, y]) => [w - x, h - y] as const));
+  const zones = new Set(map.zones.map((z) => `${z.kind}:${shape(z.polygon)}`));
+  map.zones.forEach((z, i) => {
+    if (!zones.has(`${z.kind}:${mirror(z.polygon)}`))
+      issues.push({ path, at: 'symmetry', message: `zones.${i} has no mirrored twin` });
+  });
+  const spawns = new Set(map.spawns.map(([x, y]) => `${x},${y}`));
+  map.spawns.forEach(([x, y], i) => {
+    if (!spawns.has(`${w - x},${h - y}`))
+      issues.push({ path, at: 'symmetry', message: `spawns.${i} has no mirrored twin` });
   });
   return issues;
 }
