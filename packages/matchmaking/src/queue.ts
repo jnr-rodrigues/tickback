@@ -28,6 +28,11 @@ export interface QueueOptions {
   readonly widenPerSecond?: number;
   /** After this long, a ticket accepts any opponent. */
   readonly anyoneAfterMs?: number;
+  /**
+   * After this long, a ticket's match may pit its team against a team of a
+   * different shape (a duo against two solos). Default 30 s.
+   */
+  readonly mixedShapesAfterMs?: number;
 }
 
 /** A match formed by {@link MatchQueue.tick}. */
@@ -45,8 +50,10 @@ const size = (t: Ticket) => t.members.length;
 /**
  * Pairs tickets into fair matches. The accepted rating gap widens with
  * waiting time, so strong matches come first and nobody waits forever.
- * Parties only meet teams with the same shape (a duo of two vs a duo of
- * two, never two solos), which keeps premade teams from farming solos.
+ * Parties meet teams with the same shape first (a duo against a duo),
+ * which keeps premade teams from farming solos; once the oldest ticket has
+ * waited `mixedShapesAfterMs`, any team that fills up will do, so a party
+ * is never stuck waiting for another party of its exact size.
  * Pure: it never reads the clock itself, so tests drive time.
  */
 export class MatchQueue {
@@ -55,6 +62,7 @@ export class MatchQueue {
   readonly #base: number;
   readonly #widen: number;
   readonly #anyoneAfter: number;
+  readonly #mixAfter: number;
   readonly #tickets = new Map<string, Ticket>();
 
   constructor(options: QueueOptions = {}) {
@@ -62,6 +70,7 @@ export class MatchQueue {
     this.#base = options.baseWindow ?? 100;
     this.#widen = options.widenPerSecond ?? 20;
     this.#anyoneAfter = options.anyoneAfterMs ?? 60_000;
+    this.#mixAfter = options.mixedShapesAfterMs ?? 30_000;
   }
 
   /** Tickets waiting. */
@@ -116,7 +125,7 @@ export class MatchQueue {
           Math.abs(ticketRating(t) - center) <=
             Math.max(windows.get(anchor.id) as number, windows.get(t.id) as number),
       );
-      const match = this.#build(anchor, near);
+      const match = this.#build(anchor, near, now - anchor.since >= this.#mixAfter);
       if (!match) continue;
       for (const team of match.teams) for (const t of team) used.add(t.id);
       matches.push(match);
@@ -147,8 +156,11 @@ export class MatchQueue {
     return out;
   }
 
-  /** Fills the anchor's team, then an opponent team of the same shape, from `near` (closest first). */
-  #build(anchor: Ticket, near: readonly Ticket[]): Match | null {
+  /**
+   * Fills the anchor's team, then an opponent team of the same shape from
+   * `near` (closest first); with `mixed`, any opponents that fill a team.
+   */
+  #build(anchor: Ticket, near: readonly Ticket[], mixed: boolean): Match | null {
     const taken = new Set<string>();
     const fill = (team: Ticket[], shape: number[] | null): boolean => {
       let free = this.teamSize - team.reduce((s, t) => s + size(t), 0);
@@ -173,7 +185,10 @@ export class MatchQueue {
     if (!fill(mine, null)) return null;
     const shape = mine.map(size).sort((a, b) => a - b);
     const theirs: Ticket[] = [];
-    if (!fill(theirs, shape)) return null;
-    return { teams: [mine, theirs] };
+    if (fill(theirs, shape)) return { teams: [mine, theirs] };
+    if (!mixed) return null;
+    for (const t of theirs) taken.delete(t.id);
+    theirs.length = 0;
+    return fill(theirs, null) ? { teams: [mine, theirs] } : null;
   }
 }
