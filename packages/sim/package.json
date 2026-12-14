@@ -1,6 +1,6 @@
 {
   "name": "@tickback/sim",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Deterministic, extensible simulation core for rollback netcode games.",
   "license": "MIT",
   "type": "module",

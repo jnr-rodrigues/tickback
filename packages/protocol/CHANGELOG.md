@@ -1,5 +1,15 @@
 # @tickback/protocol
 
+## 0.7.0
+
+### Minor Changes
+
+- 184839a: Matches with more than two players over point-to-point links: `meshTransport` combines one transport per remote player into one, and `peerHandshake` is a symmetric handshake for matches arranged elsewhere (a matchmaker). Each pair checks protocol, content and a digest of the agreed settings (`settingsDigest`), and refuses with the new `settings-mismatch` reason on any difference. Protocol v5: `hello` may carry `settings` and `ack`.
+
+### Patch Changes
+
+- 359b267: Public API reviewed for 1.0: every export is documented, and API reports are committed in `etc/`. `@tickback/netcode` now exports `HandshakeOptions` (the options of `joinHandshake`, unnamed until now). The smoke-world helpers in `@tickback/sim` and the `World` layout constructor are marked `@internal`: they stay for this repository's own checks and are not part of the stable API.
+
 ## 0.6.0
 
 ### Minor Changes
