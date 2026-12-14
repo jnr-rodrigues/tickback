@@ -316,6 +316,27 @@ describe('characters, abilities and looks', () => {
     ]);
   });
 
+  it('weapon sprites: picture, size and anchors (skins)', () => {
+    const sprite = {
+      image: 'weapons/crossbow.png',
+      length: 34,
+      grip: [0.5, 0.8],
+      muzzle: [0.5, 0.05],
+    };
+    expect(parseLook({ ...look, sprite }).sprite).toEqual({ ...sprite, hands: 'two' });
+    expect(parseLook(look).sprite).toBeUndefined();
+    for (const bad of [
+      { ...sprite, image: '../secret.png' },
+      { ...sprite, image: '/abs.png' },
+      { ...sprite, image: 'x.gif' },
+      { ...sprite, grip: [1.2, 0] },
+      { ...sprite, length: 0 },
+      { ...sprite, hands: 'three' },
+    ]) {
+      expect(validateContent('looks', { ...look, sprite: bad }).ok).toBe(false);
+    }
+  });
+
   it('validates colors and limits', () => {
     expect(validateContent('characters', { ...hero, look: { accent: 'red' } }).ok).toBe(false);
     expect(validateContent('characters', { ...hero, speed: 3 }).ok).toBe(false);
