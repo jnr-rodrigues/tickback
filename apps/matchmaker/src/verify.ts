@@ -41,20 +41,23 @@ export function crossCheck(raw: readonly unknown[]): CrossCheck {
   if (!first) return { ok: false, reason: 'no replay' };
   const settings = JSON.stringify(first.settings);
   for (const r of rest) {
-    if (r.fingerprint !== first.fingerprint)
+    if (r.fingerprint !== first.fingerprint || r.inputWords !== first.inputWords)
       return { ok: false, reason: 'replays come from different builds' };
     if (JSON.stringify(r.settings) !== settings)
       return { ok: false, reason: 'replays disagree on the settings' };
   }
   const frames = Math.min(...replays.map((r) => r.frames));
-  const inputs = first.inputs.map((runs) => decodeRuns(runs).slice(0, frames));
+  const words = first.inputWords;
+  const inputs = first.inputs.map((runs) => decodeRuns(runs).slice(0, frames * words));
   for (const r of rest) {
     for (let p = 0; p < inputs.length; p++) {
       const theirs = decodeRuns(r.inputs[p] ?? []);
       const mine = inputs[p] as number[];
-      for (let f = 0; f < frames; f++) {
-        if (theirs[f] !== mine[f])
-          return { ok: false, reason: `inputs of player ${p + 1} differ at frame ${f}` };
+      for (let i = 0; i < frames * words; i++) {
+        if (theirs[i] !== mine[i]) {
+          const frame = Math.floor(i / words);
+          return { ok: false, reason: `inputs of player ${p + 1} differ at frame ${frame}` };
+        }
       }
     }
   }
@@ -63,7 +66,7 @@ export function crossCheck(raw: readonly unknown[]): CrossCheck {
     replay: {
       ...first,
       frames,
-      inputs: inputs.map((list) => encodeRuns(list)),
+      inputs: inputs.map((list) => encodeRuns(list, words)),
       checksums: first.checksums.filter(([f]) => f <= frames),
     },
   };

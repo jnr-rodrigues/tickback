@@ -1,5 +1,5 @@
 // Minimal, dependency-free benchmark runner.
-// Finds packages/*/src/**/*.bench.ts, runs every exported benchmark and
+// Finds packages/*/src/**/*.bench.ts and examples/*/src/**/*.bench.ts, runs every exported benchmark and
 // prints a table; with --json <file> it also writes { name: opsPerSecond }.
 import { glob, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -25,7 +25,7 @@ function measure(fn: () => void): number {
 }
 
 const results: Record<string, number> = {};
-for await (const file of glob('packages/*/src/**/*.bench.ts')) {
+for await (const file of glob(['packages/*/src/**/*.bench.ts', 'examples/*/src/**/*.bench.ts'])) {
   const mod = (await import(pathToFileURL(resolve(file)).href)) as {
     benchmarks?: Record<string, () => void>;
   };

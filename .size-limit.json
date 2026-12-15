@@ -8,7 +8,7 @@
   {
     "name": "@tickback/netcode",
     "path": "packages/netcode/dist/index.js",
-    "limit": "5 kB",
+    "limit": "5.5 kB",
     "import": "*"
   },
   {

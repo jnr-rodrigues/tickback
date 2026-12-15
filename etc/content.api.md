@@ -78,6 +78,13 @@ export const LookSchema: v.ObjectSchema<{
         readonly color: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.HexColorAction<string, undefined>]>, undefined>;
         readonly size: v.OptionalSchema<v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.GtValueAction<number, 0, undefined>, v.MaxValueAction<number, 40, undefined>]>, undefined>;
     }, undefined>, {}>;
+    readonly sprite: v.OptionalSchema<v.ObjectSchema<{
+        readonly image: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a relative .png or .webp path">]>;
+        readonly length: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.GtValueAction<number, 0, undefined>, v.MaxValueAction<number, 200, undefined>]>;
+        readonly grip: v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>], undefined>;
+        readonly muzzle: v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>], undefined>;
+        readonly hands: v.OptionalSchema<v.PicklistSchema<["one", "two"], undefined>, "two">;
+    }, undefined>, undefined>;
 }, undefined>;
 
 // @public
@@ -231,6 +238,13 @@ export const schemas: {
             readonly color: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.HexColorAction<string, undefined>]>, undefined>;
             readonly size: v.OptionalSchema<v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.GtValueAction<number, 0, undefined>, v.MaxValueAction<number, 40, undefined>]>, undefined>;
         }, undefined>, {}>;
+        readonly sprite: v.OptionalSchema<v.ObjectSchema<{
+            readonly image: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "must be a relative .png or .webp path">]>;
+            readonly length: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.GtValueAction<number, 0, undefined>, v.MaxValueAction<number, 200, undefined>]>;
+            readonly grip: v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>], undefined>;
+            readonly muzzle: v.TupleSchema<[v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>, v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.MinValueAction<number, 0, undefined>, v.MaxValueAction<number, 1, undefined>]>], undefined>;
+            readonly hands: v.OptionalSchema<v.PicklistSchema<["one", "two"], undefined>, "two">;
+        }, undefined>, undefined>;
     }, undefined>;
 };
 

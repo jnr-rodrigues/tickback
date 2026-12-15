@@ -9,12 +9,24 @@ import {
 
 describe('isPeerMessage', () => {
   it.each<PeerMessage>([
-    { t: 'hello', version: PROTOCOL_VERSION, fingerprint: 0xdeadbeef },
+    { t: 'hello', version: PROTOCOL_VERSION, fingerprint: 0xdeadbeef, inputWords: 1 },
+    // An older build's hello (no inputWords) still parses, so it is refused for its version.
+    { t: 'hello', version: 5, fingerprint: 1 },
+    {
+      t: 'hello',
+      version: PROTOCOL_VERSION,
+      fingerprint: 1,
+      inputWords: 16,
+      settings: 3,
+      ack: true,
+    },
+    { t: 'refuse', reason: 'input-mismatch' },
     { t: 'welcome', player: 1, players: 2, seed: -5, inputDelay: 2 },
     { t: 'welcome', player: 1, players: 2, seed: 0, inputDelay: 2, options: [3, -1] },
     { t: 'refuse', reason: 'content-mismatch' },
     { t: 'inputs', player: 0, start: 0, bits: [1], advantage: -3 },
     { t: 'inputs', player: 1, start: 10, bits: [5, 0, 0xffffffff] },
+    { t: 'inputs', player: 1, start: 10, bits: new Array(256).fill(7) },
     { t: 'checksum', frame: 10, hash: 123 },
     { t: 'ping', time: 12.5 },
     { t: 'pong', time: 12.5 },
@@ -27,8 +39,10 @@ describe('isPeerMessage', () => {
     42,
     {},
     { t: 'nope' },
-    { t: 'hello', version: -1, fingerprint: 0 },
-    { t: 'hello', version: 3, fingerprint: 2 ** 32 },
+    { t: 'hello', version: -1, fingerprint: 0, inputWords: 1 },
+    { t: 'hello', version: 3, fingerprint: 2 ** 32, inputWords: 1 },
+    { t: 'hello', version: 6, fingerprint: 1, inputWords: 0 },
+    { t: 'hello', version: 6, fingerprint: 1, inputWords: 17 },
     { t: 'welcome', player: 2, players: 2, seed: 0, inputDelay: 2 },
     { t: 'welcome', player: 0, players: 2, seed: 0.5, inputDelay: 2 },
     { t: 'welcome', player: 0, players: 2, seed: 0, inputDelay: 99 },
@@ -39,7 +53,7 @@ describe('isPeerMessage', () => {
     { t: 'inputs', player: 0, start: 1, bits: [] },
     { t: 'inputs', player: 0, start: 1, bits: [1.5] },
     { t: 'inputs', player: 0, start: 1, bits: [2 ** 32] },
-    { t: 'inputs', player: 0, start: 1, bits: new Array(65).fill(0) },
+    { t: 'inputs', player: 0, start: 1, bits: new Array(257).fill(0) },
     { t: 'checksum', frame: 1 },
     { t: 'ping', time: Number.NaN },
   ])('rejects %j', (value) => {

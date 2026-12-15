@@ -116,6 +116,7 @@ async function inProcess(): Promise<void> {
     protocol: PROTOCOL_VERSION,
     fingerprint: 1,
     settings: { players: 2, seed: match.seed, inputDelay: 2 },
+    inputWords: 1,
     frames: 2,
     inputs: [encodeRuns([winner + 1, winner + 1]), encodeRuns([0, 0])],
     checksums: [],

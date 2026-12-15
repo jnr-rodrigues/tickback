@@ -1,7 +1,9 @@
 import type { RollbackGame } from '@tickback/netcode';
 import {
+  type Aabb,
   type Angle,
   clampCircleToBounds,
+  type Fixed,
   FX_SHIFT,
   fnv1aWords,
   fxDirection,
@@ -89,6 +91,33 @@ export interface ArenaState {
 
 /** 1/√2 in Q16.16, for diagonal movement. */
 const DIAGONAL = 46341;
+
+/** Wall candidates from the grid, reused by every query (steps never overlap). */
+const near: number[] = [];
+
+/**
+ * Pushes a player out of the walls in list order, each push starting where the
+ * last one left them: the same result as a loop over every wall. Only walls
+ * near the player are tested; after a push, the grid is asked again around the
+ * new spot, since later walls may now be in reach.
+ */
+export function pushOutOfWalls(config: ArenaConfig, x: Fixed, y: Fixed): [Fixed, Fixed] {
+  const r = config.playerRadius;
+  config.wallGrid.query(x - r, y - r, x + r, y + r, near);
+  for (let k = 0, last = -1; k < near.length; k++) {
+    const w = near[k] as number;
+    if (w <= last) continue;
+    last = w;
+    const out = resolveCircleAabb(x, y, r, config.walls[w] as Aabb);
+    if (out) {
+      x = out.x;
+      y = out.y;
+      config.wallGrid.query(x - r, y - r, x + r, y + r, near);
+      k = -1;
+    }
+  }
+  return [x, y];
+}
 
 export function createArenaState(config: ArenaConfig, players: number, seed = 1): ArenaState {
   return {
@@ -218,15 +247,7 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
         mx = dx * speed;
         my = dy * speed;
       }
-      let x = (p.x + mx) | 0;
-      let y = (p.y + my) | 0;
-      for (const wall of config.walls) {
-        const out = resolveCircleAabb(x, y, config.playerRadius, wall);
-        if (out) {
-          x = out.x;
-          y = out.y;
-        }
-      }
+      const [x, y] = pushOutOfWalls(config, (p.x + mx) | 0, (p.y + my) | 0);
       const clamped = clampCircleToBounds(x, y, config.playerRadius, config.width, config.height);
       p.x = clamped.x;
       p.y = clamped.y;
@@ -292,8 +313,8 @@ export function stepArena(config: ArenaConfig, s: ArenaState, inputs: readonly n
   const hitRadius = config.playerRadius + config.bulletRadius;
   for (const b of s.bullets) {
     let wallT = -1;
-    for (const wall of config.walls) {
-      const t = segmentAabb(b.x, b.y, b.vx, b.vy, wall);
+    for (const w of config.wallGrid.querySegment(b.x, b.y, b.vx, b.vy, near)) {
+      const t = segmentAabb(b.x, b.y, b.vx, b.vy, config.walls[w] as Aabb);
       if (t >= 0 && (wallT < 0 || t < wallT)) wallT = t;
     }
     let target = -1;

@@ -1,5 +1,5 @@
 import { FrameBuffer } from './frame-buffer.js';
-import type { RollbackGame } from './game.js';
+import { type Input, inputWordsOf, type RollbackGame } from './game.js';
 
 /** Options for {@link RollbackSession}. */
 export interface SessionOptions {
@@ -54,6 +54,7 @@ export class RollbackSession<S> {
   readonly #localPlayer: number;
   readonly #inputDelay: number;
   readonly #maxRollback: number;
+  readonly #words: number;
 
   #state: S;
   #frame = 0;
@@ -61,14 +62,14 @@ export class RollbackSession<S> {
 
   /** State at the start of each recent frame. */
   readonly #snapshots: FrameBuffer<S>;
-  /** Confirmed inputs per player. */
-  readonly #confirmed: FrameBuffer<number>[];
+  /** Confirmed inputs, per player and word (word 0 says whether the frame is known). */
+  readonly #confirmed: FrameBuffer<number>[][];
   /** Inputs actually used when each frame was last simulated (confirmed or predicted). */
-  readonly #used: FrameBuffer<number>[];
+  readonly #used: FrameBuffer<number>[][];
   /** Highest frame f such that every input 0..f of the player is confirmed. */
   readonly #contiguous: number[];
   /** Most recent confirmed input of each player, used for prediction. */
-  readonly #latest: { frame: number; bits: number }[];
+  readonly #latest: { frame: number; words: number[] }[];
 
   readonly #localChecksums = new FrameBuffer<number>(CHECKSUM_HISTORY);
   readonly #remoteChecksums = new FrameBuffer<number>(CHECKSUM_HISTORY);
@@ -104,6 +105,7 @@ export class RollbackSession<S> {
     this.#localPlayer = localPlayer;
     this.#inputDelay = inputDelay;
     this.#maxRollback = maxRollback;
+    this.#words = inputWordsOf(game);
     this.#state = game.clone(initial);
     this.#snapshots = new FrameBuffer<S>(maxRollback + 2);
     this.#confirmed = [];
@@ -111,13 +113,19 @@ export class RollbackSession<S> {
     this.#contiguous = [];
     this.#latest = [];
     for (let p = 0; p < game.players; p++) {
-      const confirmed = new FrameBuffer<number>(INPUT_HISTORY);
-      // Frames hidden by the input delay have no input from anyone.
-      for (let f = 0; f < inputDelay; f++) confirmed.set(f, 0);
+      const confirmed: FrameBuffer<number>[] = [];
+      const used: FrameBuffer<number>[] = [];
+      for (let w = 0; w < this.#words; w++) {
+        const buffer = new FrameBuffer<number>(INPUT_HISTORY);
+        // Frames hidden by the input delay have no input from anyone.
+        for (let f = 0; f < inputDelay; f++) buffer.set(f, 0);
+        confirmed.push(buffer);
+        used.push(new FrameBuffer<number>(INPUT_HISTORY));
+      }
       this.#confirmed.push(confirmed);
-      this.#used.push(new FrameBuffer<number>(INPUT_HISTORY));
+      this.#used.push(used);
       this.#contiguous.push(inputDelay - 1);
-      this.#latest.push({ frame: inputDelay - 1, bits: 0 });
+      this.#latest.push({ frame: inputDelay - 1, words: new Array<number>(this.#words).fill(0) });
     }
   }
 
@@ -134,6 +142,11 @@ export class RollbackSession<S> {
   /** The player this session controls. */
   get localPlayer(): number {
     return this.#localPlayer;
+  }
+
+  /** 32-bit words in one player's input per frame (the game's `inputWords`). */
+  get inputWords(): number {
+    return this.#words;
   }
 
   /** Frames between reading a local input and applying it. */
@@ -162,41 +175,48 @@ export class RollbackSession<S> {
     return () => this.#checksumListeners.delete(listener);
   }
 
-  /** Every player's confirmed input for `frame`, or null if any is still unknown (or too old). */
+  /**
+   * Every player's confirmed input for `frame`, laid out as `step` gets it
+   * (`inputWords` words per player), or null if any is still unknown (or too old).
+   */
   confirmedInputs(frame: number): number[] | null {
     const out: number[] = [];
-    for (const buffer of this.#confirmed) {
-      const bits = buffer.get(frame);
-      if (bits === undefined) return null;
-      out.push(bits);
+    for (const words of this.#confirmed) {
+      if (!(words[0] as FrameBuffer<number>).has(frame)) return null;
+      for (const buffer of words) out.push(buffer.get(frame) as number);
     }
     return out;
   }
 
-  /** Schedules this peer's input; returns the frame it applies to. */
-  addLocalInput(bits: number): number {
+  /**
+   * Schedules this peer's input; returns the frame it applies to. With
+   * `inputWords` above 1, pass that many words.
+   */
+  addLocalInput(input: Input): number {
     const frame = this.#frame + this.#inputDelay;
-    this.#confirm(this.#localPlayer, frame, bits >>> 0);
+    this.#confirm(this.#localPlayer, frame, this.#check(input));
     return frame;
   }
 
-  /** Inputs this peer already confirmed for itself, for sending to others. */
+  /**
+   * Inputs this peer already confirmed for itself, for sending to others:
+   * `inputWords` words per frame, frame after frame, stopping at the first gap.
+   */
   localInputs(from: number, to: number): number[] {
     const out: number[] = [];
-    const buffer = this.#confirmed[this.#localPlayer] as FrameBuffer<number>;
+    const words = this.#confirmed[this.#localPlayer] as FrameBuffer<number>[];
     for (let f = Math.max(from, 0); f <= to; f++) {
-      const bits = buffer.get(f);
-      if (bits === undefined) break;
-      out.push(bits);
+      if (!(words[0] as FrameBuffer<number>).has(f)) break;
+      for (const buffer of words) out.push(buffer.get(f) as number);
     }
     return out;
   }
 
-  /** Adds a confirmed input of another player. If it differs from what was predicted, the next `advance()` rolls back and resimulates. Inputs for this session's own player, out-of-range players or frames already confirmed are ignored. */
-  addRemoteInput(player: number, frame: number, bits: number): void {
+  /** Adds a confirmed input of another player. If it differs from what was predicted, the next `advance()` rolls back and resimulates. Inputs for this session's own player, out-of-range players or frames already confirmed are ignored; an input with the wrong number of words throws. */
+  addRemoteInput(player: number, frame: number, input: Input): void {
     if (player === this.#localPlayer || player < 0 || player >= this.#game.players) return;
     if (frame < this.#frame - INPUT_HISTORY / 2) return; // too old to matter
-    this.#confirm(player, frame, bits >>> 0);
+    this.#confirm(player, frame, this.#check(input));
   }
 
   /** Registers a remote checksum for desync detection. */
@@ -236,38 +256,57 @@ export class RollbackSession<S> {
     return true;
   }
 
-  #confirm(player: number, frame: number, bits: number): void {
-    const confirmed = this.#confirmed[player] as FrameBuffer<number>;
-    if (confirmed.has(frame)) return;
-    confirmed.set(frame, bits);
-
-    const latest = this.#latest[player] as { frame: number; bits: number };
-    if (frame > latest.frame) {
-      latest.frame = frame;
-      latest.bits = bits;
+  /** Checks the word count of an input. */
+  #check(input: Input): Input {
+    const count = typeof input === 'number' ? 1 : input.length;
+    if (count !== this.#words) {
+      throw new RangeError(`an input has ${this.#words} word(s) in this game, got ${count}`);
     }
+    return input;
+  }
+
+  #confirm(player: number, frame: number, input: Input): void {
+    const confirmed = this.#confirmed[player] as FrameBuffer<number>[];
+    if ((confirmed[0] as FrameBuffer<number>).has(frame)) return;
+    const used = this.#used[player] as FrameBuffer<number>[];
+    const latest = this.#latest[player] as { frame: number; words: number[] };
+    const newest = frame > latest.frame;
+    if (newest) latest.frame = frame;
+    let differs = false;
+    for (let w = 0; w < this.#words; w++) {
+      const word = (typeof input === 'number' ? input : (input[w] as number)) >>> 0;
+      (confirmed[w] as FrameBuffer<number>).set(frame, word);
+      if (newest) latest.words[w] = word;
+      if ((used[w] as FrameBuffer<number>).get(frame) !== word) differs = true;
+    }
+
     let c = this.#contiguous[player] as number;
-    while (confirmed.has(c + 1)) c++;
+    while ((confirmed[0] as FrameBuffer<number>).has(c + 1)) c++;
     this.#contiguous[player] = c;
 
     // Already simulated with a different (predicted) input: roll back to it.
-    if (frame < this.#frame && (this.#used[player] as FrameBuffer<number>).get(frame) !== bits) {
-      if (frame < this.#rollbackFrom) this.#rollbackFrom = frame;
-    }
-  }
-
-  #inputFor(player: number, frame: number): number {
-    const bits = (this.#confirmed[player] as FrameBuffer<number>).get(frame);
-    return bits ?? (this.#latest[player] as { bits: number }).bits;
+    if (frame < this.#frame && differs && frame < this.#rollbackFrom) this.#rollbackFrom = frame;
   }
 
   #simulate(frame: number): void {
     this.#snapshots.set(frame, this.#game.clone(this.#state));
     const inputs: number[] = [];
     for (let p = 0; p < this.#game.players; p++) {
-      const bits = this.#inputFor(p, frame);
-      (this.#used[p] as FrameBuffer<number>).set(frame, bits);
-      inputs.push(bits);
+      const confirmed = this.#confirmed[p] as FrameBuffer<number>[];
+      const used = this.#used[p] as FrameBuffer<number>[];
+      // Unknown inputs are predicted: the player's latest confirmed input again.
+      const first = (confirmed[0] as FrameBuffer<number>).get(frame);
+      const latest = (this.#latest[p] as { words: number[] }).words;
+      for (let w = 0; w < this.#words; w++) {
+        const word =
+          first === undefined
+            ? (latest[w] as number)
+            : w === 0
+              ? first
+              : ((confirmed[w] as FrameBuffer<number>).get(frame) as number);
+        (used[w] as FrameBuffer<number>).set(frame, word);
+        inputs.push(word);
+      }
     }
     this.#game.step(this.#state, inputs);
   }

@@ -6,7 +6,7 @@ import {
   REPLAY_VERSION,
   type Replay,
 } from '@tickback/protocol';
-import type { RollbackGame } from './game.js';
+import { inputWordsOf, type RollbackGame } from './game.js';
 import type { MatchSettings } from './handshake.js';
 import type { RollbackSession } from './session.js';
 
@@ -55,8 +55,9 @@ export class ReplayRecorder<S> {
     while (this.#frames <= this.#session.confirmedFrame) {
       const inputs = this.#session.confirmedInputs(this.#frames);
       if (!inputs) break;
-      inputs.forEach((bits, p) => {
-        this.#inputs[p]?.push(bits);
+      const words = this.#session.inputWords;
+      inputs.forEach((word, i) => {
+        this.#inputs[Math.floor(i / words)]?.push(word);
       });
       this.#frames++;
     }
@@ -79,8 +80,9 @@ export class ReplayRecorder<S> {
         ...this.#options.settings,
         ...(this.#options.settings.options ? { options: [...this.#options.settings.options] } : {}),
       },
+      inputWords: this.#session.inputWords,
       frames: this.#frames,
-      inputs: this.#inputs.map(encodeRuns),
+      inputs: this.#inputs.map((list) => encodeRuns(list, this.#session.inputWords)),
       checksums: this.#checksums
         .filter(([f]) => f <= this.#frames)
         .map(([f, h]) => [f, h] as const),
@@ -110,6 +112,7 @@ export class ReplayPlayer<S> {
   /** The replay being played. */
   readonly replay: Replay;
   readonly #game: RollbackGame<S>;
+  readonly #words: number;
   readonly #inputs: number[][];
   readonly #checksums: Map<number, number>;
   #state: S;
@@ -122,6 +125,12 @@ export class ReplayPlayer<S> {
     if (replay.settings.players !== game.players) {
       throw new RangeError(
         `replay has ${replay.settings.players} players, the game expects ${game.players}`,
+      );
+    }
+    this.#words = inputWordsOf(game);
+    if (replay.inputWords !== this.#words) {
+      throw new RangeError(
+        `replay has ${replay.inputWords} input word(s) per frame, the game expects ${this.#words}`,
       );
     }
     this.replay = replay;
@@ -156,10 +165,12 @@ export class ReplayPlayer<S> {
   step(): boolean {
     if (this.done) return false;
     const f = this.#frame;
-    this.#game.step(
-      this.#state,
-      this.#inputs.map((list) => list[f] as number),
-    );
+    const words = this.#words;
+    const inputs: number[] = [];
+    for (const list of this.#inputs) {
+      for (let w = 0; w < words; w++) inputs.push(list[f * words + w] as number);
+    }
+    this.#game.step(this.#state, inputs);
     this.#frame++;
     this.#check();
     return true;
