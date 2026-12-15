@@ -7,6 +7,7 @@ import {
 } from '@tickback/matchmaking';
 import {
   type ClientMessage,
+  type IceServer,
   type MatchEndReason,
   type PlayerInfo,
   SERVER_PROTOCOL_VERSION,
@@ -144,6 +145,7 @@ export class Matchmaker {
   readonly #verifier: Verifier | null;
   readonly #resultTimeout: number;
   readonly #ice: IceConfig;
+  #invites = 0;
   /** Metrics, logs and recent outcomes. */
   readonly telemetry: Telemetry;
 
@@ -162,6 +164,16 @@ export class Matchmaker {
     this.#readyCheck = options.readyCheckMs ?? 0;
     this.telemetry = new Telemetry(() => this.live(), options.log);
     this.#maxParty = Math.max(...Object.values(this.#modes).map((m) => m.teamSize));
+  }
+
+  /**
+   * ICE servers for a match arranged without the matchmaker (an invite link),
+   * so its players can use the TURN relay too. Minted credentials are labelled
+   * `invite-<n>` and expire like a match's.
+   */
+  inviteIceServers(): IceServer[] {
+    this.#invites++;
+    return iceServersFor(this.#ice, `invite-${this.#invites}`, this.#now());
   }
 
   /** Live numbers for metrics and the dashboard. */

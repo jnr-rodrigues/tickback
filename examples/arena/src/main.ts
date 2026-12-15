@@ -11,7 +11,7 @@ import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
 import { ReplayViewer } from './modes/replay.js';
-import { MatchmakerClient, matchmakerUrl } from './net/matchmaker.js';
+import { fetchInviteIce, MatchmakerClient, matchmakerUrl } from './net/matchmaker.js';
 import { matchChannel } from './net/webrtc.js';
 import { downloadJson, stamp } from './ui/files.js';
 import { listenToInput, setCharacter } from './ui/input.js';
@@ -203,7 +203,12 @@ async function main(): Promise<void> {
     let view = new ArenaView('Online match', 0xf1edf5, arenaFor(joinId ? DEFAULT_MAP : mapIndex()));
     setViews([view]);
     const { peerJsSignaling, parseBroker } = await import('./net/peerjs-signaling.js');
-    const signaling = peerJsSignaling(parseBroker(brokerParam));
+    // With a matchmaker, invite matches get its TURN relay too (symmetric NATs).
+    const iceServers = mmUrl ? await fetchInviteIce(mmUrl) : null;
+    const signaling = peerJsSignaling(parseBroker(brokerParam), {
+      ...(iceServers ? { iceServers } : {}),
+      relay: params.get('relay') === '1',
+    });
     const events = {
       phase(phase: string, message: string, isError?: boolean) {
         ui.status.textContent = message;
