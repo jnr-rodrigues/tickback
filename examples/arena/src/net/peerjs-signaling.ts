@@ -23,6 +23,9 @@ export function parseBroker(value: string | null): BrokerConfig | null {
   };
 }
 
+/** Connection metadata of a spectator (anyone else is the guest). */
+const WATCH = 'watch';
+
 const ICE_SERVERS: readonly IceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 
 const ERRORS: Record<string, string> = {
@@ -74,12 +77,35 @@ export function peerJsSignaling(
       conn.once('error', (e) => reject(new SignalingError(e.message)));
     });
 
+  const connect = async (id: string, role?: string) => {
+    const peer = await open();
+    const failed = new Promise<never>((_, reject) => {
+      peer.on('error', (e) => reject(new SignalingError(ERRORS[e.type] ?? e.message)));
+    });
+    // PeerJS maps reliable: false to an unordered channel; we send raw bytes on it ourselves.
+    const conn = peer.connect(id, {
+      reliable: false,
+      serialization: 'raw',
+      ...(role ? { metadata: { role } } : {}),
+    });
+    return Promise.race([channelOf(conn), failed]);
+  };
+
   return {
     async host() {
       const peer = await open(randomId());
+      let spectator: ((channel: DataChannelLike) => void) | null = null;
+      const early: DataChannelLike[] = [];
       const guest = new Promise<DataChannelLike>((resolve, reject) => {
         let taken = false;
         peer.on('connection', (conn) => {
+          if ((conn.metadata as { role?: string } | undefined)?.role === WATCH) {
+            channelOf(conn).then(
+              (channel) => (spectator ? spectator(channel) : early.push(channel)),
+              () => {},
+            );
+            return;
+          }
           if (taken) {
             conn.once('open', () => conn.close()); // 1v1: the match is full
             return;
@@ -89,17 +115,17 @@ export function peerJsSignaling(
         });
         peer.on('error', (e) => reject(new SignalingError(ERRORS[e.type] ?? e.message)));
       });
-      return { id: peer.id, guest };
+      return {
+        id: peer.id,
+        guest,
+        onSpectator(handler) {
+          spectator = handler;
+          for (const channel of early.splice(0)) handler(channel);
+        },
+      };
     },
-    async join(id) {
-      const peer = await open();
-      const failed = new Promise<never>((_, reject) => {
-        peer.on('error', (e) => reject(new SignalingError(ERRORS[e.type] ?? e.message)));
-      });
-      // PeerJS maps reliable: false to an unordered channel; we send raw bytes on it ourselves.
-      const conn = peer.connect(id, { reliable: false, serialization: 'raw' });
-      return Promise.race([channelOf(conn), failed]);
-    },
+    join: (id) => connect(id),
+    watch: (id) => connect(id, WATCH),
     close() {
       for (const p of peers) p.destroy();
     },
