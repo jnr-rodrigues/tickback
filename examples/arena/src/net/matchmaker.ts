@@ -1,5 +1,6 @@
 import {
   type ClientMessage,
+  type IceServer,
   type PlayerInfo,
   parseServerMessage,
   SERVER_PROTOCOL_VERSION,
@@ -21,6 +22,45 @@ export function matchmakerUrl(param: string | null, built: string | undefined): 
     return port > 0 && port < 65536 ? `ws://localhost:${port}/ws` : null;
   }
   return built && /^wss?:\/\//.test(built) ? built : null;
+}
+
+/** The matchmaker's `/ice` endpoint, next to its WebSocket (`wss://host/ws` → `https://host/ice`). */
+export function iceUrlFor(mmUrl: string): string {
+  const url = new URL(mmUrl);
+  url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+  url.pathname = `${url.pathname.replace(/\/?(ws)?$/, '')}/ice`;
+  url.search = '';
+  return url.toString();
+}
+
+const isIceServer = (s: unknown): s is IceServer => {
+  if (typeof s !== 'object' || s === null) return false;
+  const { urls, username, credential } = s as Record<string, unknown>;
+  const urlsOk =
+    typeof urls === 'string' ||
+    (Array.isArray(urls) && urls.length > 0 && urls.every((u) => typeof u === 'string'));
+  return (
+    urlsOk &&
+    (username === undefined || typeof username === 'string') &&
+    (credential === undefined || typeof credential === 'string')
+  );
+};
+
+/**
+ * ICE servers (with TURN credentials, when the matchmaker has a relay) for a
+ * match started from an invite link. Null if the matchmaker cannot be reached
+ * in time or answers anything else: the match then tries without a relay.
+ */
+export async function fetchInviteIce(mmUrl: string, timeoutMs = 2000): Promise<IceServer[] | null> {
+  try {
+    const res = await fetch(iceUrlFor(mmUrl), { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { iceServers?: unknown };
+    const list = body.iceServers;
+    return Array.isArray(list) && list.length > 0 && list.every(isIceServer) ? list : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
