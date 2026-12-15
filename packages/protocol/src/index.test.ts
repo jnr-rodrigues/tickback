@@ -10,6 +10,8 @@ import {
 describe('isPeerMessage', () => {
   it.each<PeerMessage>([
     { t: 'hello', version: PROTOCOL_VERSION, fingerprint: 0xdeadbeef, inputWords: 1 },
+    // An older build's hello (no inputWords) still parses, so it is refused for its version.
+    { t: 'hello', version: 5, fingerprint: 1 },
     {
       t: 'hello',
       version: PROTOCOL_VERSION,
@@ -39,7 +41,6 @@ describe('isPeerMessage', () => {
     { t: 'nope' },
     { t: 'hello', version: -1, fingerprint: 0, inputWords: 1 },
     { t: 'hello', version: 3, fingerprint: 2 ** 32, inputWords: 1 },
-    { t: 'hello', version: 6, fingerprint: 1 },
     { t: 'hello', version: 6, fingerprint: 1, inputWords: 0 },
     { t: 'hello', version: 6, fingerprint: 1, inputWords: 17 },
     { t: 'welcome', player: 2, players: 2, seed: 0, inputDelay: 2 },

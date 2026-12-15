@@ -114,7 +114,7 @@ export type PeerMessage =
     readonly t: 'hello';
     readonly version: number;
     readonly fingerprint: number;
-    readonly inputWords: number;
+    readonly inputWords?: number;
     readonly settings?: number;
     readonly ack?: boolean;
 }

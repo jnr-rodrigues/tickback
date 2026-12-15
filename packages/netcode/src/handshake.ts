@@ -138,11 +138,11 @@ function run(
 }
 
 function check(
-  m: { version: number; fingerprint: number; inputWords: number; settings?: number },
+  m: { version: number; fingerprint: number; inputWords?: number; settings?: number },
   options: HandshakeOptions,
 ): RefuseReason | null {
   if (m.version !== (options.version ?? PROTOCOL_VERSION)) return 'protocol-mismatch';
-  if (m.inputWords !== (options.inputWords ?? 1)) return 'input-mismatch';
+  if ((m.inputWords ?? 1) !== (options.inputWords ?? 1)) return 'input-mismatch';
   if (m.fingerprint !== options.fingerprint >>> 0) return 'content-mismatch';
   if (options.settingsDigest !== undefined && m.settings !== options.settingsDigest >>> 0) {
     return 'settings-mismatch';

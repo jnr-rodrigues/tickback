@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION } from '@tickback/protocol';
+import { decodePeerMessage, encodePeerMessage, PROTOCOL_VERSION } from '@tickback/protocol';
 import { describe, expect, it } from 'vitest';
 import { HandshakeError, hostHandshake, joinHandshake } from './handshake.js';
 import type { Transport } from './transport.js';
@@ -85,6 +85,22 @@ describe('handshake', () => {
     ]);
     expect(both[1].settings).toEqual(settings);
     for (const r of both) r.dispose();
+  });
+
+  it('refuses a hello from a build before inputWords existed, for its version', async () => {
+    const [h, old] = lossyPair();
+    const answers: unknown[] = [];
+    old.onMessage((_, payload) => answers.push(decodePeerMessage(payload)));
+    const host = hostHandshake(h, 1, { fingerprint: 1, settings, ...fast });
+    old.send(0, encodePeerMessage({ t: 'hello', version: 5, fingerprint: 1 }));
+    const error = await host.then(
+      () => null,
+      (e: unknown) => e as HandshakeError,
+    );
+    expect(error?.reason).toBe('protocol-mismatch');
+    expect(error?.remote).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 20)); // let the refusal arrive
+    expect(answers).toContainEqual({ t: 'refuse', reason: 'protocol-mismatch' });
   });
 
   it('refuses different content', async () => {

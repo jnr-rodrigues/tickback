@@ -11,8 +11,12 @@ export type PeerMessage =
       readonly t: 'hello';
       readonly version: number;
       readonly fingerprint: number;
-      /** 32-bit words in one player's input per frame; peers must agree. */
-      readonly inputWords: number;
+      /**
+       * 32-bit words in one player's input per frame; peers must agree.
+       * Absent means 1, so a hello from an older build still parses and is
+       * refused for its version, with a clear reason, on both sides.
+       */
+      readonly inputWords?: number;
       /** Digest of pre-arranged match settings (matchmaker matches only). */
       readonly settings?: number;
       /** This hello answers another one: never answer it back. */
@@ -87,9 +91,8 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
       return (
         isUint(m.version) &&
         isUint32(m.fingerprint) &&
-        isUint(m.inputWords) &&
-        m.inputWords >= 1 &&
-        m.inputWords <= MAX_INPUT_WORDS &&
+        (m.inputWords === undefined ||
+          (isUint(m.inputWords) && m.inputWords >= 1 && m.inputWords <= MAX_INPUT_WORDS)) &&
         (m.settings === undefined || isUint32(m.settings)) &&
         (m.ack === undefined || typeof m.ack === 'boolean')
       );
