@@ -28,7 +28,8 @@ nano .env                 # domains, the three secrets, ALLOWED_ORIGINS
 - `MATCHMAKER_SECRET` signs the players' guest tokens. If it changes, everyone gets a new identity and a new rating.
 - `TURN_SECRET` is shared by the matchmaker and coturn. Players never see it, only credentials derived from it that expire.
 - `METRICS_TOKEN` protects `/metrics`, `/stats` and the dashboard.
-- `ALLOWED_ORIGINS` lists the pages allowed to connect, such as the site that serves the game.
+- `ALLOWED_ORIGINS` lists the pages allowed to connect, such as the site that serves the game. The same list may read `/ice` (below).
+- `ICE_RATE_PER_SECOND` (optional, default 5) limits how fast `/ice` hands out credentials, for all callers together.
 - `READY_CHECK_MS` (optional) turns on the ready check: a found match waits this long (for example `15000`) for every player to accept. Whoever declines or does not answer leaves the queue; the others go back to it with their place kept. Clients must handle `ready-check`, `ready-update` and `ready-check-ended` and answer with `ready`.
 
 ## 3. Start
@@ -46,6 +47,12 @@ curl -H "Authorization: Bearer $METRICS_TOKEN" https://mm.example.com/metrics | 
 ```
 
 Open `https://mm.example.com/dashboard#token=<METRICS_TOKEN>` for the live dashboard.
+
+`/ice` returns the STUN and TURN servers for matches started from an invite link, which do not go through the matchmaker; the arena asks for them when it knows its matchmaker, so invite matches also connect behind symmetric NATs. Credentials expire like a match's, and coturn's quotas (`--user-quota`, `--total-quota`, `--max-bps` in `compose.yml`) bound what anyone can do with them:
+
+```sh
+curl -H "Origin: https://jnr-rodrigues.github.io" https://mm.example.com/ice
+```
 
 ## 4. Point the game at it
 

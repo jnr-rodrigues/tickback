@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 
 interface OnlineSnapshot {
@@ -6,6 +7,8 @@ interface OnlineSnapshot {
   desync: unknown;
   checksums: [number, number][];
 }
+
+const matchmakerPort = 8787;
 
 const online = (page: Page) =>
   page.evaluate(() =>
@@ -66,4 +69,38 @@ test('two browsers play an online match through an invite link', async ({ browse
 test('a link to a match that does not exist explains itself', async ({ page }) => {
   await page.goto('/?broker=localhost:9000&join=tickback-doesnotexist');
   await expect(page.locator('#online-status')).toContainText('does not exist', { timeout: 20_000 });
+});
+
+test('an invite match connects through the TURN relay the matchmaker hands out', async ({
+  browser,
+}) => {
+  // CI installs coturn for Chromium and sets REQUIRE_TURN_E2E, so this can never be skipped there.
+  test.skip(
+    !existsSync('/usr/bin/turnserver') && !process.env.REQUIRE_TURN_E2E,
+    'coturn is not installed',
+  );
+  test.setTimeout(60_000);
+  const contexts = await Promise.all([0, 1].map(() => browser.newContext()));
+  const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
+  if (!host || !guest) throw new Error('no pages');
+  // relay=1: only relay candidates, so the match can only connect through TURN.
+  // Deployed builds know their matchmaker; here both pages are told with ?mm=.
+  const local = `mm=localhost:${matchmakerPort}&relay=1`;
+  await host.goto(`/?broker=localhost:9000&${local}`);
+  await host.getByRole('button', { name: /play online/i }).click();
+  const invite = host.getByRole('textbox', { name: 'Invite link' });
+  await expect(invite).toHaveValue(/join=tickback-/, { timeout: 15_000 });
+  await guest.goto(`${await invite.inputValue()}&${local}`);
+  for (const page of [host, guest]) {
+    await expect(page.locator('#online-status')).toContainText('Playing online', {
+      timeout: 30_000,
+    });
+  }
+  await host.waitForTimeout(2000);
+  const [a, b] = [await online(host), await online(guest)];
+  const theirs = new Map(b?.checksums);
+  const shared = (a?.checksums ?? []).filter(([frame]) => theirs.has(frame));
+  expect(shared.length).toBeGreaterThan(30);
+  for (const [frame, hash] of shared) expect(theirs.get(frame), `frame ${frame}`).toBe(hash);
+  await Promise.all(contexts.map((c) => c.close()));
 });

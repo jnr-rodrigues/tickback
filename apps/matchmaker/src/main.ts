@@ -46,6 +46,10 @@ const server = createMatchmakerServer(
     ws: { origins },
     ...(metricsToken ? { metricsToken } : {}),
     dashboard: process.env.DASHBOARD !== 'off',
+    // ICE_RATE_PER_SECOND: how fast /ice hands out relay credentials to invite matches.
+    ...(Number(process.env.ICE_RATE_PER_SECOND) > 0
+      ? { iceRatePerSecond: Number(process.env.ICE_RATE_PER_SECOND) }
+      : {}),
   },
   readiness,
 );

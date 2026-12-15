@@ -15,6 +15,12 @@ export interface ServerOptions {
   readonly metricsToken?: string;
   /** Serve the live dashboard at `/dashboard` (default true). */
   readonly dashboard?: boolean;
+  /**
+   * Requests per second to `/ice` (ICE servers for invite matches), shared by
+   * every caller; bursts of up to 4 s worth are allowed. Default 5. The TURN
+   * server's own quotas bound what the credentials can do.
+   */
+  readonly iceRatePerSecond?: number;
 }
 
 /** Readiness: false while starting or draining, so load balancers stop sending players. */
@@ -23,7 +29,15 @@ export interface ReadyFlag {
 }
 
 export function createMatchmakerServer(
-  { version, hub, ws, tickMs = 250, metricsToken, dashboard = true }: ServerOptions,
+  {
+    version,
+    hub,
+    ws,
+    tickMs = 250,
+    metricsToken,
+    dashboard = true,
+    iceRatePerSecond = 5,
+  }: ServerOptions,
   readiness: ReadyFlag = { ready: true },
 ): Server {
   const matchmaker = hub instanceof Matchmaker ? hub : hub ? new Matchmaker(hub) : null;
@@ -33,6 +47,17 @@ export function createMatchmakerServer(
   };
   const authorized = (req: import('node:http').IncomingMessage) =>
     !metricsToken || req.headers.authorization === `Bearer ${metricsToken}`;
+  const iceBurst = iceRatePerSecond * 4;
+  let iceTokens = iceBurst;
+  let iceRefilled = Date.now();
+  const takeIceToken = () => {
+    const now = Date.now();
+    iceTokens = Math.min(iceBurst, iceTokens + ((now - iceRefilled) / 1000) * iceRatePerSecond);
+    iceRefilled = now;
+    if (iceTokens < 1) return false;
+    iceTokens--;
+    return true;
+  };
   const server = createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0];
     if (req.method === 'GET' && path === '/ready') {
@@ -56,6 +81,26 @@ export function createMatchmakerServer(
         'cache-control': 'no-store',
       });
       res.end(page ? DASHBOARD_HTML : DASHBOARD_JS);
+      return;
+    }
+    if (matchmaker && req.method === 'GET' && path === '/ice') {
+      // Read by the game's page, served from another origin; no cookies involved.
+      // The pages allowed to use the WebSocket are the only ones allowed here.
+      const origins = ws?.origins ?? [];
+      const origin = req.headers.origin ?? '';
+      if (origins.length > 0) {
+        res.setHeader('vary', 'origin');
+        if (!origins.includes(origin)) {
+          json(res, 403, { error: 'origin_not_allowed' });
+          return;
+        }
+      }
+      res.setHeader('access-control-allow-origin', origins.length > 0 ? origin : '*');
+      if (!takeIceToken()) {
+        json(res, 429, { error: 'rate_limited' });
+        return;
+      }
+      json(res, 200, { iceServers: matchmaker.inviteIceServers() });
       return;
     }
     if (matchmaker && req.method === 'GET' && (path === '/metrics' || path === '/stats')) {

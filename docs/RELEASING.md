@@ -1,6 +1,6 @@
 # Releasing
 
-Published packages: `@tickback/sim`, `@tickback/netcode`, `@tickback/protocol`, `@tickback/content` (versioned together).
+Published packages: `@tickback/sim`, `@tickback/netcode`, `@tickback/protocol`, `@tickback/content`, `@tickback/matchmaking`: the `fixed` group in `.changeset/config.json`, versioned together. The release workflow reads that list, so a package added to the group is released too.
 
 1. Every PR that changes a package adds a changeset (`pnpm changeset`).
 2. When a release is due, open a PR to `develop` that runs `pnpm changeset version` (bumps versions, writes CHANGELOGs, consumes the changesets). Title: `chore(release): version packages`.
