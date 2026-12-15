@@ -84,6 +84,12 @@ export interface HostOptions extends HandshakeOptions {
 }
 
 // @public
+export type Input = number | readonly number[];
+
+// @public
+export function inputWordsOf(game: RollbackGame<unknown>): number;
+
+// @public
 export function joinHandshake(transport: Transport, remotePeer: number, options: HandshakeOptions): Promise<HandshakeResult>;
 
 // @public
@@ -93,6 +99,9 @@ export interface MatchSettings {
     readonly players: number;
     readonly seed: number;
 }
+
+// @public
+export const MAX_INPUT_WORDS = 16;
 
 // @public
 export function meshTransport(localPeer: number, links: ReadonlyMap<number, Transport>): Transport;
@@ -115,7 +124,7 @@ export class PeerLink<S> {
     readonly remoteAdvantage: Map<number, number>;
     readonly remoteFrame: Map<number, number>;
     rttMs: number;
-    sendInput(bits: number): void;
+    sendInput(input: Input): void;
     shouldWait(): boolean;
 }
 
@@ -179,6 +188,7 @@ export const ROLLBACK_CHANNEL_OPTIONS: {
 export interface RollbackGame<S> {
     clone(state: S): S;
     hash(state: S): number;
+    readonly inputWords?: number;
     readonly players: number;
     step(state: S, inputs: readonly number[]): void;
 }
@@ -186,9 +196,9 @@ export interface RollbackGame<S> {
 // @public
 export class RollbackSession<S> {
     constructor(game: RollbackGame<S>, initial: S, options: SessionOptions);
-    addLocalInput(bits: number): number;
+    addLocalInput(input: Input): number;
     addRemoteChecksum(frame: number, hash: number): void;
-    addRemoteInput(player: number, frame: number, bits: number): void;
+    addRemoteInput(player: number, frame: number, input: Input): void;
     advance(): boolean;
     canAdvance(): boolean;
     get confirmedFrame(): number;
@@ -196,6 +206,7 @@ export class RollbackSession<S> {
     get desync(): Desync | null;
     get frame(): number;
     get inputDelay(): number;
+    get inputWords(): number;
     localInputs(from: number, to: number): number[];
     get localPlayer(): number;
     onChecksum: ((frame: number, hash: number) => void) | undefined;

@@ -90,6 +90,9 @@ export function isPeerMessage(value: unknown): value is PeerMessage;
 export type MatchEndReason = 'verified' | 'void' | 'forfeit' | 'left' | 'timeout';
 
 // @public
+export const MAX_INPUTS_PER_MESSAGE = 64;
+
+// @public
 export const MAX_SERVER_MESSAGE: number;
 
 // @public
@@ -125,7 +128,10 @@ export type PeerMessage =
     readonly t: 'refuse';
     readonly reason: RefuseReason;
 }
-/** Inputs of `player` for frames start, start+1, ... (sent redundantly to survive loss). */
+/**
+* Inputs of `player` for frames start, start+1, ... (sent redundantly to
+* survive loss): the game's input words per frame, frame after frame.
+*/
 | {
     readonly t: 'inputs';
     readonly player: number;

@@ -6,7 +6,7 @@ import {
   REPLAY_VERSION,
   type Replay,
 } from '@tickback/protocol';
-import type { RollbackGame } from './game.js';
+import { inputWordsOf, type RollbackGame } from './game.js';
 import type { MatchSettings } from './handshake.js';
 import type { RollbackSession } from './session.js';
 
@@ -36,6 +36,9 @@ export class ReplayRecorder<S> {
   #frames = 0;
 
   constructor(session: RollbackSession<S>, options: RecorderOptions) {
+    if (session.inputWords !== 1) {
+      throw new RangeError('replays hold one input word per frame; this game uses more');
+    }
     this.#session = session;
     this.#options = options;
     this.#inputs = Array.from({ length: options.settings.players }, () => []);
@@ -123,6 +126,9 @@ export class ReplayPlayer<S> {
       throw new RangeError(
         `replay has ${replay.settings.players} players, the game expects ${game.players}`,
       );
+    }
+    if (inputWordsOf(game) !== 1) {
+      throw new RangeError('replays hold one input word per frame; this game uses more');
     }
     this.replay = replay;
     this.#game = game;
