@@ -1,4 +1,5 @@
 import type { DataChannelLike } from '@tickback/netcode';
+import type { IceServer } from '@tickback/protocol';
 import { type DataConnection, Peer, type PeerOptions } from 'peerjs';
 import { type Signaling, SignalingError } from './signaling.js';
 
@@ -22,7 +23,7 @@ export function parseBroker(value: string | null): BrokerConfig | null {
   };
 }
 
-const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
+const ICE_SERVERS: readonly IceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
 
 const ERRORS: Record<string, string> = {
   'peer-unavailable': 'This match does not exist anymore. Ask for a new link.',
@@ -41,11 +42,22 @@ function randomId(): string {
 /**
  * Signaling through a PeerJS broker: the public one by default, or a
  * self-hosted server. PeerJS only brokers the WebRTC offer/answer; after
- * that the browsers talk directly. Without a TURN server, peers behind
- * symmetric NATs cannot connect (documented limitation until v0.6).
+ * that the browsers talk directly. Peers behind symmetric NATs need a TURN
+ * relay in `iceServers` (the matchmaker's `/ice` hands one out); `relay`
+ * forces that path (debugging, and the e2e proof).
  */
-export function peerJsSignaling(broker: BrokerConfig | null): Signaling {
-  const options: PeerOptions = { config: { iceServers: ICE_SERVERS }, debug: 0, ...broker };
+export function peerJsSignaling(
+  broker: BrokerConfig | null,
+  ice: { iceServers?: readonly IceServer[]; relay?: boolean } = {},
+): Signaling {
+  const config: RTCConfiguration = {
+    iceServers: (ice.iceServers?.length ? ice.iceServers : ICE_SERVERS).map((s) => ({
+      ...s,
+      urls: typeof s.urls === 'string' ? s.urls : [...s.urls],
+    })),
+    ...(ice.relay ? { iceTransportPolicy: 'relay' as const } : {}),
+  };
+  const options: PeerOptions = { config, debug: 0, ...broker };
   const peers: Peer[] = [];
 
   const open = (id?: string) =>
