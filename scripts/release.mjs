@@ -6,7 +6,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const PACKAGES = ['sim', 'netcode', 'protocol', 'content'];
+// The published packages are the fixed group Changesets versions together.
+const PACKAGES = JSON.parse(readFileSync('.changeset/config.json', 'utf8'))
+  .fixed.flat()
+  .map((name) => name.replace(/^@tickback\//, ''));
 const publishToNpm = process.env.NPM_PUBLISH === 'true';
 const sha = process.env.GITHUB_SHA;
 
