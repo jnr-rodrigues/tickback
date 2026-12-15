@@ -44,6 +44,7 @@ export default {
           items: [
             { text: 'Self-hosting the matchmaker', link: '/guides/self-hosting' },
             { text: 'Matchmaker load test', link: '/benchmarks/matchmaker' },
+            { text: 'Arena on a large map', link: '/benchmarks/arena' },
           ],
         },
       ],
