@@ -13,6 +13,15 @@ export interface Aabb {
 }
 
 // @public
+export class AabbGrid {
+    constructor(boxes: readonly Aabb[], cellSize: Fixed);
+    readonly cellSize: Fixed;
+    query(x0: Fixed, y0: Fixed, x1: Fixed, y1: Fixed, out?: number[]): number[];
+    querySegment(ox: Fixed, oy: Fixed, dx: Fixed, dy: Fixed, out?: number[]): number[];
+    get size(): number;
+}
+
+// @public
 export type Angle = number;
 
 // @public

@@ -31,6 +31,7 @@ export {
   fxToFloat,
   isqrt,
 } from './fixed.js';
+export { AabbGrid } from './grid.js';
 export { fnv1a, fnv1aString, fnv1aWords } from './hash.js';
 export {
   nextRandom,

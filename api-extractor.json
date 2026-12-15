@@ -5,6 +5,7 @@
   "compiler": {
     "tsconfigFilePath": "<projectFolder>/tsconfig.json"
   },
+  "newlineKind": "lf",
   "apiReport": {
     "enabled": true,
     "reportFolder": "<projectFolder>/../../etc/",
