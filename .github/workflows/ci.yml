@@ -53,6 +53,11 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Browsers and their system libraries come in Playwright's image, so the job
+    # never waits on the runner's apt mirror (it stalled installs for 20 minutes).
+    # The first step after install fails if the tag drifts from @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b
     strategy:
       fail-fast: false
       matrix:
@@ -65,18 +70,23 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: The image's browsers match @playwright/test
+        run: |
+          want="$(node -p "require('@playwright/test/package.json').version")"
+          grep -q "playwright:v$want-" .github/workflows/ci.yml ||
+            { echo "::error::@playwright/test is $want: update the Playwright image tag and digest in ci.yml"; exit 1; }
       - run: pnpm build
-      - name: Install ${{ matrix.browser }}
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Install coturn for the TURN relay test
         if: matrix.browser == 'chromium'
         run: |
-          sudo apt-get update -qq || true
-          sudo apt-get install -y -qq --no-install-recommends coturn
-          sudo systemctl disable --now coturn || true
+          apt-get update -qq || true
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends coturn
       - name: Same inputs, same state hash as Node
         run: pnpm test:e2e --project=${{ matrix.browser }}
         env:
+          # Firefox refuses to start as root with another user's home, and the
+          # runner sets HOME for the container, so it is overridden here.
+          HOME: /root
           # The relay test must run (not skip) where coturn was installed.
           REQUIRE_TURN_E2E: ${{ matrix.browser == 'chromium' && '1' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

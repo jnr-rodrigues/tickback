@@ -25,6 +25,17 @@ export type ClientMessage = {
 } | {
     readonly t: 'party-leave';
 }
+/** What this player shows to others (party, ready checks, matches): a short game-defined id. */
+| {
+    readonly t: 'look';
+    readonly look: string;
+}
+/** Answer to a ready check: accept the found match, or decline it. */
+| {
+    readonly t: 'ready';
+    readonly check: string;
+    readonly accept: boolean;
+}
 /** Relayed to player `to` of the match (WebRTC offer, answer, candidates...). */
 | {
     readonly t: 'signal';
@@ -54,7 +65,7 @@ export function decodeRuns(runs: readonly InputRun[]): number[];
 export const encodePeerMessage: (message: PeerMessage) => Uint8Array;
 
 // @public
-export function encodeRuns(values: readonly number[]): InputRun[];
+export function encodeRuns(values: readonly number[], words?: number): InputRun[];
 
 // @public
 export interface IceServer {
@@ -64,7 +75,7 @@ export interface IceServer {
 }
 
 // @public
-export type InputRun = readonly [bits: number, count: number];
+export type InputRun = readonly number[];
 
 // @public
 export function isClientMessage(m: unknown): m is ClientMessage;
@@ -77,6 +88,12 @@ export function isPeerMessage(value: unknown): value is PeerMessage;
 
 // @public
 export type MatchEndReason = 'verified' | 'void' | 'forfeit' | 'left' | 'timeout';
+
+// @public
+export const MAX_INPUT_WORDS = 16;
+
+// @public
+export const MAX_INPUTS_PER_MESSAGE = 256;
 
 // @public
 export const MAX_SERVER_MESSAGE: number;
@@ -97,6 +114,7 @@ export type PeerMessage =
     readonly t: 'hello';
     readonly version: number;
     readonly fingerprint: number;
+    readonly inputWords?: number;
     readonly settings?: number;
     readonly ack?: boolean;
 }
@@ -114,7 +132,10 @@ export type PeerMessage =
     readonly t: 'refuse';
     readonly reason: RefuseReason;
 }
-/** Inputs of `player` for frames start, start+1, ... (sent redundantly to survive loss). */
+/**
+* Inputs of `player` for frames start, start+1, ... (sent redundantly to
+* survive loss): the game's input words per frame, frame after frame.
+*/
 | {
     readonly t: 'inputs';
     readonly player: number;
@@ -138,16 +159,17 @@ export type PeerMessage =
 // @public
 export interface PlayerInfo {
     readonly id: string;
+    readonly look?: string;
     readonly name: string;
     readonly rating: number;
     readonly rd: number;
 }
 
 // @public
-export const PROTOCOL_VERSION: 5;
+export const PROTOCOL_VERSION: 6;
 
 // @public
-export type RefuseReason = 'protocol-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
+export type RefuseReason = 'protocol-mismatch' | 'input-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
 
 // @public
 export interface Replay {
@@ -156,6 +178,7 @@ export interface Replay {
     readonly format: typeof REPLAY_FORMAT;
     readonly frames: number;
     readonly inputs: readonly (readonly InputRun[])[];
+    readonly inputWords: number;
     readonly meta?: {
         readonly recordedAt?: string;
         readonly app?: string;
@@ -174,7 +197,7 @@ export interface Replay {
 export const REPLAY_FORMAT: 'tickback-replay';
 
 // @public
-export const REPLAY_VERSION: 1;
+export const REPLAY_VERSION: 2;
 
 // @public
 export class ReplayError extends Error {
@@ -221,6 +244,34 @@ export type ServerMessage = {
     readonly players: readonly PlayerInfo[];
     readonly you: number;
     readonly iceServers?: readonly IceServer[];
+}
+/**
+* A match was found and waits for everyone to accept (only when the server
+* runs ready checks). `match` follows once all accept.
+*/
+| {
+    readonly t: 'ready-check';
+    readonly check: string;
+    readonly mode: string;
+    readonly players: readonly PlayerInfo[];
+    readonly you: number;
+    readonly expiresIn: number;
+}
+/** Who has accepted so far (indices in the check's `players`). */
+| {
+    readonly t: 'ready-update';
+    readonly check: string;
+    readonly accepted: readonly number[];
+}
+/**
+* The check failed: someone declined or time ran out. `requeued` tells
+* whether you are back in the queue (with your place kept) or out of it.
+*/
+| {
+    readonly t: 'ready-check-ended';
+    readonly check: string;
+    readonly outcome: 'declined' | 'expired';
+    readonly requeued: boolean;
 } | {
     readonly t: 'signal';
     readonly match: string;

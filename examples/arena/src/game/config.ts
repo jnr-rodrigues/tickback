@@ -1,5 +1,11 @@
-import type { Ability, Character, GameMap, Weapon } from '@tickback/content';
-import { type Aabb, type Fixed, fx, fxFromFloat } from '@tickback/sim';
+import {
+  type Ability,
+  type Character,
+  type GameMap,
+  solidBoxes,
+  type Weapon,
+} from '@tickback/content';
+import { type Aabb, AabbGrid, type Fixed, fx, fxFromFloat } from '@tickback/sim';
 
 /** A weapon as the rules use it: integers and Q16.16 only. */
 export interface WeaponConfig {
@@ -51,6 +57,8 @@ export interface ArenaConfig {
   readonly width: Fixed;
   readonly height: Fixed;
   readonly walls: readonly Aabb[];
+  /** `walls` in a grid, so movement and shots only test the walls near them. Rebuild it when replacing `walls`. */
+  readonly wallGrid: AabbGrid;
   readonly spawns: readonly (readonly [Fixed, Fixed])[];
   /** Terrain areas, in whole map units (polygons are tested with integers). */
   readonly zones: readonly {
@@ -128,11 +136,15 @@ export function toCharacterConfigs(roster: Roster): CharacterConfig[] {
   }));
 }
 
+/** Grid cell side: a few player widths, about the size of a typical wall. */
+const WALL_CELL = fx(64);
+
 export function createArenaConfig(map: GameMap, roster: Roster): ArenaConfig {
   const { weapons } = roster;
   if (weapons.length === 0) throw new Error('the arena needs at least one weapon');
   const characters = toCharacterConfigs(roster);
   if (characters.length === 0) throw new Error('the arena needs at least one character');
+  const walls = solidBoxes(map).map((w) => ({ x: fx(w.x), y: fx(w.y), w: fx(w.w), h: fx(w.h) }));
   return {
     mapId: map.id,
     mapName: map.name,
@@ -140,7 +152,9 @@ export function createArenaConfig(map: GameMap, roster: Roster): ArenaConfig {
     weather: map.visual.weather,
     width: fx(map.size.w),
     height: fx(map.size.h),
-    walls: map.walls.map((w) => ({ x: fx(w.x), y: fx(w.y), w: fx(w.w), h: fx(w.h) })),
+    // Walls and solid props both block movement and shots.
+    walls,
+    wallGrid: new AabbGrid(walls, WALL_CELL),
     spawns: map.spawns.map(([x, y]) => [fx(x), fx(y)] as const),
     zones: map.zones.map((z) => ({
       kind: z.kind,

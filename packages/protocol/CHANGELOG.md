@@ -1,5 +1,20 @@
 # @tickback/protocol
 
+## 0.8.0
+
+### Minor Changes
+
+- af3561c: Inputs wider than 32 bits. A game may set `inputWords` (1 to `MAX_INPUT_WORDS`, 16); `step` then gets `inputWords` uint32 words per player, player by player (word `k` of player `p` at `inputs[p * inputWords + k]`). `RollbackSession.addLocalInput`, `addRemoteInput` and `PeerLink.sendInput` take an `Input`: a number, or that many words. Prediction repeats every word, and a misprediction in any word rolls back. `confirmedInputs` and `localInputs` return words in the same layout. `PeerLink` keeps each packet within `MAX_INPUTS_PER_MESSAGE` (now exported) by sending fewer redundant frames for wide inputs. Games with one word change nothing.
+- 75b2598: Player look: `PlayerInfo.look` (optional) and the client message `look`, so a game can show what each player picked (a character, a skin) to their party, in ready checks and in matches. The reference matchmaker stores it per session and updates the party when it changes.
+- 6d65adf: **Breaking (wire and replay format).** Protocol v6: `hello` carries `inputWords` (absent means 1, so an older build's hello still parses and is refused for its version), and peers whose input width differs refuse with the new reason `input-mismatch` (the handshakes take `inputWords` in their options, default 1). `MAX_INPUTS_PER_MESSAGE` is now 256 and `MAX_INPUT_WORDS` (16) moves to the protocol, re-exported by the netcode.
+  
+  Replay format v2: a `Replay` has `inputWords`, and an `InputRun` is the input's words followed by the count (`[bits, count]` with one word, as before). `encodeRuns(values, words)` and `decodeRuns` work on words, frame after frame. `ReplayRecorder` and `ReplayPlayer` support wide inputs; the player refuses a replay whose width differs from the game's. Version 1 files still load, as one input word. `replayMatchesBuild` now compares only the fingerprint: playback reads inputs from the file, so the recording's peer protocol does not matter.
+- 42d105d: Ready check: the protocol gains `ready-check`, `ready-update` and `ready-check-ended` from the server and `ready` (accept or decline) from the client. The reference matchmaker can hold a found match until every player accepts (`readyCheckMs`, `READY_CHECK_MS`); whoever declines or does not answer leaves the queue, and the others go back with their place kept.
+
+### Patch Changes
+
+- 194665c: Ready check in the reference matchmaker: an accept that arrives after the deadline, or one taken back by leaving the queue, no longer counts.
+
 ## 0.7.0
 
 ### Minor Changes

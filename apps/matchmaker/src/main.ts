@@ -38,6 +38,10 @@ const server = createMatchmakerServer(
       log: jsonLogger,
       ice: iceConfigFromEnv(process.env),
       ...(verifier ? { verifier } : {}),
+      // READY_CHECK_MS: players accept a found match within this many ms (unset: no check).
+      ...(Number(process.env.READY_CHECK_MS) > 0
+        ? { readyCheckMs: Number(process.env.READY_CHECK_MS) }
+        : {}),
     },
     ws: { origins },
     ...(metricsToken ? { metricsToken } : {}),

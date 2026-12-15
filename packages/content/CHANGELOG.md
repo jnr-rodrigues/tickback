@@ -1,5 +1,12 @@
 # @tickback/content
 
+## 0.8.0
+
+### Minor Changes
+
+- 7f847dc: Map format v2: named `areas` (bomb sites, capture points), `props` (visual, or solid with a footprint that blocks like a wall) and `solidBoxes(map)`; maps up to 8000 units a side; validation of areas and props, spawns clear of solid props, and an optional `symmetry: "point"` check for competitive maps.
+- 145c431: Weapon looks can carry a `sprite`: the weapon's picture (relative .png/.webp path), its drawn length, grip and muzzle anchors and one- or two-handed. Renderers attach it to the character's hands, so weapon skins are content only.
+
 ## 0.7.0
 
 ### Patch Changes

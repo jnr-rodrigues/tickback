@@ -29,6 +29,7 @@ nano .env                 # domains, the three secrets, ALLOWED_ORIGINS
 - `TURN_SECRET` is shared by the matchmaker and coturn. Players never see it, only credentials derived from it that expire.
 - `METRICS_TOKEN` protects `/metrics`, `/stats` and the dashboard.
 - `ALLOWED_ORIGINS` lists the pages allowed to connect, such as the site that serves the game.
+- `READY_CHECK_MS` (optional) turns on the ready check: a found match waits this long (for example `15000`) for every player to accept. Whoever declines or does not answer leaves the queue; the others go back to it with their place kept. Clients must handle `ready-check`, `ready-update` and `ready-check-ended` and answer with `ready`.
 
 ## 3. Start
 
