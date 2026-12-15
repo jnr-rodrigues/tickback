@@ -58,8 +58,6 @@ jobs:
     # The first step after install fails if the tag drifts from @playwright/test.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b
-      env:
-        HOME: /root # Firefox refuses to start as root under another user's home
     strategy:
       fail-fast: false
       matrix:
@@ -86,6 +84,9 @@ jobs:
       - name: Same inputs, same state hash as Node
         run: pnpm test:e2e --project=${{ matrix.browser }}
         env:
+          # Firefox refuses to start as root with another user's home, and the
+          # runner sets HOME for the container, so it is overridden here.
+          HOME: /root
           # The relay test must run (not skip) where coturn was installed.
           REQUIRE_TURN_E2E: ${{ matrix.browser == 'chromium' && '1' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
