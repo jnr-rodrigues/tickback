@@ -15,6 +15,7 @@ export function fakeReplay(inputs: number[][], extra: Partial<Replay> = {}): Rep
     protocol: PROTOCOL_VERSION,
     fingerprint: 42,
     settings: { players: inputs.length, seed: 7, inputDelay: 2, options: [1, 5] },
+    inputWords: 1,
     frames: inputs[0]?.length ?? 0,
     inputs: inputs.map((list) => encodeRuns(list)),
     checksums: [[0, 1]],

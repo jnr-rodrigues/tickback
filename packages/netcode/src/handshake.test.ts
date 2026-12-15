@@ -69,6 +69,24 @@ describe('handshake', () => {
     }
   });
 
+  it('refuses a different input width, and agrees on the same one', async () => {
+    const [h, g] = lossyPair();
+    const [host, guest] = await Promise.allSettled([
+      hostHandshake(h, 1, { fingerprint: 1, settings, inputWords: 2, ...fast }),
+      joinHandshake(g, 0, { fingerprint: 1, ...fast }),
+    ]);
+    expect((host as PromiseRejectedResult).reason.reason).toBe('input-mismatch');
+    expect((guest as PromiseRejectedResult).reason.reason).toBe('input-mismatch');
+
+    const [h2, g2] = lossyPair();
+    const both = await Promise.all([
+      hostHandshake(h2, 1, { fingerprint: 1, settings, inputWords: 2, ...fast }),
+      joinHandshake(g2, 0, { fingerprint: 1, inputWords: 2, ...fast }),
+    ]);
+    expect(both[1].settings).toEqual(settings);
+    for (const r of both) r.dispose();
+  });
+
   it('refuses different content', async () => {
     const [h, g] = lossyPair();
     const [host, guest] = await Promise.allSettled([

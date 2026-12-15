@@ -65,7 +65,7 @@ export function decodeRuns(runs: readonly InputRun[]): number[];
 export const encodePeerMessage: (message: PeerMessage) => Uint8Array;
 
 // @public
-export function encodeRuns(values: readonly number[]): InputRun[];
+export function encodeRuns(values: readonly number[], words?: number): InputRun[];
 
 // @public
 export interface IceServer {
@@ -75,7 +75,7 @@ export interface IceServer {
 }
 
 // @public
-export type InputRun = readonly [bits: number, count: number];
+export type InputRun = readonly number[];
 
 // @public
 export function isClientMessage(m: unknown): m is ClientMessage;
@@ -90,7 +90,10 @@ export function isPeerMessage(value: unknown): value is PeerMessage;
 export type MatchEndReason = 'verified' | 'void' | 'forfeit' | 'left' | 'timeout';
 
 // @public
-export const MAX_INPUTS_PER_MESSAGE = 64;
+export const MAX_INPUT_WORDS = 16;
+
+// @public
+export const MAX_INPUTS_PER_MESSAGE = 256;
 
 // @public
 export const MAX_SERVER_MESSAGE: number;
@@ -111,6 +114,7 @@ export type PeerMessage =
     readonly t: 'hello';
     readonly version: number;
     readonly fingerprint: number;
+    readonly inputWords: number;
     readonly settings?: number;
     readonly ack?: boolean;
 }
@@ -162,10 +166,10 @@ export interface PlayerInfo {
 }
 
 // @public
-export const PROTOCOL_VERSION: 5;
+export const PROTOCOL_VERSION: 6;
 
 // @public
-export type RefuseReason = 'protocol-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
+export type RefuseReason = 'protocol-mismatch' | 'input-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
 
 // @public
 export interface Replay {
@@ -174,6 +178,7 @@ export interface Replay {
     readonly format: typeof REPLAY_FORMAT;
     readonly frames: number;
     readonly inputs: readonly (readonly InputRun[])[];
+    readonly inputWords: number;
     readonly meta?: {
         readonly recordedAt?: string;
         readonly app?: string;
@@ -192,7 +197,7 @@ export interface Replay {
 export const REPLAY_FORMAT: 'tickback-replay';
 
 // @public
-export const REPLAY_VERSION: 1;
+export const REPLAY_VERSION: 2;
 
 // @public
 export class ReplayError extends Error {

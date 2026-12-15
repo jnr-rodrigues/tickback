@@ -36,6 +36,8 @@ export type HandshakeFailure = RefuseReason | 'timeout';
 const MESSAGES: Record<HandshakeFailure, string> = {
   'protocol-mismatch':
     'The other player runs a different version of the game. Both need to reload the page.',
+  'input-mismatch':
+    'The other player runs a version of the game that reads different input. Both need to reload the page.',
   'content-mismatch': 'The other player has different game content (maps, weapons or rules).',
   'settings-mismatch':
     'The other player was given different match settings. Try finding a match again.',
@@ -68,6 +70,8 @@ export interface HandshakeOptions {
   readonly retryMs?: number;
   /** Protocol version to announce (tests use it to simulate old clients). */
   readonly version?: number;
+  /** The game's `inputWords` (default 1); peers must agree. */
+  readonly inputWords?: number;
   /** Pre-arranged settings digest to announce and check (see `settingsDigest`). */
   readonly settingsDigest?: number;
 }
@@ -101,6 +105,7 @@ function run(
         t: 'hello',
         version,
         fingerprint: options.fingerprint >>> 0,
+        inputWords: options.inputWords ?? 1,
         ...(options.settingsDigest === undefined ? {} : { settings: options.settingsDigest >>> 0 }),
       });
     const retry = setInterval(hello, options.retryMs ?? 250);
@@ -133,10 +138,11 @@ function run(
 }
 
 function check(
-  m: { version: number; fingerprint: number; settings?: number },
+  m: { version: number; fingerprint: number; inputWords: number; settings?: number },
   options: HandshakeOptions,
 ): RefuseReason | null {
   if (m.version !== (options.version ?? PROTOCOL_VERSION)) return 'protocol-mismatch';
+  if (m.inputWords !== (options.inputWords ?? 1)) return 'input-mismatch';
   if (m.fingerprint !== options.fingerprint >>> 0) return 'content-mismatch';
   if (options.settingsDigest !== undefined && m.settings !== options.settingsDigest >>> 0) {
     return 'settings-mismatch';
@@ -193,6 +199,7 @@ export function peerHandshake(
         t: 'hello',
         version: options.version ?? PROTOCOL_VERSION,
         fingerprint: options.fingerprint >>> 0,
+        inputWords: options.inputWords ?? 1,
         settings: digest,
         ack: true,
       });

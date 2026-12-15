@@ -4,6 +4,7 @@
 
 ```ts
 
+import { MAX_INPUT_WORDS } from '@tickback/protocol';
 import { RefuseReason } from '@tickback/protocol';
 import { Replay } from '@tickback/protocol';
 
@@ -60,6 +61,7 @@ export type HandshakeFailure = RefuseReason | 'timeout';
 // @public
 export interface HandshakeOptions {
     readonly fingerprint: number;
+    readonly inputWords?: number;
     readonly retryMs?: number;
     readonly settingsDigest?: number;
     readonly timeoutMs?: number;
@@ -100,8 +102,7 @@ export interface MatchSettings {
     readonly seed: number;
 }
 
-// @public
-export const MAX_INPUT_WORDS = 16;
+export { MAX_INPUT_WORDS }
 
 // @public
 export function meshTransport(localPeer: number, links: ReadonlyMap<number, Transport>): Transport;
@@ -188,6 +189,7 @@ export const ROLLBACK_CHANNEL_OPTIONS: {
 export interface RollbackGame<S> {
     clone(state: S): S;
     hash(state: S): number;
+    // Warning: (ae-unresolved-link) The @link reference could not be resolved: This type of declaration is not supported yet by the resolver
     readonly inputWords?: number;
     readonly players: number;
     step(state: S, inputs: readonly number[]): void;

@@ -1,12 +1,18 @@
-import { isOptions, PROTOCOL_VERSION } from './index.js';
+import { isOptions, MAX_INPUT_WORDS } from './index.js';
 
 /** Marks a JSON file as a tickback replay. */
 export const REPLAY_FORMAT = 'tickback-replay' as const;
-/** Version of the replay format; older files are refused with a clear message. */
-export const REPLAY_VERSION = 1 as const;
+/**
+ * Version of the replay format. Version 1 files (one input word, no
+ * `inputWords`) still load; anything else is refused with a clear message.
+ */
+export const REPLAY_VERSION = 2 as const;
 
-/** One input value repeated `count` frames in a row. */
-export type InputRun = readonly [bits: number, count: number];
+/**
+ * One input repeated `count` frames in a row: its `inputWords` words, then
+ * the count (`[bits, count]` with one word).
+ */
+export type InputRun = readonly number[];
 
 /**
  * Everything needed to reproduce a match exactly: who, which content and
@@ -30,6 +36,8 @@ export interface Replay {
     /** Game-defined match options (e.g. which map), as agreed in the handshake. */
     readonly options?: readonly number[];
   };
+  /** 32-bit words in one player's input per frame. */
+  readonly inputWords: number;
   /** Number of recorded frames. */
   readonly frames: number;
   /** Per player, run-length encoded inputs covering exactly `frames` frames. */
@@ -46,21 +54,30 @@ export class ReplayError extends Error {
   override readonly name = 'ReplayError';
 }
 
-/** Compresses a list of per-frame inputs (inputs rarely change from frame to frame). */
-export function encodeRuns(values: readonly number[]): InputRun[] {
-  const runs: [number, number][] = [];
-  for (const v of values) {
+/**
+ * Compresses one player's per-frame inputs (inputs rarely change from frame
+ * to frame). `values` holds `words` words per frame, frame after frame.
+ */
+export function encodeRuns(values: readonly number[], words = 1): InputRun[] {
+  const runs: number[][] = [];
+  for (let at = 0; at + words <= values.length; at += words) {
     const last = runs[runs.length - 1];
-    if (last && last[0] === v) last[1]++;
-    else runs.push([v, 1]);
+    let same = last !== undefined;
+    for (let w = 0; same && w < words; w++) same = last?.[w] === values[at + w];
+    if (same && last) last[words] = (last[words] as number) + 1;
+    else runs.push([...values.slice(at, at + words), 1]);
   }
   return runs;
 }
 
-/** Expands run-length encoded inputs (see {@link encodeRuns}). */
+/** Expands run-length encoded inputs (see {@link encodeRuns}) to words, frame after frame. */
 export function decodeRuns(runs: readonly InputRun[]): number[] {
   const out: number[] = [];
-  for (const [bits, count] of runs) for (let i = 0; i < count; i++) out.push(bits);
+  for (const run of runs) {
+    const words = run.length - 1;
+    const count = run[words] as number;
+    for (let i = 0; i < count; i++) for (let w = 0; w < words; w++) out.push(run[w] as number);
+  }
   return out;
 }
 
@@ -76,7 +93,7 @@ export function parseReplay(value: unknown): Replay {
   if (typeof value !== 'object' || value === null) return fail('not an object');
   const r = value as Record<string, unknown>;
   if (r.format !== REPLAY_FORMAT) return fail('unknown format');
-  if (r.version !== REPLAY_VERSION) {
+  if (r.version !== REPLAY_VERSION && r.version !== 1) {
     throw new ReplayError(
       `This replay uses format version ${String(r.version)}; this build reads version ${REPLAY_VERSION}.`,
     );
@@ -95,6 +112,9 @@ export function parseReplay(value: unknown): Replay {
   ) {
     return fail('bad settings');
   }
+  // Version 1 had no inputWords: always one word.
+  const words = r.version === 1 ? 1 : r.inputWords;
+  if (!isUint(words) || words < 1 || words > MAX_INPUT_WORDS) return fail('bad input words');
   if (!isUint(r.frames) || (r.frames as number) > MAX_FRAMES) return fail('bad frame count');
   if (!Array.isArray(r.inputs) || r.inputs.length !== s.players)
     return fail('inputs do not match the players');
@@ -104,14 +124,14 @@ export function parseReplay(value: unknown): Replay {
     for (const run of runs) {
       if (
         !Array.isArray(run) ||
-        run.length !== 2 ||
-        !isUint32(run[0]) ||
-        !isUint(run[1]) ||
-        run[1] === 0
+        run.length !== words + 1 ||
+        !run.slice(0, words).every(isUint32) ||
+        !isUint(run[words]) ||
+        run[words] === 0
       ) {
         return fail('bad input run');
       }
-      total += run[1] as number;
+      total += run[words] as number;
     }
     if (total !== r.frames) return fail('inputs do not cover every frame');
   }
@@ -127,9 +147,13 @@ export function parseReplay(value: unknown): Replay {
       return fail('bad checksum');
     }
   }
-  return value as Replay;
+  return { ...(value as Replay), version: REPLAY_VERSION, inputWords: words };
 }
 
-/** True when this build can expect to reproduce the replay exactly. */
+/**
+ * True when this build can expect to reproduce the replay exactly: same
+ * content and rules. The peer protocol of the recording does not matter, as
+ * playback reads the inputs from the file.
+ */
 export const replayMatchesBuild = (replay: Replay, fingerprint: number): boolean =>
-  replay.protocol === PROTOCOL_VERSION && replay.fingerprint === fingerprint >>> 0;
+  replay.fingerprint === fingerprint >>> 0;

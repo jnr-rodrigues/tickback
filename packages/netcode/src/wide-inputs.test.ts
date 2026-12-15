@@ -1,7 +1,8 @@
+import { parseReplay } from '@tickback/protocol';
 import { describe, expect, it } from 'vitest';
 import { inputWordsOf } from './game.js';
 import { PeerLink } from './peer-link.js';
-import { ReplayRecorder } from './replay.js';
+import { ReplayPlayer, ReplayRecorder } from './replay.js';
 import { RollbackSession } from './session.js';
 import { SimulatedNetwork } from './simulated-network.js';
 import { runSyncTest } from './sync-test.js';
@@ -45,7 +46,12 @@ function playOnline(players: number, words: number, ticks: number) {
     const link = new PeerLink(session, net.createTransport(p), ids, { now: () => now });
     const checksums = new Map<number, number>();
     session.onChecksum = (frame, hash) => checksums.set(frame, hash);
-    return { p, session, link, checksums };
+    const recorder = new ReplayRecorder(session, {
+      fingerprint: 99,
+      settings: { players, seed: 0, inputDelay: DELAY },
+      checksumEvery: 10,
+    });
+    return { p, session, link, checksums, recorder };
   });
   const tick = () => {
     now += FRAME_MS;
@@ -56,6 +62,7 @@ function playOnline(players: number, words: number, ticks: number) {
       }
       peer.link.sendInput(scriptedWideInput(peer.p, peer.session.frame + DELAY, words));
       peer.session.advance();
+      peer.recorder.update();
     }
     net.pump(now);
   };
@@ -75,6 +82,26 @@ describe('wide inputs', () => {
       expect(peer.checksums.size).toBeGreaterThan(300);
       for (const [frame, hash] of peer.checksums) expect(hash).toBe(expected[frame]);
     }
+  });
+
+  it('records 64-bit inputs in a replay that plays back to the same states', () => {
+    const peers = playOnline(3, 2, 300);
+    const replays = peers.map((peer) => peer.recorder.toReplay());
+    const { meta: _, ...first } = replays[0] as (typeof replays)[number];
+    for (const r of replays.slice(1))
+      expect({ ...r, meta: undefined }).toEqual({ ...first, meta: undefined });
+    expect(first.inputWords).toBe(2);
+    expect(first.frames).toBeGreaterThan(300);
+
+    const loaded = parseReplay(JSON.parse(JSON.stringify(replays[0])));
+    const player = new ReplayPlayer(wideCounterGame(3, 2), createCounterState(3), loaded);
+    const hash = player.runToEnd();
+    expect(player.mismatch).toBeNull();
+    expect(player.verified).toBeGreaterThan(30);
+    expect(hash).toBe(reference(3, 2, loaded.frames)[loaded.frames]);
+    expect(() => new ReplayPlayer(wideCounterGame(3, 1), createCounterState(3), loaded)).toThrow(
+      /2 input word/,
+    );
   });
 
   it('fits every packet in one message, even with the widest inputs', () => {
@@ -120,12 +147,5 @@ describe('wide inputs', () => {
     expect(() => session.addRemoteInput(1, 3, [1, 2, 3])).toThrow(/got 3/);
     expect(() => inputWordsOf({ ...wideCounterGame(2, 2), inputWords: 0 })).toThrow(RangeError);
     expect(() => inputWordsOf({ ...wideCounterGame(2, 2), inputWords: 17 })).toThrow(RangeError);
-    expect(
-      () =>
-        new ReplayRecorder(session, {
-          fingerprint: 1,
-          settings: { players: 2, seed: 0, inputDelay: 2 },
-        }),
-    ).toThrow(/one input word/);
   });
 });
