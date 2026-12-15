@@ -6,13 +6,13 @@ By default a player's input is one uint32 per frame. A game whose actions do not
 
 The arena packs every action into one word ([`examples/arena/src/game/input.ts`](https://github.com/jnr-rodrigues/tickback/blob/develop/examples/arena/src/game/input.ts)):
 
-| Bits   | What                                  |
-| ------ | ------------------------------------- |
-| 0–5    | up, down, left, right, fire, reload   |
-| 6–9    | weapon slot to switch to (+1, 0=none) |
-| 10–11  | ability buttons (Q, E)                |
-| 12–15  | character to pick (+1, 0=none)        |
-| 16–31  | aim, a 16-bit binary angle            |
+| Bits  | What                                  |
+| ----- | ------------------------------------- |
+| 0–5   | up, down, left, right, fire, reload   |
+| 6–9   | weapon slot to switch to (+1, 0=none) |
+| 10–11 | ability buttons (Q, E)                |
+| 12–15 | character to pick (+1, 0=none)        |
+| 16–31 | aim, a 16-bit binary angle            |
 
 That word is full. A third ability, an emote wheel or a finer aim would each need bits it no longer has. Squeezing (fewer aim steps, sharing bits between modes) works for a while; a second word is simpler.
 
