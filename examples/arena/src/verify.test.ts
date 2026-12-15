@@ -46,6 +46,7 @@ function rankedReplay(seed: number, maxFrames = 40_000): { replay: Replay; winne
       protocol: PROTOCOL_VERSION,
       fingerprint,
       settings: { players: 2, seed, inputDelay: 2, options: [mapIndex, RANKED_SCORE] },
+      inputWords: 1,
       frames: inputs[0]?.length ?? 0,
       inputs: inputs.map((list) => encodeRuns(list)),
       checksums,

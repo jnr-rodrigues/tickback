@@ -1,5 +1,6 @@
-/** Most 32-bit words a player's input may have per frame. */
-export const MAX_INPUT_WORDS = 16;
+import { MAX_INPUT_WORDS } from '@tickback/protocol';
+
+export { MAX_INPUT_WORDS };
 
 /**
  * One player's input for one frame: a uint32, or, for games with

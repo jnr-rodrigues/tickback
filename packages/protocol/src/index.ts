@@ -1,5 +1,8 @@
 /** Bumped on any wire-incompatible change. Peers refuse mismatched versions. */
-export const PROTOCOL_VERSION = 5 as const;
+export const PROTOCOL_VERSION = 6 as const;
+
+/** Most 32-bit words a player's input may have per frame. */
+export const MAX_INPUT_WORDS = 16;
 
 /** Messages between peers during a match (handshake, inputs, pings). */
 export type PeerMessage =
@@ -8,6 +11,12 @@ export type PeerMessage =
       readonly t: 'hello';
       readonly version: number;
       readonly fingerprint: number;
+      /**
+       * 32-bit words in one player's input per frame; peers must agree.
+       * Absent means 1, so a hello from an older build still parses and is
+       * refused for its version, with a clear reason, on both sides.
+       */
+      readonly inputWords?: number;
       /** Digest of pre-arranged match settings (matchmaker matches only). */
       readonly settings?: number;
       /** This hello answers another one: never answer it back. */
@@ -44,10 +53,16 @@ export type PeerMessage =
 
 /** Why a peer refused the handshake. */
 export type RefuseReason =
-  'protocol-mismatch' | 'content-mismatch' | 'settings-mismatch' | 'match-full' | 'left';
+  | 'protocol-mismatch'
+  | 'input-mismatch'
+  | 'content-mismatch'
+  | 'settings-mismatch'
+  | 'match-full'
+  | 'left';
 
 const REFUSE_REASONS: readonly string[] = [
   'protocol-mismatch',
+  'input-mismatch',
   'content-mismatch',
   'settings-mismatch',
   'match-full',
@@ -57,7 +72,7 @@ const REFUSE_REASONS: readonly string[] = [
 const isUint = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const isUint32 = (v: unknown): v is number => isUint(v) && (v as number) <= 0xffffffff;
 /** Most input words one `inputs` message may carry (frames × words per frame). */
-export const MAX_INPUTS_PER_MESSAGE = 64;
+export const MAX_INPUTS_PER_MESSAGE = 256;
 const MAX_OPTIONS = 16;
 
 /** Match options: absent, or up to 16 int32 values. */
@@ -76,6 +91,8 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
       return (
         isUint(m.version) &&
         isUint32(m.fingerprint) &&
+        (m.inputWords === undefined ||
+          (isUint(m.inputWords) && m.inputWords >= 1 && m.inputWords <= MAX_INPUT_WORDS)) &&
         (m.settings === undefined || isUint32(m.settings)) &&
         (m.ack === undefined || typeof m.ack === 'boolean')
       );
