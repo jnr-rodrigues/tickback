@@ -217,6 +217,8 @@ export class SpectatorFeed<S> {
 export interface WatchOptions {
   /** Content and rules fingerprint of this build; must match the host's. */
   readonly fingerprint: number;
+  /** The game's `inputWords` (default 1); must match the host's. */
+  readonly inputWords?: number;
   /** Gives up with `timeout` after this long (default 15 s). */
   readonly timeoutMs?: number;
   /** How often the request is resent while waiting (default 250 ms). */
@@ -229,19 +231,25 @@ export interface WatchOptions {
   readonly now?: () => number;
 }
 
+/** The game and its starting state for given match settings (the map may depend on them). */
+export type WatchSetup<S> = (settings: MatchSettings) => {
+  readonly game: RollbackGame<S>;
+  readonly initial: S;
+};
+
 /**
- * Asks `host` to watch its match. Resolves with a {@link SpectatorSession}
- * once the host sends the settings (`initialFor` builds the starting state
- * from them), or rejects with a {@link HandshakeError}.
+ * Asks `host` to watch its match. Once the host sends the settings, `setup`
+ * builds the game and its starting state from them, and the promise
+ * resolves with a {@link SpectatorSession}; otherwise it rejects with a
+ * {@link HandshakeError}.
  */
 export function watchMatch<S>(
-  game: RollbackGame<S>,
-  initialFor: (settings: MatchSettings) => S,
+  setup: WatchSetup<S>,
   transport: Transport,
   host: number,
   options: WatchOptions,
 ): Promise<SpectatorSession<S>> {
-  const words = inputWordsOf(game);
+  const words = options.inputWords ?? 1;
   const request = () =>
     transport.send(
       host,
@@ -273,17 +281,18 @@ export function watchMatch<S>(
       const m = decodePeerMessage(payload);
       if (m?.t === 'refuse') finish(new HandshakeError(m.reason, true));
       if (m?.t !== 'watching') return;
-      if (m.players !== game.players) {
-        finish(new HandshakeError('content-mismatch', false));
-        return;
-      }
       const settings: MatchSettings = {
         players: m.players,
         seed: m.seed,
         inputDelay: m.inputDelay,
         ...(m.options ? { options: [...m.options] } : {}),
       };
-      finish(new SpectatorSession(game, initialFor(settings), settings, transport, host, options));
+      const { game, initial } = setup(settings);
+      if (game.players !== settings.players || inputWordsOf(game) !== words) {
+        finish(new HandshakeError('content-mismatch', false));
+        return;
+      }
+      finish(new SpectatorSession(game, initial, settings, transport, host, options));
     });
     request();
   });

@@ -314,17 +314,24 @@ export interface Transport {
 }
 
 // @public
-export function watchMatch<S>(game: RollbackGame<S>, initialFor: (settings: MatchSettings) => S, transport: Transport, host: number, options: WatchOptions): Promise<SpectatorSession<S>>;
+export function watchMatch<S>(setup: WatchSetup<S>, transport: Transport, host: number, options: WatchOptions): Promise<SpectatorSession<S>>;
 
 // @public
 export interface WatchOptions {
     readonly ackMs?: number;
     readonly fingerprint: number;
+    readonly inputWords?: number;
     readonly now?: () => number;
     readonly retryMs?: number;
     readonly timeoutMs?: number;
     readonly version?: number;
 }
+
+// @public
+export type WatchSetup<S> = (settings: MatchSettings) => {
+    readonly game: RollbackGame<S>;
+    readonly initial: S;
+};
 
 // (No @packageDocumentation comment for this package)
 

@@ -39,6 +39,7 @@ export {
   SpectatorFeed,
   SpectatorSession,
   type WatchOptions,
+  type WatchSetup,
   watchMatch,
 } from './spectator.js';
 export { runSyncTest, type SyncTestResult } from './sync-test.js';

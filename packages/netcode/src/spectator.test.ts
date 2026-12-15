@@ -86,10 +86,12 @@ describe('spectators', () => {
 
       m.feed.addSpectator(m.host.transport, 2);
       let watcher: SpectatorSession<ReturnType<typeof createCounterState>> | null = null;
-      void watchMatch(m.game, () => createCounterState(2), m.net.createTransport(2), 0, {
-        fingerprint: FINGERPRINT,
-        now: m.now,
-      }).then((s) => {
+      void watchMatch(
+        () => ({ game: m.game, initial: createCounterState(2) }),
+        m.net.createTransport(2),
+        0,
+        { fingerprint: FINGERPRINT, inputWords: words, now: m.now },
+      ).then((s) => {
         watcher = s;
       });
       let caughtUpAt = -1;
@@ -133,12 +135,12 @@ describe('spectators', () => {
     ) => {
       m.feed.addSpectator(m.host.transport, peer);
       return watchMatch(
-        wideCounterGame(2, words),
-        () => createCounterState(2),
+        () => ({ game: wideCounterGame(2, words), initial: createCounterState(2) }),
         m.net.createTransport(peer),
         0,
         {
           fingerprint: options.fingerprint ?? FINGERPRINT,
+          inputWords: words,
           ...(options.version === undefined ? {} : { version: options.version }),
           now: m.now,
         },
@@ -168,10 +170,12 @@ describe('spectators', () => {
     vi.useFakeTimers();
     const m = match(1, { maxSpectators: 1 });
     m.feed.addSpectator(m.host.transport, 2);
-    const session = watchMatch(m.game, () => createCounterState(2), m.net.createTransport(2), 0, {
-      fingerprint: FINGERPRINT,
-      now: m.now,
-    });
+    const session = watchMatch(
+      () => ({ game: m.game, initial: createCounterState(2) }),
+      m.net.createTransport(2),
+      0,
+      { fingerprint: FINGERPRINT, now: m.now },
+    );
     for (let i = 0; i < 60; i++) await m.tick();
     (await session).dispose(); // closes the tab: no more acks
     expect(m.feed.spectators).toBe(1);
