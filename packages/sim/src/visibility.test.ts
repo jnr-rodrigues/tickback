@@ -44,7 +44,12 @@ describe('segment against segment', () => {
         ([ox, oy, dx, dy, ax, ay, bx, by]) => {
           const t = segmentSegment(fx(ox), fx(oy), fx(dx), fx(dy), seg(ax, ay, bx, by));
           const den = dx * (by - ay) - dy * (bx - ax);
-          if (den === 0) return expect(t).toBe(-1);
+          if (den === 0) {
+            // Parallel or degenerate: no hit. (A property must not return the
+            // assertion: fast-check fails on any value but true or undefined.)
+            expect(t).toBe(-1);
+            return;
+          }
           const tf = ((ax - ox) * (by - ay) - (ay - oy) * (bx - ax)) / den;
           const uf = ((ax - ox) * dy - (ay - oy) * dx) / den;
           const inside = tf >= 0 && tf <= 1 && uf >= 0 && uf <= 1;
@@ -60,6 +65,10 @@ describe('segment against segment', () => {
           }
         },
       ),
+      {
+        // Always run the degenerate cases: a move of length zero, and a parallel wall.
+        examples: [[[0, 0, 0, 0, 5, 5, 10, 10]], [[0, 0, 10, 0, 0, 5, 20, 5]]],
+      },
     );
   });
 });
