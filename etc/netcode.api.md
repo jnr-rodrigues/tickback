@@ -40,6 +40,19 @@ export interface Desync {
 }
 
 // @public
+export interface FeedOptions {
+    readonly checksumEvery?: number;
+    readonly fingerprint: number;
+    readonly maxSpectators?: number;
+    readonly messagesPerUpdate?: number;
+    readonly now?: () => number;
+    readonly resendMs?: number;
+    readonly settings: MatchSettings;
+    readonly timeoutMs?: number;
+    readonly version?: number;
+}
+
+// @public
 export class FrameBuffer<T> {
     constructor(capacity: number);
     readonly capacity: number;
@@ -255,6 +268,32 @@ export class SimulatedNetwork {
 }
 
 // @public
+export class SpectatorFeed<S> {
+    constructor(session: RollbackSession<S>, options: FeedOptions);
+    addSpectator(transport: Transport, peer: number): () => void;
+    dispose(): void;
+    get frames(): number;
+    get spectators(): number;
+    update(): void;
+}
+
+// @public
+export class SpectatorSession<S> {
+    constructor(game: RollbackGame<S>, initial: S, settings: MatchSettings, transport: Transport, host: number, options: WatchOptions);
+    get behind(): number;
+    dispose(): void;
+    get frame(): number;
+    mismatch: ReplayMismatch | null;
+    get received(): number;
+    readonly settings: MatchSettings;
+    get silentMs(): number;
+    get state(): Readonly<S>;
+    step(): boolean;
+    update(): void;
+    get verified(): number;
+}
+
+// @public
 export type SyncTestResult = {
     readonly ok: true;
     readonly frames: number;
@@ -272,6 +311,19 @@ export interface Transport {
     readonly localPeer: number;
     onMessage(handler: (fromPeer: number, payload: Uint8Array) => void): () => void;
     send(toPeer: number, payload: Uint8Array): void;
+}
+
+// @public
+export function watchMatch<S>(game: RollbackGame<S>, initialFor: (settings: MatchSettings) => S, transport: Transport, host: number, options: WatchOptions): Promise<SpectatorSession<S>>;
+
+// @public
+export interface WatchOptions {
+    readonly ackMs?: number;
+    readonly fingerprint: number;
+    readonly now?: () => number;
+    readonly retryMs?: number;
+    readonly timeoutMs?: number;
+    readonly version?: number;
 }
 
 // (No @packageDocumentation comment for this package)

@@ -49,7 +49,37 @@ export type PeerMessage =
   /** Hash of the confirmed state at the start of `frame`. */
   | { readonly t: 'checksum'; readonly frame: number; readonly hash: number }
   | { readonly t: 'ping'; readonly time: number }
-  | { readonly t: 'pong'; readonly time: number };
+  | { readonly t: 'pong'; readonly time: number }
+  /**
+   * Spectator → host. Without `next`, asks to watch (the host answers
+   * `watching` or `refuse`); with it, acknowledges every frame before `next`.
+   */
+  | {
+      readonly t: 'watch';
+      readonly version: number;
+      readonly fingerprint: number;
+      readonly inputWords?: number;
+      readonly next?: number;
+    }
+  /** Host → spectator: accepted; the settings of the match being watched. */
+  | {
+      readonly t: 'watching';
+      readonly players: number;
+      readonly seed: number;
+      readonly inputDelay: number;
+      readonly options?: readonly number[];
+    }
+  /**
+   * Host → spectator: confirmed inputs from frame `start`, every player's
+   * input words frame after frame, and the host's checksums of frames in
+   * (start, start + frames].
+   */
+  | {
+      readonly t: 'frames';
+      readonly start: number;
+      readonly words: readonly number[];
+      readonly checksums?: readonly (readonly [number, number])[];
+    };
 
 /** Why a peer refused the handshake. */
 export type RefuseReason =
@@ -74,6 +104,8 @@ const isUint32 = (v: unknown): v is number => isUint(v) && (v as number) <= 0xff
 /** Most input words one `inputs` message may carry (frames × words per frame). */
 export const MAX_INPUTS_PER_MESSAGE = 256;
 const MAX_OPTIONS = 16;
+/** Most checksums one `frames` message may carry. */
+const MAX_FRAME_CHECKSUMS = 16;
 
 /** Match options: absent, or up to 16 int32 values. */
 export const isOptions = (v: unknown): boolean =>
@@ -125,6 +157,37 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
     case 'ping':
     case 'pong':
       return typeof m.time === 'number' && Number.isFinite(m.time);
+    case 'watch':
+      return (
+        isUint(m.version) &&
+        isUint32(m.fingerprint) &&
+        (m.inputWords === undefined ||
+          (isUint(m.inputWords) && m.inputWords >= 1 && m.inputWords <= MAX_INPUT_WORDS)) &&
+        (m.next === undefined || isUint(m.next))
+      );
+    case 'watching':
+      return (
+        isUint(m.players) &&
+        m.players >= 1 &&
+        Number.isInteger(m.seed) &&
+        isUint(m.inputDelay) &&
+        m.inputDelay <= 16 &&
+        isOptions(m.options)
+      );
+    case 'frames':
+      return (
+        isUint(m.start) &&
+        Array.isArray(m.words) &&
+        m.words.length > 0 &&
+        m.words.length <= MAX_INPUTS_PER_MESSAGE &&
+        m.words.every(isUint32) &&
+        (m.checksums === undefined ||
+          (Array.isArray(m.checksums) &&
+            m.checksums.length <= MAX_FRAME_CHECKSUMS &&
+            m.checksums.every(
+              (c) => Array.isArray(c) && c.length === 2 && isUint(c[0]) && isUint32(c[1]),
+            )))
+      );
     default:
       return false;
   }
