@@ -37,7 +37,10 @@ export default {
         },
         {
           text: 'Game design',
-          items: [{ text: 'Fog of war and shields', link: '/guides/fog-of-war' }],
+          items: [
+            { text: 'Fog of war and shields', link: '/guides/fog-of-war' },
+            { text: 'Inputs wider than 32 bits', link: '/guides/wide-inputs' },
+          ],
         },
         {
           text: 'Running it',
