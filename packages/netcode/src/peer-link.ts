@@ -1,4 +1,10 @@
-import { decodePeerMessage, encodePeerMessage, type PeerMessage } from '@tickback/protocol';
+import {
+  decodePeerMessage,
+  encodePeerMessage,
+  MAX_INPUTS_PER_MESSAGE,
+  type PeerMessage,
+} from '@tickback/protocol';
+import type { Input } from './game.js';
 import type { RollbackSession } from './session.js';
 import type { Transport } from './transport.js';
 
@@ -50,7 +56,9 @@ export class PeerLink<S> {
     this.#session = session;
     this.#transport = transport;
     this.#peers = peers.filter((p) => p !== transport.localPeer);
-    this.#redundancy = options.redundancy ?? 8;
+    // Every packet must fit in one message, whatever the input width.
+    const fit = Math.max(1, Math.floor(MAX_INPUTS_PER_MESSAGE / session.inputWords));
+    this.#redundancy = Math.min(options.redundancy ?? 8, fit);
     this.#now = options.now ?? (() => performance.now());
     this.#frameMs = options.frameMs ?? 1000 / 60;
     this.#unsubscribe = transport.onMessage((from, payload) => this.#receive(from, payload));
@@ -59,9 +67,12 @@ export class PeerLink<S> {
     );
   }
 
-  /** Records the local input for this tick and sends recent inputs to every peer. */
-  sendInput(bits: number): void {
-    const frame = this.#session.addLocalInput(bits);
+  /**
+   * Records the local input for this tick and sends recent inputs to every
+   * peer. With `inputWords` above 1, pass that many words.
+   */
+  sendInput(input: Input): void {
+    const frame = this.#session.addLocalInput(input);
     const start = Math.max(0, frame - this.#redundancy + 1);
     const recent = this.#session.localInputs(start, frame);
     const advantage = this.localAdvantage();
@@ -140,11 +151,16 @@ export class PeerLink<S> {
     if (!m) return;
     switch (m.t) {
       case 'inputs': {
+        const words = this.#session.inputWords;
+        if (m.bits.length % words !== 0) break; // another input width: not for this game
         if (m.advantage !== undefined) this.remoteAdvantage.set(m.player, m.advantage);
-        m.bits.forEach((bits, i) => {
-          this.#session.addRemoteInput(m.player, m.start + i, bits);
-        });
-        const last = m.start + m.bits.length - 1;
+        const frames = m.bits.length / words;
+        for (let i = 0; i < frames; i++) {
+          const input =
+            words === 1 ? (m.bits[i] as number) : m.bits.slice(i * words, (i + 1) * words);
+          this.#session.addRemoteInput(m.player, m.start + i, input);
+        }
+        const last = m.start + frames - 1;
         if (last > (this.remoteFrame.get(m.player) ?? -1)) this.remoteFrame.set(m.player, last);
         break;
       }

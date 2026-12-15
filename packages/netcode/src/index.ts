@@ -5,7 +5,7 @@ export {
   ROLLBACK_CHANNEL_OPTIONS,
 } from './data-channel.js';
 export { FrameBuffer } from './frame-buffer.js';
-export type { RollbackGame } from './game.js';
+export { type Input, inputWordsOf, MAX_INPUT_WORDS, type RollbackGame } from './game.js';
 export {
   HandshakeError,
   type HandshakeFailure,

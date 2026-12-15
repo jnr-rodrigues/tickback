@@ -15,6 +15,8 @@ export type SyncTestResult =
  * and checks that re-simulating always reproduces the same state hash.
  * Catches non-determinism (Math.random, Date, unordered iteration) and
  * incomplete `clone` implementations long before two real peers desync.
+ *
+ * @param inputsFor - Every player's input for a frame, laid out as `step` gets them.
  */
 export function runSyncTest<S>(
   game: RollbackGame<S>,

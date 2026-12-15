@@ -25,7 +25,10 @@ export type PeerMessage =
     }
   /** Either side: the match cannot start (or goes on no longer). */
   | { readonly t: 'refuse'; readonly reason: RefuseReason }
-  /** Inputs of `player` for frames start, start+1, ... (sent redundantly to survive loss). */
+  /**
+   * Inputs of `player` for frames start, start+1, ... (sent redundantly to
+   * survive loss): the game's input words per frame, frame after frame.
+   */
   | {
       readonly t: 'inputs';
       readonly player: number;
@@ -53,7 +56,8 @@ const REFUSE_REASONS: readonly string[] = [
 
 const isUint = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const isUint32 = (v: unknown): v is number => isUint(v) && (v as number) <= 0xffffffff;
-const MAX_INPUTS_PER_MESSAGE = 64;
+/** Most input words one `inputs` message may carry (frames × words per frame). */
+export const MAX_INPUTS_PER_MESSAGE = 64;
 const MAX_OPTIONS = 16;
 
 /** Match options: absent, or up to 16 int32 values. */
