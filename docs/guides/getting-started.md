@@ -18,7 +18,7 @@ npm install @tickback/sim @tickback/netcode
 
 ## 1. Make the game deterministic
 
-A game is three functions over a state you own: **step** it with one input per player, **clone** it, and **hash** it.
+A game is three functions over a state you own: **step** it with one input per player, **clone** it, and **hash** it. An input is one uint32 per player; a game that needs more sets `inputWords` (see [Inputs wider than 32 bits](./wide-inputs.md)).
 
 The rule: given the same state and inputs, `step` must produce the same state on every machine. That means:
 
