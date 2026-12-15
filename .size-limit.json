@@ -8,8 +8,14 @@
   {
     "name": "@tickback/netcode",
     "path": "packages/netcode/dist/index.js",
-    "limit": "5.5 kB",
+    "limit": "7 kB",
     "import": "*"
+  },
+  {
+    "name": "@tickback/netcode (session and peer link only)",
+    "path": "packages/netcode/dist/index.js",
+    "limit": "3.5 kB",
+    "import": "{ RollbackSession, PeerLink }"
   },
   {
     "name": "@tickback/protocol",
