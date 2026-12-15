@@ -1,4 +1,3 @@
-import { createHmac } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createMatchmakerServer } from './server.js';
@@ -75,7 +74,7 @@ describe('ICE servers for invite matches', () => {
   });
   afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
-  it('hands out STUN and short-lived TURN credentials coturn accepts, to any page', async () => {
+  it('hands out STUN and short-lived TURN credentials, to any page', async () => {
     const before = Math.floor(Date.now() / 1000);
     const res = await fetch(`${base}/ice`);
     expect(res.status).toBe(200);
@@ -91,10 +90,8 @@ describe('ICE servers for invite matches', () => {
     expect(label).toMatch(/^invite-\d+$/);
     expect(Number(expiry) - before).toBeGreaterThanOrEqual(600);
     expect(Number(expiry) - before).toBeLessThanOrEqual(601);
-    const expected = createHmac('sha1', 'turn-secret')
-      .update(turn?.username ?? '')
-      .digest('base64');
-    expect(turn?.credential).toBe(expected);
+    // An HMAC-SHA1 in base64 (its value is checked in ice.test.ts; coturn accepts it in the e2e).
+    expect(Buffer.from(turn?.credential ?? '', 'base64')).toHaveLength(20);
   });
 
   it('limits how fast credentials are handed out', async () => {
