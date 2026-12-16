@@ -69,6 +69,8 @@ export class SpectatorFeed<S> {
   readonly #now: () => number;
   readonly #unsubscribe: () => void;
   #frames = 0;
+  /** Last frame whose starting state the host has hashed (final: no rollback can change it). */
+  #final = 0;
 
   constructor(session: RollbackSession<S>, options: FeedOptions) {
     this.#session = session;
@@ -78,6 +80,7 @@ export class SpectatorFeed<S> {
     this.#now = options.now ?? Date.now;
     const every = options.checksumEvery ?? 60;
     this.#unsubscribe = session.subscribeChecksums((frame, hash) => {
+      if (frame > this.#final) this.#final = frame;
       if (frame % every === 0) this.#checksums.set(frame, hash);
     });
   }
@@ -121,7 +124,9 @@ export class SpectatorFeed<S> {
 
   /** Records newly confirmed frames and sends each spectator what it lacks. */
   update(): void {
-    while (this.#frames <= this.#session.confirmedFrame) {
+    // Frame f goes out with the host's checksum of the state it leads to (frame f + 1), so
+    // it waits for that hash: inputs can be confirmed before the host has simulated them.
+    while (this.#frames < this.#final && this.#frames <= this.#session.confirmedFrame) {
       const inputs = this.#session.confirmedInputs(this.#frames);
       if (!inputs) break;
       for (const word of inputs) this.#log.push(word);
