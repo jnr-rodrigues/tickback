@@ -110,11 +110,13 @@ test('a third browser watches a live invite match from the watch link', async ({
   const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext()));
   const [host, guest, spectator] = await Promise.all(contexts.map((c) => c.newPage()));
   if (!host || !guest || !spectator) throw new Error('no pages');
-  await host.goto('/?broker=localhost:9000');
+  // Three pages drawing at once without a GPU starve each other on a slow runner (the third
+  // page then took over 20 s to start): simulate and network only, as `render=0` is meant for.
+  await host.goto('/?broker=localhost:9000&render=0');
   await host.getByRole('button', { name: /play online/i }).click();
   const invite = host.getByRole('textbox', { name: 'Invite link' });
   await expect(invite).toHaveValue(/join=tickback-/, { timeout: 15_000 });
-  await guest.goto(await invite.inputValue());
+  await guest.goto(`${await invite.inputValue()}&render=0`);
   await expect(host.locator('#online-status')).toContainText('Playing online', {
     timeout: 20_000,
   });
@@ -122,20 +124,26 @@ test('a third browser watches a live invite match from the watch link', async ({
   await host.waitForTimeout(1500);
   const watchLink = host.getByRole('textbox', { name: 'Watch link' });
   await expect(watchLink).toHaveValue(/watch=tickback-/);
-  await spectator.goto(await watchLink.inputValue());
+  await spectator.goto(`${await watchLink.inputValue()}&render=0`);
   await expect(spectator.locator('#online-status')).toContainText('Watching live', {
     timeout: 20_000,
   });
-  await spectator.waitForTimeout(2000);
-  const watch = await spectator.evaluate(() =>
-    (
-      window as unknown as {
-        tickback: {
-          watch(): { frame: number; behind: number; verified: number; mismatch: unknown };
-        };
-      }
-    ).tickback.watch(),
-  );
+  const watching = () =>
+    spectator.evaluate(() =>
+      (
+        window as unknown as {
+          tickback: {
+            watch(): { frame: number; behind: number; verified: number; mismatch: unknown };
+          };
+        }
+      ).tickback.watch(),
+    );
+  // The host's checksums come every 60 frames; wait for a few rather than a fixed time
+  // (a slow runner plays fewer frames per second).
+  await expect
+    .poll(async () => (await watching()).verified, { timeout: 20_000 })
+    .toBeGreaterThan(2);
+  const watch = await watching();
   const played = await online(host);
   expect(watch.mismatch).toBeNull();
   expect(watch.verified).toBeGreaterThan(2); // the host's checksums, every 60 frames

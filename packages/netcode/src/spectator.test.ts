@@ -30,14 +30,13 @@ function reference(words: number, frames: number): number[] {
   return hashes;
 }
 
-/** Two players over a lossy network, the host serving spectators (peers 2, 3...). */
-function match(words: number, feedOptions: { maxSpectators?: number } = {}) {
+const LOSSY = { latencyMs: 60, jitterMs: 15, lossRate: 0.15 };
+
+/** Two players over a network (lossy by default), the host serving spectators (peers 2, 3...). */
+function match(words: number, feedOptions: { maxSpectators?: number } = {}, conditions = LOSSY) {
   const clock = { now: 0 };
   const now = () => clock.now;
-  const net = new SimulatedNetwork(
-    { latencyMs: 60, jitterMs: 15, lossRate: 0.15 },
-    { seed: 5, now },
-  );
+  const net = new SimulatedNetwork(conditions, { seed: 5, now });
   const game = wideCounterGame(2, words);
   const players = [0, 1].map((p) => {
     const session = new RollbackSession(game, createCounterState(2), {
@@ -112,7 +111,8 @@ describe('spectators', () => {
       expect(m.feed.spectators).toBe(1);
       expect(w.settings).toEqual(settings);
       expect(w.mismatch).toBeNull();
-      expect(w.verified).toBeGreaterThan(40);
+      // Every host checksum on the way (one every 10 frames), lost messages included.
+      expect(w.verified).toBe(Math.floor(w.frame / 10));
       // It caught up well before the end, and stayed close to the players.
       expect(caughtUpAt).toBeGreaterThanOrEqual(0);
       expect(caughtUpAt).toBeLessThan(120);
@@ -123,6 +123,38 @@ describe('spectators', () => {
       w.dispose();
     },
   );
+
+  it('verifies every host checksum when inputs are confirmed ahead of the host', async () => {
+    // Without latency, both players' inputs (sent `inputDelay` ahead) are confirmed before the
+    // host simulates those frames: the host's checksum of a frame comes after its inputs.
+    vi.useFakeTimers();
+    const m = match(1, {}, { latencyMs: 0, jitterMs: 0, lossRate: 0 });
+    m.feed.addSpectator(m.host.transport, 2);
+    let watcher: SpectatorSession<ReturnType<typeof createCounterState>> | null = null;
+    void watchMatch(
+      () => ({ game: m.game, initial: createCounterState(2) }),
+      m.net.createTransport(2),
+      0,
+      { fingerprint: FINGERPRINT, now: m.now },
+    ).then((s) => {
+      watcher = s;
+    });
+    for (let i = 0; i < 300; i++) {
+      await m.tick();
+      const w = watcher as SpectatorSession<ReturnType<typeof createCounterState>> | null;
+      if (!w) continue;
+      w.update();
+      while (w.step()) {}
+    }
+    const w = watcher as SpectatorSession<ReturnType<typeof createCounterState>> | null;
+    expect(w).not.toBeNull();
+    if (!w) return;
+    expect(m.host.session.confirmedFrame).toBeGreaterThanOrEqual(m.host.session.frame);
+    expect(w.frame).toBeGreaterThan(250);
+    expect(w.mismatch).toBeNull();
+    expect(w.verified).toBe(Math.floor(w.frame / 10));
+    w.dispose();
+  });
 
   it('refuses spectators of another version, content or input width, and past the limit', async () => {
     vi.useFakeTimers();
