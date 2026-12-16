@@ -30,6 +30,11 @@ describe('isPeerMessage', () => {
     { t: 'checksum', frame: 10, hash: 123 },
     { t: 'ping', time: 12.5 },
     { t: 'pong', time: 12.5 },
+    { t: 'watch', version: PROTOCOL_VERSION, fingerprint: 1 },
+    { t: 'watch', version: PROTOCOL_VERSION, fingerprint: 1, inputWords: 2, next: 0 },
+    { t: 'watching', players: 2, seed: -1, inputDelay: 2, options: [4] },
+    { t: 'frames', start: 0, words: [1, 2] },
+    { t: 'frames', start: 60, words: new Array(256).fill(1), checksums: [[61, 0xffffffff]] },
   ])('accepts %j', (value) => {
     expect(isPeerMessage(value)).toBe(true);
   });
@@ -56,6 +61,15 @@ describe('isPeerMessage', () => {
     { t: 'inputs', player: 0, start: 1, bits: new Array(257).fill(0) },
     { t: 'checksum', frame: 1 },
     { t: 'ping', time: Number.NaN },
+    { t: 'watch', version: 6 },
+    { t: 'watch', version: 6, fingerprint: 1, next: -1 },
+    { t: 'watch', version: 6, fingerprint: 1, inputWords: 17 },
+    { t: 'watching', players: 0, seed: 0, inputDelay: 2 },
+    { t: 'watching', players: 2, seed: 0, inputDelay: 17 },
+    { t: 'frames', start: 0, words: [] },
+    { t: 'frames', start: 0, words: new Array(257).fill(0) },
+    { t: 'frames', start: 0, words: [1], checksums: [[1]] },
+    { t: 'frames', start: 0, words: [1], checksums: new Array(17).fill([1, 1]) },
   ])('rejects %j', (value) => {
     expect(isPeerMessage(value)).toBe(false);
   });

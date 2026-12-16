@@ -11,6 +11,7 @@ import { runScenario } from './game/scenario.js';
 import { LocalMatch } from './modes/local.js';
 import { OnlineMatch } from './modes/online.js';
 import { ReplayViewer } from './modes/replay.js';
+import { WatchedMatch } from './modes/watch.js';
 import { fetchInviteIce, MatchmakerClient, matchmakerUrl } from './net/matchmaker.js';
 import { matchChannel } from './net/webrtc.js';
 import { downloadJson, stamp } from './ui/files.js';
@@ -35,6 +36,10 @@ const ui = {
   invite: $<HTMLInputElement>('invite'),
   copy: $<HTMLButtonElement>('copy-invite'),
   inviteBox: $<HTMLElement>('invite-box'),
+  watchLink: $<HTMLInputElement>('watch-link'),
+  copyWatch: $<HTMLButtonElement>('copy-watch'),
+  watchBox: $<HTMLElement>('watch-box'),
+  onlineCharacter: $<HTMLElement>('online-character-label'),
   downloadReplay: [
     $<HTMLButtonElement>('download-replay'),
     $<HTMLButtonElement>('online-download-replay'),
@@ -82,6 +87,7 @@ const brokerParam = params.get('broker');
 
 let local: LocalMatch | null = null;
 let online: OnlineMatch | null = null;
+let watched: WatchedMatch | null = null;
 /** Matchmaker to queue on: a local one via `?mm=localhost:port`, or the one set at build time. */
 const mmUrl = matchmakerUrl(params.get('mm'), import.meta.env.VITE_MATCHMAKER_URL);
 let mm: MatchmakerClient | null = null;
@@ -104,6 +110,15 @@ const currentRecorder = () => local?.recorder ?? online?.recorder ?? null;
       desync: online.peer?.session.desync ?? null,
       checksums: [...online.checksums],
       scoreToWin: online.config?.scoreToWin ?? 0,
+      spectators: online.spectators,
+    },
+  watch: () =>
+    watched && {
+      phase: watched.phase,
+      frame: watched.session?.frame ?? 0,
+      behind: watched.session?.behind ?? 0,
+      verified: watched.session?.verified ?? 0,
+      mismatch: watched.session?.mismatch ?? null,
     },
   replayStatus: () => viewer?.status ?? null,
 };
@@ -232,6 +247,10 @@ async function main(): Promise<void> {
         if (brokerParam) url.searchParams.set('broker', brokerParam);
         ui.invite.value = url.toString();
         ui.inviteBox.hidden = false;
+        url.searchParams.delete('join');
+        url.searchParams.set('watch', id);
+        ui.watchLink.value = url.toString();
+        ui.watchBox.hidden = false;
       },
     };
     online = joinId
@@ -241,6 +260,39 @@ async function main(): Promise<void> {
           inputDelay: Number(ui.delay.value),
           mapIndex: mapIndex(),
         });
+  };
+
+  /** Watches a live match from a host's watch link. */
+  const startWatching = async (id: string) => {
+    local?.close();
+    local = null;
+    ui.controls.hidden = true;
+    ui.online.hidden = false;
+    ui.onlineCharacter.hidden = true;
+    for (const b of ui.downloadReplay) if (b.id === 'online-download-replay') b.hidden = true;
+    let view = new ArenaView('Watching', 0xf1edf5, arenaFor(DEFAULT_MAP));
+    setViews([view]);
+    const { peerJsSignaling, parseBroker } = await import('./net/peerjs-signaling.js');
+    const iceServers = mmUrl ? await fetchInviteIce(mmUrl) : null;
+    const signaling = peerJsSignaling(parseBroker(brokerParam), {
+      ...(iceServers ? { iceServers } : {}),
+      relay: params.get('relay') === '1',
+    });
+    watched = WatchedMatch.start(
+      signaling,
+      (phase, message, isError) => {
+        ui.status.textContent = message;
+        ui.status.dataset.kind = isError ? 'error' : phase === 'live' ? 'ok' : 'info';
+        view.banner = phase === 'live' ? '' : message;
+        if (watched?.config && watched.config !== view.config) {
+          view = new ArenaView('', 0xf1edf5, watched.config);
+          setViews([view]);
+        }
+        if (watched?.config) view.title = `Watching · ${view.config.mapName}`;
+      },
+      id,
+      { fingerprint },
+    );
   };
 
   const leaveMatchmaker = () => {
@@ -391,6 +443,13 @@ async function main(): Promise<void> {
   $('mm-controls').hidden = !mmUrl;
   ui.findMatch.addEventListener('click', () => void findMatch());
   ui.cancelSearch.addEventListener('click', startLocal);
+  ui.copyWatch.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(ui.watchLink.value).catch(() => ui.watchLink.select());
+    ui.copyWatch.textContent = 'Copied';
+    setTimeout(() => {
+      ui.copyWatch.textContent = 'Copy watch link';
+    }, 1500);
+  });
   ui.copy.addEventListener('click', async () => {
     await navigator.clipboard.writeText(ui.invite.value).catch(() => ui.invite.select());
     ui.copy.textContent = 'Copied';
@@ -439,7 +498,9 @@ async function main(): Promise<void> {
     b.disabled = false;
 
   const joinId = params.get('join');
+  const watchId = params.get('watch');
   if (joinId) void startOnline(joinId);
+  else if (watchId) void startWatching(watchId);
   else startLocal();
   outputs();
 
@@ -453,6 +514,7 @@ async function main(): Promise<void> {
       acc -= TICK_MS;
       local?.tick(ui.opponent.value === 'human' ? 'human' : 'bot', views);
       if (views[0]) online?.tick(views[0], now);
+      watched?.tick();
       viewer?.tick();
     }
   };
@@ -470,6 +532,8 @@ async function main(): Promise<void> {
         const peer = local?.shown[i];
         v.draw(peer ? peerFrame(peer) : null, ui.debug.checked);
       });
+    } else if (watched) {
+      views[0]?.draw(watched.frame(), ui.debug.checked);
     } else if (viewer) {
       views[0]?.draw(viewer.frame(), ui.debug.checked);
       const status = viewer.sameBuild

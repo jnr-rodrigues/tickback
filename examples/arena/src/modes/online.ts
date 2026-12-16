@@ -11,6 +11,7 @@ import {
   peerHandshake,
   ReplayRecorder,
   RollbackSession,
+  SpectatorFeed,
   type Transport,
 } from '@tickback/netcode';
 import type { Replay } from '@tickback/protocol';
@@ -56,6 +57,13 @@ export class OnlineMatch {
   #lastHeard = 0;
   #lastRemoteFrame = -1;
   #finished = false;
+  /** Host only: streams the match to spectators once it starts. */
+  #hosting = false;
+  #feed: SpectatorFeed<ArenaState> | null = null;
+  /** Spectators that connected before the match started. */
+  readonly #waitingSpectators: DataChannelLike[] = [];
+  readonly #spectatorTransports = new Set<Transport>();
+  #nextSpectatorPeer = 100;
 
   private constructor(signaling: { close(): void }, events: OnlineEvents, fingerprint: number) {
     this.fingerprint = fingerprint;
@@ -69,9 +77,11 @@ export class OnlineMatch {
     options: { fingerprint: number; inputDelay: number; mapIndex: number },
   ): OnlineMatch {
     const match = new OnlineMatch(signaling, events, options.fingerprint);
+    match.#hosting = true;
     void match.#run(async () => {
       match.#set('connecting', 'Opening a match…');
-      const { id, guest } = await signaling.host();
+      const { id, guest, onSpectator } = await signaling.host();
+      onSpectator((channel) => match.#addSpectator(channel));
       events.invite?.(id);
       match.#set('waiting', 'Waiting for your opponent. Send them the link.');
       const channel = await guest;
@@ -171,6 +181,7 @@ export class OnlineMatch {
     if (!peer || this.phase !== 'playing') return;
     tickPeer(peer, () => wasdInput(peer.session.state, peer.session.localPlayer, view));
     this.recorder?.update();
+    this.#feed?.update();
     // A winner only counts once every frame up to now is confirmed: no rollback can undo it.
     const { session } = peer;
     if (
@@ -196,7 +207,15 @@ export class OnlineMatch {
     }
   }
 
+  /** Spectators being served (host only). */
+  get spectators(): number {
+    return this.#feed?.spectators ?? 0;
+  }
+
   close(): void {
+    this.#feed?.dispose();
+    for (const t of this.#spectatorTransports) t.close();
+    this.#spectatorTransports.clear();
     this.#handshake?.dispose();
     this.peer?.link.close();
     this.#transport?.close();
@@ -233,6 +252,13 @@ export class OnlineMatch {
         app: APP,
       });
       this.peer = createPeer(session, link);
+      if (this.#hosting) {
+        this.#feed = new SpectatorFeed(session, {
+          fingerprint: this.fingerprint,
+          settings: result.settings,
+        });
+        for (const channel of this.#waitingSpectators.splice(0)) this.#addSpectator(channel);
+      }
       this.#lastHeard = performance.now();
       this.#set('playing', `Playing online as player ${result.localPlayer + 1}.`);
     } catch (error) {
@@ -242,6 +268,22 @@ export class OnlineMatch {
           : 'Could not connect.';
       this.#end(message, true);
     }
+  }
+
+  #addSpectator(channel: DataChannelLike): void {
+    if (this.phase === 'ended') return;
+    if (!this.#feed) {
+      this.#waitingSpectators.push(channel);
+      return;
+    }
+    const peer = this.#nextSpectatorPeer++;
+    const transport = dataChannelTransport(channel, 0, peer);
+    this.#spectatorTransports.add(transport);
+    const remove = this.#feed.addSpectator(transport, peer);
+    transport.onClose(() => {
+      remove();
+      this.#spectatorTransports.delete(transport);
+    });
   }
 
   #connect(channel: DataChannelLike, local: number, remote: number): DataChannelTransport {

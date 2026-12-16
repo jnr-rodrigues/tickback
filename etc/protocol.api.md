@@ -154,6 +154,36 @@ export type PeerMessage =
 } | {
     readonly t: 'pong';
     readonly time: number;
+}
+/**
+* Spectator → host. Without `next`, asks to watch (the host answers
+* `watching` or `refuse`); with it, acknowledges every frame before `next`.
+*/
+| {
+    readonly t: 'watch';
+    readonly version: number;
+    readonly fingerprint: number;
+    readonly inputWords?: number;
+    readonly next?: number;
+}
+/** Host → spectator: accepted; the settings of the match being watched. */
+| {
+    readonly t: 'watching';
+    readonly players: number;
+    readonly seed: number;
+    readonly inputDelay: number;
+    readonly options?: readonly number[];
+}
+/**
+* Host → spectator: confirmed inputs from frame `start`, every player's
+* input words frame after frame, and the host's checksums of frames in
+* (start, start + frames].
+*/
+| {
+    readonly t: 'frames';
+    readonly start: number;
+    readonly words: readonly number[];
+    readonly checksums?: readonly (readonly [number, number])[];
 };
 
 // @public

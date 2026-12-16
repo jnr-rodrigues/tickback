@@ -1,6 +1,6 @@
 {
   "name": "@tickback/netcode",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Game-agnostic rollback netcode for browser multiplayer games.",
   "license": "MIT",
   "type": "module",
