@@ -6,10 +6,19 @@ import type { DataChannelLike } from '@tickback/netcode';
  * today, the matchmaker's own signaling later) without touching the game.
  */
 export interface Signaling {
-  /** Opens a match. `id` goes into the invite link. */
-  host(): Promise<{ id: string; guest: Promise<DataChannelLike> }>;
-  /** Connects to a match opened elsewhere. */
+  /**
+   * Opens a match. `id` goes into the invite and watch links; spectators
+   * that connect are handed to `onSpectator` (set it before they arrive).
+   */
+  host(): Promise<{
+    id: string;
+    guest: Promise<DataChannelLike>;
+    onSpectator: (handler: (channel: DataChannelLike) => void) => void;
+  }>;
+  /** Connects to a match opened elsewhere, to play. */
   join(id: string): Promise<DataChannelLike>;
+  /** Connects to a match opened elsewhere, to watch it. */
+  watch(id: string): Promise<DataChannelLike>;
   close(): void;
 }
 

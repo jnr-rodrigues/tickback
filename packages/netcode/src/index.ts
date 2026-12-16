@@ -34,5 +34,13 @@ export {
   type SessionStats,
 } from './session.js';
 export { type NetworkConditions, SimulatedNetwork } from './simulated-network.js';
+export {
+  type FeedOptions,
+  SpectatorFeed,
+  SpectatorSession,
+  type WatchOptions,
+  type WatchSetup,
+  watchMatch,
+} from './spectator.js';
 export { runSyncTest, type SyncTestResult } from './sync-test.js';
 export type { Transport } from './transport.js';

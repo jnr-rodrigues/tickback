@@ -1,5 +1,11 @@
 # @tickback/protocol
 
+## 0.9.0
+
+### Minor Changes
+
+- 0be3a93: Spectator messages. `watch` asks a host to watch its match (version, content fingerprint, input width, and `next`, the first frame still missing, as the acknowledgement). `watching` answers with the match settings. `frames` carries every player's confirmed inputs from a frame on (up to 256 words) and, optionally, up to 16 host checksums (`MAX_FRAME_CHECKSUMS`). Existing messages are unchanged, so the protocol version stays 6.
+
 ## 0.8.1
 
 No changes in this release.

@@ -29,12 +29,12 @@
       #replay-status[data-kind=error] { color: #ff8a80; }
       #desync-report { position: fixed; right: 16px; bottom: 16px; background: #ff6b6b; color: #1b0d0d; border-color: #ff6b6b; font-weight: 600; z-index: 2; }
       #online { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: var(--panel); border-block: 1px solid #2c2636; }
-      #online[hidden], #controls[hidden], #invite-box[hidden] { display: none; }
+      #online[hidden], #controls[hidden], #invite-box[hidden], #watch-box[hidden], #online-character-label[hidden], #online-download-replay[hidden] { display: none; }
       #online a { color: var(--p1); }
       #online-status[data-kind=error] { color: #ff8a80; }
       #online-status[data-kind=ok] { color: #7ee2b8; }
-      #invite { width: min(46ch, 60vw); background: #120f17; color: var(--ink); border: 1px solid #3d3449; border-radius: 6px; padding: 4px 8px; font: 13px ui-monospace, monospace; }
-      #invite-box { display: inline-flex; gap: 8px; }
+      #invite, #watch-link { width: min(46ch, 60vw); background: #120f17; color: var(--ink); border: 1px solid #3d3449; border-radius: 6px; padding: 4px 8px; font: 13px ui-monospace, monospace; }
+      #invite-box, #watch-box { display: inline-flex; gap: 8px; }
     </style>
   </head>
   <body>
@@ -80,11 +80,15 @@
     </section>
     <section id="online" aria-label="Online match" hidden>
       <span id="online-status" role="status" aria-live="polite"></span>
-      <label>Character <select id="online-character" class="character"></select></label>
+      <label id="online-character-label">Character <select id="online-character" class="character"></select></label>
       <label>Effects <select class="quality"><option value="full">Full</option><option value="low">Low</option><option value="off">Off</option></select></label>
       <span id="invite-box" hidden>
         <input id="invite" readonly aria-label="Invite link" />
         <button id="copy-invite" type="button" class="primary">Copy link</button>
+      </span>
+      <span id="watch-box" hidden>
+        <input id="watch-link" readonly aria-label="Watch link" />
+        <button id="copy-watch" type="button">Copy watch link</button>
       </span>
       <button id="cancel-search" type="button" hidden>Cancel</button>
       <button id="online-download-replay" type="button">Download replay</button>
