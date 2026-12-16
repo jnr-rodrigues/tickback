@@ -1,6 +1,6 @@
 {
   "name": "@tickback/matchmaking",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Glicko-2 ratings and a matchmaking queue with widening search and parties. No I/O: bring your own server.",
   "license": "MIT",
   "type": "module",
