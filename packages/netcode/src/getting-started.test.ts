@@ -53,6 +53,7 @@ describe('getting started guide', () => {
 
     function tick(readInput: (player: number) => number) {
       for (const { session, link } of peers) {
+        link.update(); // every tick, even stalled: recovers from network outages
         if (link.shouldWait()) continue; // keeps both clocks close
         if (session.canAdvance()) link.sendInput(readInput(session.localPlayer));
         session.advance();
