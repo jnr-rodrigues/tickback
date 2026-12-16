@@ -1,5 +1,11 @@
 # @tickback/protocol
 
+## 0.10.0
+
+### Minor Changes
+
+- 857eb29: `inputs` messages carry an optional `ack`: the last frame up to which the sender has every input of the receiver's player, so the receiver can resend what was lost (recovery from network outages, #209). Older peers ignore it; the protocol version stays 6.
+
 ## 0.9.0
 
 ### Minor Changes

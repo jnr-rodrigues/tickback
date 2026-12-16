@@ -16,6 +16,11 @@ export interface PeerLinkOptions {
   readonly now?: () => number;
   /** Duration of one frame in ms, for converting RTT into frames. Default 1000/60. */
   readonly frameMs?: number;
+  /**
+   * `update()` resends a peer's missing inputs once nothing went to it for
+   * this long (while stalled, nothing else does). Default 100.
+   */
+  readonly resendMs?: number;
 }
 
 const SYNC_WINDOW = 40;
@@ -24,8 +29,10 @@ const WAIT_SPACING = 10;
 
 /**
  * Connects a RollbackSession to remote peers over any Transport: sends local
- * inputs (redundantly) and checksums, feeds received ones into the session,
- * and measures round-trip time.
+ * inputs (redundantly, and again from what each peer acknowledged) and
+ * checksums, feeds received ones into the session, and measures round-trip
+ * time. Call `update()` every tick, stalled or not, so a match recovers from
+ * a network outage.
  */
 export class PeerLink<S> {
   readonly #session: RollbackSession<S>;
@@ -36,7 +43,16 @@ export class PeerLink<S> {
   readonly #unsubscribe: () => void;
   readonly #unsubscribeChecksums: () => void;
   readonly #frameMs: number;
+  readonly #resendMs: number;
+  /** Most inputs one message can carry (frames). */
+  readonly #fit: number;
   #lastPing = Number.NEGATIVE_INFINITY;
+  /** Latest frame of local input scheduled so far (-1 before the first). */
+  #lastLocal = -1;
+  /** Per peer: last frame up to which it has all of this side's inputs, as it said. */
+  readonly #acked = new Map<number, number>();
+  /** Per peer: when inputs last went to it. */
+  readonly #lastSent = new Map<number, number>();
   readonly #localAdvantages: number[] = [];
   readonly #remoteAdvantages: number[] = [];
   #ticksSinceWait = 0;
@@ -58,9 +74,11 @@ export class PeerLink<S> {
     this.#peers = peers.filter((p) => p !== transport.localPeer);
     // Every packet must fit in one message, whatever the input width.
     const fit = Math.max(1, Math.floor(MAX_INPUTS_PER_MESSAGE / session.inputWords));
+    this.#fit = fit;
     this.#redundancy = Math.min(options.redundancy ?? 8, fit);
     this.#now = options.now ?? (() => performance.now());
     this.#frameMs = options.frameMs ?? 1000 / 60;
+    this.#resendMs = options.resendMs ?? 100;
     this.#unsubscribe = transport.onMessage((from, payload) => this.#receive(from, payload));
     this.#unsubscribeChecksums = session.subscribeChecksums((frame, hash) =>
       this.#broadcast({ t: 'checksum', frame, hash }),
@@ -73,27 +91,31 @@ export class PeerLink<S> {
    */
   sendInput(input: Input): void {
     const frame = this.#session.addLocalInput(input);
-    const start = Math.max(0, frame - this.#redundancy + 1);
-    const recent = this.#session.localInputs(start, frame);
+    if (frame > this.#lastLocal) this.#lastLocal = frame;
     const advantage = this.localAdvantage();
     this.#sample(this.#localAdvantages, advantage);
     let remote = 0;
     for (const a of this.remoteAdvantage.values()) if (a > remote) remote = a;
     this.#sample(this.#remoteAdvantages, remote);
-    if (recent.length > 0) {
-      this.#broadcast({
-        t: 'inputs',
-        player: this.#session.localPlayer,
-        start,
-        bits: recent,
-        advantage,
-      });
-    }
     const now = this.#now();
-    if (now - this.#lastPing >= 500) {
-      this.#lastPing = now;
-      this.#broadcast({ t: 'ping', time: now });
+    for (const peer of this.#peers) this.#sendInputs(peer, advantage, now);
+    this.#ping(now);
+  }
+
+  /**
+   * Call once per tick, whether or not the session advances. While a peer
+   * hears nothing (both sides stalled after an outage, say), resends it every
+   * input it has not acknowledged, and keeps measuring round-trip time.
+   */
+  update(): void {
+    if (this.#lastLocal < 0) return;
+    const now = this.#now();
+    for (const peer of this.#peers) {
+      if (now - (this.#lastSent.get(peer) ?? Number.NEGATIVE_INFINITY) >= this.#resendMs) {
+        this.#sendInputs(peer, undefined, now);
+      }
     }
+    this.#ping(now);
   }
 
   /**
@@ -141,6 +163,36 @@ export class PeerLink<S> {
     if (window.length > SYNC_WINDOW) window.shift();
   }
 
+  /** Local inputs `peer` lacks (or the recent ones, if it never said), with its ack. */
+  #sendInputs(peer: number, advantage: number | undefined, now: number): void {
+    const last = this.#lastLocal;
+    const acked = this.#acked.get(peer);
+    let start = last - this.#redundancy + 1;
+    if (acked !== undefined && acked + 1 < start) start = acked + 1;
+    start = Math.max(0, start, last - this.#fit + 1);
+    const bits = this.#session.localInputs(start, last);
+    if (bits.length === 0) return;
+    const ack = this.#session.confirmedFrameOf(peer);
+    this.#transport.send(
+      peer,
+      encodePeerMessage({
+        t: 'inputs',
+        player: this.#session.localPlayer,
+        start,
+        bits,
+        ...(advantage === undefined ? {} : { advantage }),
+        ...(ack >= 0 ? { ack } : {}),
+      }),
+    );
+    this.#lastSent.set(peer, now);
+  }
+
+  #ping(now: number): void {
+    if (now - this.#lastPing < 500) return;
+    this.#lastPing = now;
+    this.#broadcast({ t: 'ping', time: now });
+  }
+
   #broadcast(message: PeerMessage): void {
     const bytes = encodePeerMessage(message);
     for (const peer of this.#peers) this.#transport.send(peer, bytes);
@@ -154,6 +206,8 @@ export class PeerLink<S> {
         const words = this.#session.inputWords;
         if (m.bits.length % words !== 0) break; // another input width: not for this game
         if (m.advantage !== undefined) this.remoteAdvantage.set(m.player, m.advantage);
+        if (m.ack !== undefined && m.ack > (this.#acked.get(from) ?? -1))
+          this.#acked.set(from, m.ack);
         const frames = m.bits.length / words;
         for (let i = 0; i < frames; i++) {
           const input =
