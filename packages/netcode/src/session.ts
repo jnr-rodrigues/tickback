@@ -166,6 +166,11 @@ export class RollbackSession<S> {
     return min;
   }
 
+  /** Last frame up to which every input of `player` is confirmed (-1 if none yet). */
+  confirmedFrameOf(player: number): number {
+    return this.#contiguous[player] ?? -1;
+  }
+
   /** First frame where local and remote checksums disagreed, if any. */
   get desync(): Desync | null {
     return this.#desync;

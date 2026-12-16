@@ -140,6 +140,7 @@ export class PeerLink<S> {
     rttMs: number;
     sendInput(input: Input): void;
     shouldWait(): boolean;
+    update(): void;
 }
 
 // @public
@@ -147,6 +148,7 @@ export interface PeerLinkOptions {
     readonly frameMs?: number;
     readonly now?: () => number;
     readonly redundancy?: number;
+    readonly resendMs?: number;
 }
 
 // @public
@@ -217,6 +219,7 @@ export class RollbackSession<S> {
     advance(): boolean;
     canAdvance(): boolean;
     get confirmedFrame(): number;
+    confirmedFrameOf(player: number): number;
     confirmedInputs(frame: number): number[] | null;
     get desync(): Desync | null;
     get frame(): number;

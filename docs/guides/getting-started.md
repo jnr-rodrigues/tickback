@@ -86,6 +86,7 @@ const peers = [0, 1].map((player) => {
 
 function tick(readInput: (player: number) => number) {
   for (const { session, link } of peers) {
+    link.update(); // every tick, even stalled: recovers from network outages
     if (link.shouldWait()) continue; // keeps both clocks close
     if (session.canAdvance()) link.sendInput(readInput(session.localPlayer));
     session.advance();
@@ -94,6 +95,12 @@ function tick(readInput: (player: number) => number) {
 }
 // Call tick() 60 times a second and draw `session.state` for each player.
 ```
+
+Each tick, in order:
+
+- `link.update()` runs on every tick, even when the session cannot advance. When the network drops for a moment, both sides stall at the rollback limit and stop sending inputs. `update()` resends what the other side has not acknowledged, so the match resumes once the network is back.
+- `link.shouldWait()` keeps the two clocks close.
+- `sendInput` schedules this tick's input and sends it.
 
 In a browser, replace the simulated network with WebRTC:
 

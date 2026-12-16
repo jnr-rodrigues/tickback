@@ -142,6 +142,7 @@ export type PeerMessage =
     readonly start: number;
     readonly bits: readonly number[];
     readonly advantage?: number;
+    readonly ack?: number;
 }
 /** Hash of the confirmed state at the start of `frame`. */
 | {
