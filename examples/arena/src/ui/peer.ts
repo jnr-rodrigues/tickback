@@ -23,6 +23,7 @@ export const createPeer = (
 /** One fixed tick: time sync, local input, advance (with rollback), overlay bookkeeping. */
 export function tickPeer(peer: Peer, readInput: () => number): void {
   const s = peer.session;
+  peer.link.update(); // every tick, even stalled: recovers from network outages
   if (peer.link.shouldWait()) {
     peer.waits++;
     return;

@@ -55,6 +55,7 @@ const session = new RollbackSession(game, initialState, { localPlayer: 0, inputD
 const link = new PeerLink(session, transport, [0, 1]);
 
 // every 1/60 s
+link.update(); // resends what the other side lacks, even while stalled
 if (session.canAdvance()) link.sendInput(readLocalInput());
 session.advance();
 render(session.state);

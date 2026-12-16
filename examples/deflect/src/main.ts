@@ -71,6 +71,7 @@ latencyOut.textContent = `${latency.value} ms`;
 
 function tick(): void {
   for (const { session, link } of match.peers) {
+    link.update();
     if (link.shouldWait()) continue;
     if (session.canAdvance()) {
       const me = session.localPlayer;

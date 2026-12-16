@@ -45,6 +45,11 @@ export type PeerMessage =
       readonly bits: readonly number[];
       /** Sender's frame advantage over the receiver, for time sync. */
       readonly advantage?: number;
+      /**
+       * Last frame up to which the sender has every input of the receiver's
+       * player: the receiver resends what comes after (recovery from outages).
+       */
+      readonly ack?: number;
     }
   /** Hash of the confirmed state at the start of `frame`. */
   | { readonly t: 'checksum'; readonly frame: number; readonly hash: number }
@@ -150,7 +155,8 @@ export function isPeerMessage(value: unknown): value is PeerMessage {
         m.bits.length <= MAX_INPUTS_PER_MESSAGE &&
         m.bits.every(isUint32) &&
         (m.advantage === undefined ||
-          (Number.isInteger(m.advantage) && Math.abs(m.advantage as number) < 1024))
+          (Number.isInteger(m.advantage) && Math.abs(m.advantage as number) < 1024)) &&
+        (m.ack === undefined || isUint(m.ack))
       );
     case 'checksum':
       return isUint(m.frame) && isUint32(m.hash);
