@@ -11,7 +11,7 @@
     "build": "pnpm api && vitepress build ../../docs"
   },
   "devDependencies": {
-    "@microsoft/api-documenter": "7.30.22",
+    "@microsoft/api-documenter": "7.30.23",
     "vitepress": "1.6.4"
   }
 }
