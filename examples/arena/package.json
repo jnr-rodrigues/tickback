@@ -18,7 +18,7 @@
     "@tickback/protocol": "workspace:*",
     "@tickback/sim": "workspace:*",
     "peerjs": "1.5.5",
-    "pixi.js": "8.23.0"
+    "pixi.js": "8.24.0"
   },
   "devDependencies": {
     "@size-limit/file": "14.3.0",
